@@ -1,0 +1,67 @@
+{
+  "schema": 2,
+  "project": "Dwarfcraft",
+  "lang": "ru",
+  "cli": "agy",
+  "session": "dc",
+  "ttl_seconds": 600,
+  "always_denied_dirs": [
+    ".godot",
+    "android"
+  ],
+  "denied_suffixes": [],
+  "shared_paths": [
+    "docs/inbox",
+    ".superpowers"
+  ],
+  "sandbox": "sandbox",
+  "plans": "docs/plans",
+  "editors": {},
+  "deny_tools": {},
+  "roles": {
+    "manager": {
+      "zones": ["docs/tasks"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/manager.md"],
+      "powers": ["set_ready", "set_done"],
+      "effort": "medium"
+    },
+    "harness": {
+      "zones": ["CLAUDE.md", "AGENTS.md", ".gitignore", ".gitattributes", ".editorconfig", ".claude", ".agents", ".codex", "docs/superpowers"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/harness.md"],
+      "powers": ["auto_memory"],
+      "effort": "xhigh"
+    },
+    "gdd": {
+      "zones": ["docs/GDD.md", "docs/DECISIONS.md", "docs/PLAYTEST.md", "docs/gdd", "content"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/gdd.md"],
+      "effort": "xhigh"
+    },
+    "architect": {
+      "zones": ["project.godot", "README.md", "icon.svg", "icon.svg.import", "export_presets.cfg", "default_bus_layout.tres", "docs/architecture", "src", "src/application", "src/persistence", "src/network", "addons", "tests/unit/application", "tests/unit/persistence"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/architect.md"],
+      "effort": "xhigh"
+    },
+    "gameplay": {
+      "zones": ["src/domain", "src/ai", "tools/simulate", "tests/unit"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/gameplay.md"],
+      "effort": "xhigh"
+    },
+    "ui": {
+      "zones": ["src/presentation", "assets"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/ui.md"],
+      "effort": "high"
+    },
+    "tester": {
+      "zones": ["tests", "docs/qa"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/tester.md"],
+      "effort": "high"
+    }
+  }
+}

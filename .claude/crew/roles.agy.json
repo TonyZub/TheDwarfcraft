@@ -1,0 +1,11 @@
+{
+  "roles": {
+    "manager": {"model": "gemini-4-neon-medium"},
+    "harness": {"model": "gemini-4-neon-xhigh"},
+    "gdd": {"model": "gemini-4-neon-xhigh"},
+    "architect": {"model": "gemini-4-neon-xhigh"},
+    "gameplay": {"model": "gemini-4-neon-xhigh"},
+    "ui": {"model": "gemini-4-neon-high"},
+    "tester": {"model": "gemini-4-neon-high"}
+  }
+}

@@ -1,0 +1,7 @@
+# Нормализация переводов строк (как в шаблоне Godot)
+* text=auto eol=lf
+
+# Скрипты Windows — только CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
