@@ -26,6 +26,8 @@ signal duel_finished(final_state: DuelState, outcome: DuelState.Outcome, end_rea
 
 var _phase: Phase = Phase.IDLE
 var _state: DuelState = null
+var _initial_state: DuelState = null
+var _round_results: Array[RoundResult] = []
 var _config: BalanceConfig = null
 var _bot: BotStrategy = null
 var _bot_rng: RandomNumberGenerator = null
@@ -100,6 +102,7 @@ func start_duel(
 
 	_pending_player_action = null
 	_pending_bot_action = null
+	_round_results.clear()
 	_selection_duration_sec = maxf(0.0, _config.selection_duration_sec)
 	_selection_time_left_sec = 0.0
 	_presentation_timeout_sec = maxf(0.0, _config.presentation_timeout_sec)
@@ -109,6 +112,7 @@ func start_duel(
 	_set_phase(Phase.SETUP)
 
 	_state = CombatResolver.create_initial_state(resolved_duel_id, fighter_a, fighter_b, _config)
+	_initial_state = _state.clone()
 	_player_id = _state.fighter_a.actor_id
 	_bot_id = _state.fighter_b.actor_id
 
@@ -180,6 +184,14 @@ func get_phase() -> Phase:
 
 func get_state() -> DuelState:
 	return _state.clone() if _state != null else null
+
+
+func get_initial_state() -> DuelState:
+	return _initial_state.clone() if _initial_state != null else null
+
+
+func get_round_results() -> Array[RoundResult]:
+	return _round_results.duplicate()
 
 
 func get_config() -> BalanceConfig:
@@ -295,6 +307,7 @@ func _resolve_current_round() -> void:
 		return
 
 	_state = result.next_state.clone()
+	_round_results.append(result)
 	_presentation_timeout_sec = maxf(0.0, _config.presentation_timeout_sec)
 	_presentation_time_left_sec = _presentation_timeout_sec
 

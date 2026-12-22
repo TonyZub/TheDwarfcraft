@@ -29,12 +29,21 @@ class SpyBotStrategy extends BotStrategy:
 
 var _config: BalanceConfig = null
 var _controller: DuelController = null
+var _temp_save_stores: Array[CareerSaveStore] = []
 
 
 func before_each() -> void:
 	_config = BalanceConfig.new()
 	_controller = DuelController.new()
 	add_child_auto_free(_controller)
+	_temp_save_stores.clear()
+
+
+func after_each() -> void:
+	for store: CareerSaveStore in _temp_save_stores:
+		var _rm1: Error = store.delete_save()
+		var _rm2: Error = store.delete_corrupt_backup()
+	_temp_save_stores.clear()
 
 
 func _connect_sig(sig: Signal, target: Callable) -> void:
@@ -417,6 +426,8 @@ func test_main_exposes_controller_and_safe_fallback() -> void:
 		return
 	var main_node: Main = packed.instantiate() as Main
 	assert_not_null(main_node)
+	main_node.forced_mode = Main.AppMode.VARIATION
+	main_node.persistence_enabled = false
 	add_child_auto_free(main_node)
 
 	var ctrl: DuelController = main_node.get_duel_controller()
@@ -627,6 +638,8 @@ func test_main_variation_rematch_keeps_player_and_rotates_opponent() -> void:
 	if packed == null:
 		return
 	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.VARIATION
+	main_node.persistence_enabled = false
 	add_child_auto_free(main_node)
 
 	var cfg: BalanceConfig = _make_variation_config()
@@ -666,6 +679,8 @@ func test_main_variation_reroll_and_bot_selection_and_fixed_fallback() -> void:
 	if packed == null:
 		return
 	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.VARIATION
+	main_node.persistence_enabled = false
 	add_child_auto_free(main_node)
 
 	var cfg: BalanceConfig = _make_variation_config()
@@ -718,6 +733,8 @@ func test_main_loads_real_stage2_tres_content_when_present() -> void:
 	if packed == null:
 		return
 	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.VARIATION
+	main_node.persistence_enabled = false
 	add_child_auto_free(main_node)
 
 	assert_true(main_node.is_variation_enabled(), "Main must enable Variation when catalog .tres exists")
@@ -729,3 +746,227 @@ func test_main_loads_real_stage2_tres_content_when_present() -> void:
 	assert_not_null(st.fighter_a.profile)
 	assert_not_null(st.fighter_b.profile)
 	assert_true(CombatActions.is_ability_action(st.fighter_a.ability_id))
+
+
+func _make_isolated_main_save_path(tag: String) -> String:
+	var path: String = "user://test_main_career/p%d_%s.json" % [OS.get_process_id(), tag]
+	var store: CareerSaveStore = CareerSaveStore.new(path)
+	var _rm1: Error = store.delete_save()
+	var _rm2: Error = store.delete_corrupt_backup()
+	_temp_save_stores.append(store)
+	return path
+
+
+func _drive_controller_to_finish(ctrl: DuelController) -> DuelState:
+	var guard_iters: int = 0
+	while ctrl.get_phase() != DuelController.Phase.FINISHED and guard_iters < 30:
+		guard_iters += 1
+		assert_eq(ctrl.get_phase(), DuelController.Phase.SELECTING)
+		var available: Array[StringName] = ctrl.get_available_player_actions()
+		var choice: StringName = CombatActions.STRIKE if available.has(CombatActions.STRIKE) else CombatActions.TAUNT
+		assert_true(ctrl.submit_player_action(choice))
+		ctrl.notify_presentation_finished()
+	assert_eq(ctrl.get_phase(), DuelController.Phase.FINISHED)
+	return ctrl.get_state()
+
+
+func test_controller_exposes_initial_state_and_round_results_for_career_stats() -> void:
+	assert_null(_controller.get_initial_state(), "Initial state must be null in IDLE")
+	assert_true(_controller.get_round_results().is_empty(), "Round results must be empty in IDLE")
+
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var player_prof: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_blacksmith", &"legs_pegleg", "Торвальд Костолом"
+	)
+	var opp_prof: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_bouncer", &"legs_pegleg", "Брин Вышибала"
+	)
+	_controller.start_duel_from_profiles(
+		player_prof, opp_prof, cfg, FixedActionBotStrategy.always_taunt(), 77, "career_stats_duel"
+	)
+
+	var init_st: DuelState = _controller.get_initial_state()
+	assert_not_null(init_st)
+	assert_eq(init_st.fighter_a.stamina, 40)
+	assert_true(_controller.get_round_results().is_empty())
+
+	var final_st: DuelState = _drive_controller_to_finish(_controller)
+	var results: Array[RoundResult] = _controller.get_round_results()
+	assert_eq(results.size(), final_st.history.size(), "Round results count must match played rounds")
+	assert_eq(_controller.get_initial_state().fighter_a.stamina, 40, "Initial snapshot must stay immutable")
+
+	var career: CareerState = CareerService.create_career(player_prof, "career_test_1")
+	var rec: CareerRecordResult = CareerService.record_duel(career, init_st, final_st, results, cfg)
+	assert_true(rec.ok)
+	assert_eq(rec.career.stats.wins, 1)
+	assert_eq(rec.career.stats.total_rounds, results.size())
+	assert_true(rec.career.stats.strike_uses > 0)
+	assert_true(rec.career.stats.physical_damage_dealt > 0)
+
+
+func test_main_career_full_cycle_birth_duel_retirement_successor_and_save() -> void:
+	var save_file: String = _make_isolated_main_save_path("full_cycle")
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+
+	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.CAREER
+	main_node.save_path = save_file
+	main_node.persistence_enabled = true
+	add_child_auto_free(main_node)
+
+	assert_true(main_node.is_career_enabled(), "Main must run in CAREER mode")
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH, "Fresh dynasty must open on BIRTH")
+	assert_true(main_node.get_save_store().has_save(), "Fresh dynasty must auto-save immediately")
+
+	var gen1_career: CareerState = main_node.get_active_career()
+	assert_not_null(gen1_career)
+	assert_eq(gen1_career.get_generation(), 1)
+	var gen1_torso_id: StringName = gen1_career.profile.torso.part_id
+
+	# Входим в таверну и проводим дуэли до 3 побед или 3 поражений.
+	main_node.enter_tavern(101, 201)
+	var ctrl: DuelController = main_node.get_duel_controller()
+	var safety: int = 0
+	while not main_node.get_active_career().is_finished() and safety < 12:
+		safety += 1
+		if ctrl.get_phase() == DuelController.Phase.FINISHED:
+			main_node.start_new_duel(101 + safety, 201 + safety)
+		var _fin: DuelState = _drive_controller_to_finish(ctrl)
+
+	var finished_career: CareerState = main_node.get_active_career()
+	assert_true(finished_career.is_finished(), "Career must finish after 3W or 3L")
+	assert_ne(finished_career.title_id, &"", "Finished career must have evaluated title")
+	assert_ne(finished_career.recommended_slot, &"", "Finished career must have recommended_slot")
+
+	# Переходим на экран Пенсии и выбираем наследование Торса.
+	main_node.open_retirement_screen()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.RETIREMENT)
+
+	var inherited_ok: bool = main_node.confirm_inheritance(DwarfSlots.TORSO, 9090)
+	assert_true(inherited_ok, "confirm_inheritance must succeed on finished career")
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH, "Successor must open on BIRTH")
+
+	var gen2_career: CareerState = main_node.get_active_career()
+	assert_eq(gen2_career.get_generation(), 2)
+	assert_eq(gen2_career.stats.duels_played, 0)
+	assert_eq(gen2_career.profile.inherited_slot, DwarfSlots.TORSO)
+	assert_eq(gen2_career.profile.inherited_part_id, gen1_torso_id)
+	assert_eq(gen2_career.profile.torso.part_id, gen1_torso_id)
+	assert_eq(main_node.get_dynasty_state().ancestors.size(), 1)
+
+	# Проверяем, что сохранение на диске отражает поколение #2 и 1 предка.
+	var reload_res: CareerSaveStore.LoadResult = main_node.get_save_store().load_dynasty(
+		main_node.get_part_catalog(),
+		main_node.get_balance_config()
+	)
+	assert_eq(reload_res.status, CareerSaveStore.LoadStatus.OK)
+	assert_eq(reload_res.dynasty.active_career.get_generation(), 2)
+	assert_eq(reload_res.dynasty.ancestors.size(), 1)
+
+
+func test_main_career_restores_retirement_screen_after_restart() -> void:
+	var save_file: String = _make_isolated_main_save_path("restore_retirement")
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var dynasty: DynastyState = CareerService.start_new_dynasty(catalog, cfg, 404)
+	for i: int in range(3):
+		var fa: CombatantState = CombatResolver.create_fixed_fighter(&"player", "P", cfg)
+		var fb: CombatantState = CombatResolver.create_fixed_fighter(&"opponent", "O", cfg)
+		fb.hp = 0
+		var st: DuelState = CombatResolver.create_initial_state("saved_d%d" % i, fa, fb, cfg)
+		st.finished = true
+		st.outcome = DuelState.Outcome.WINNER_A
+		st.end_reason = DuelState.EndReason.KO
+		var rec: CareerRecordResult = CareerService.record_duel(dynasty.active_career, null, st, [], cfg)
+		assert_true(rec.ok)
+		dynasty.active_career = rec.career
+		dynasty.duel_counter += 1
+
+	var store: CareerSaveStore = CareerSaveStore.new(save_file)
+	assert_eq(store.save_dynasty(dynasty), OK)
+
+	# Имитируем перезапуск игры: новый Main читает тот же save_file.
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	var restarted: Main = packed.instantiate() as Main
+	restarted.forced_mode = Main.AppMode.CAREER
+	restarted.save_path = save_file
+	restarted.persistence_enabled = true
+	add_child_auto_free(restarted)
+
+	assert_eq(
+		restarted.get_screen_state(),
+		Main.ScreenState.RETIREMENT,
+		"Restart with finished career must open RETIREMENT screen directly"
+	)
+	assert_eq(restarted.get_active_career().stats.wins, 3)
+	assert_eq(restarted.get_active_career().outcome, CareerState.Outcome.CHAMPION)
+
+
+func test_main_career_resumes_in_duel_and_recovers_from_corrupt_save() -> void:
+	# 1. Возобновление активной карьеры с duels_played > 0 -> сразу DUEL с уникальным duel_id.
+	var resume_file: String = _make_isolated_main_save_path("resume_duel")
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var dynasty: DynastyState = CareerService.start_new_dynasty(catalog, cfg, 505)
+	var fa: CombatantState = CombatResolver.create_fixed_fighter(&"player", "P", cfg)
+	var fb: CombatantState = CombatResolver.create_fixed_fighter(&"opponent", "O", cfg)
+	fb.hp = 0
+	var d1: DuelState = CombatResolver.create_initial_state("career_g1_d1", fa, fb, cfg)
+	d1.finished = true
+	d1.outcome = DuelState.Outcome.WINNER_A
+	d1.end_reason = DuelState.EndReason.KO
+	var r1: CareerRecordResult = CareerService.record_duel(dynasty.active_career, null, d1, [], cfg)
+	assert_true(r1.ok)
+	dynasty.active_career = r1.career
+	dynasty.duel_counter = 1
+	assert_eq(CareerSaveStore.new(resume_file).save_dynasty(dynasty), OK)
+
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	var resumed: Main = packed.instantiate() as Main
+	resumed.forced_mode = Main.AppMode.CAREER
+	resumed.save_path = resume_file
+	resumed.persistence_enabled = true
+	add_child_auto_free(resumed)
+
+	assert_eq(resumed.get_screen_state(), Main.ScreenState.DUEL, "Active career with duels_played > 0 resumes in DUEL")
+	var resumed_ctrl: DuelController = resumed.get_duel_controller()
+	assert_eq(resumed_ctrl.get_phase(), DuelController.Phase.SELECTING)
+	assert_ne(resumed_ctrl.get_state().duel_id, "career_g1_d1", "Resumed duel_id must not collide with recorded ids")
+
+	# 2. Восстановление из битого JSON -> бэкап .corrupt.json + свежая династия gen=1 на BIRTH.
+	var corrupt_file: String = _make_isolated_main_save_path("corrupt_boot")
+	var _dir_err: Error = DirAccess.make_dir_recursive_absolute(corrupt_file.get_base_dir())
+	var f: FileAccess = FileAccess.open(corrupt_file, FileAccess.WRITE)
+	assert_not_null(f)
+	if f != null:
+		f.store_string("{broken json")
+		f.close()
+
+	var recovered: Main = packed.instantiate() as Main
+	recovered.forced_mode = Main.AppMode.CAREER
+	recovered.save_path = corrupt_file
+	recovered.persistence_enabled = true
+	add_child_auto_free(recovered)
+
+	assert_eq(recovered.get_screen_state(), Main.ScreenState.BIRTH)
+	assert_eq(recovered.get_active_career().get_generation(), 1)
+	assert_true(FileAccess.file_exists(recovered.get_save_store().get_corrupt_backup_path()))
+
+
+func test_main_forced_variation_mode_does_not_touch_save_file() -> void:
+	var unused_save: String = _make_isolated_main_save_path("variation_no_save")
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.VARIATION
+	main_node.save_path = unused_save
+	main_node.persistence_enabled = false
+	add_child_auto_free(main_node)
+
+	assert_false(main_node.is_career_enabled())
+	assert_true(main_node.is_variation_enabled())
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.DUEL)
+	assert_false(FileAccess.file_exists(unused_save), "Variation mode must not write save file")
