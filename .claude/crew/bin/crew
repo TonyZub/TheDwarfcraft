@@ -1266,6 +1266,152 @@ def cmd_send(args: list[str], cfg: dict, root: Path) -> int:
     return 0
 
 
+def _kill_pid(pid: int) -> None:
+    if pid <= 0:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+        return
+    import signal
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline and pid_alive(pid):
+        time.sleep(0.1)
+    if pid_alive(pid):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def _pane_exists(mux: str, session: str, pane: str) -> bool:
+    r = subprocess.run([mux, "list-panes", "-s", "-t", session, "-F", "#{pane_id}"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    if r.returncode != 0:
+        return False
+    return pane in {ln.strip() for ln in r.stdout.splitlines() if ln.strip()}
+
+
+def cmd_restart(args: list[str], cfg: dict, root: Path, local: dict, cli_flag: str | None = None) -> int:
+    """Перезапустить роль в psmux/tmux (с `--new` — с чистого листа, сбросив историю и счётчик медиа)."""
+    import shlex
+    flags = {a for a in args if a.startswith("-")}
+    bad = flags - {"--new", "--force", "--no-wait"}
+    positional = [a for a in args if not a.startswith("-")]
+    if bad or len(positional) != 1:
+        print(_m("restart.usage"), file=sys.stderr)
+        return 2
+    role = positional[0]
+    new = "--new" in flags
+    force = "--force" in flags
+    no_wait = "--no-wait" in flags
+
+    if os.environ.get("CREW_ROLE") == role:
+        print(_m("restart.self", role=role), file=sys.stderr)
+        return 2
+
+    rcli, rcfg, rlocal = _effective_role_cfg_local(role, cfg, local, root, cli_flag)
+    problems = local_problems(rlocal, rcfg, role)
+    if problems:
+        return _fail(problems)
+    errors = role_check(role, root, rlocal, show_warnings=False, cli=rcli)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 2
+
+    mux = rlocal.get("mux", "none")
+    if mux not in ("psmux", "tmux"):
+        print(_m("restart.no_mux", mux=mux), file=sys.stderr)
+        return 2
+    if shutil.which(mux) is None:
+        print(_m("up.no_mux", mux=mux), file=sys.stderr)
+        return 2
+
+    info = running_role_info(root)
+    pinfo = None
+    if role in info:
+        pid, running_cli = info[role]
+        pinfo = bus.resolve_pane(root, role, local=rlocal, cfg=rcfg)
+        if not force:
+            is_busy = False
+            if pinfo:
+                prefix = bus._mux_cmd_prefix(pinfo)
+                code, out = bus._default_run([*prefix, "capture-pane", "-e", "-p", "-t", pinfo["pane"]])
+                if code == 0 and bus.pane_ready_for_wake(out, cli=running_cli) == "busy":
+                    is_busy = True
+            else:
+                act = bus.get_activity(root, role)
+                if act and act.get("state") == "busy" and time.time() - float(act.get("ts") or 0) < 600:
+                    is_busy = True
+            if is_busy:
+                print(_m("restart.busy", role=role), file=sys.stderr)
+                return 1
+        _kill_pid(pid)
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and pid_alive(pid):
+            time.sleep(0.1)
+        _retry(lambda: (root / ".claude/crew/state" / f"{role}.pid").unlink(missing_ok=True))
+        bus.clear_activity(root, role)
+        bus.clear_pane(root, role)
+
+    if new:
+        state = root / ".claude/crew/state"
+        for name in (f"{role}.agy.session", f"{role}.agy.prompt.sha",
+                     f"{role}.codex.session", f"{role}.session",
+                     f"{role}.media_budget.json"):
+            _retry(lambda p=state / name: p.unlink(missing_ok=True))
+
+    crew_cmd = [rlocal["python"], str(Path(__file__).resolve())]
+    if cli_flag:
+        crew_cmd += ["--cli", cli_flag]
+    launch_args = [*crew_cmd, role, *(["--new"] if new else [])]
+    session = str(rlocal.get("session") or session_name(rcfg))
+
+    if pinfo and _pane_exists(mux, session, pinfo["pane"]):
+        if mux == "tmux":
+            cmd = [mux, "respawn-pane", "-k", "-t", pinfo["pane"], shlex.join(launch_args) + '; exec "${SHELL:-sh}"']
+        else:
+            cmd = [mux, "respawn-pane", "-k", "-t", pinfo["pane"], "--", *launch_args]
+        subprocess.run(cmd, check=False)
+    else:
+        exists = subprocess.run([mux, "has-session", "-t", session], capture_output=True).returncode == 0
+        if mux == "tmux":
+            tail = [shlex.join(launch_args) + '; exec "${SHELL:-sh}"']
+        else:
+            tail = ["--", *launch_args]
+        if exists:
+            subprocess.run([mux, "new-window", "-d", "-t", f"{session}:", "-n", role, *tail], check=False)
+        else:
+            subprocess.run([mux, "new-session", "-d", "-s", session, "-n", role, *tail], check=False)
+
+    ready = False
+    if not no_wait and rcli in ("agy", "codex"):
+        wait_deadline = time.monotonic() + 15.0
+        while time.monotonic() < wait_deadline:
+            time.sleep(0.3)
+            if role not in running_role_info(root):
+                continue
+            cur_pane = bus.resolve_pane(root, role, local=rlocal, cfg=rcfg)
+            if not cur_pane:
+                continue
+            prefix = bus._mux_cmd_prefix(cur_pane)
+            code, out = bus._default_run([*prefix, "capture-pane", "-e", "-p", "-t", cur_pane["pane"]])
+            if code == 0 and bus.pane_ready_for_wake(out, cli=rcli) == "ready":
+                ready = True
+                break
+    elif no_wait or rcli == "claude":
+        ready = True
+
+    if ready:
+        print(_m("restart.done_new" if new else "restart.done", role=role))
+    else:
+        print(_m("restart.started", role=role))
+    return 0
+
+
 def cmd_wake(args: list[str], cfg: dict, root: Path) -> int:
     known = _all_known_roles(cfg, root)
     info = running_role_info(root)
@@ -1539,7 +1685,13 @@ def main(argv: list[str]) -> int:
             print(_m("crew.release_usage", editors="|".join(editors)), file=sys.stderr)
             return 2
         return cmd_release(argv[1], cfg, root)
-    role = argv[1] if cmd in ("gen", "adopt") and len(argv) > 1 else cmd
+    if cmd == "restart":
+        role = next((a for a in argv[1:] if not a.startswith("-")), "")
+        if not role:
+            print(_m("restart.usage"), file=sys.stderr)
+            return 2
+    else:
+        role = argv[1] if cmd in ("gen", "adopt") and len(argv) > 1 else cmd
     if cmd not in ("up", "board", "boot") and role not in cfg["roles"]:
         print(_m("crew.unknown_role", role=role, roles=", ".join(cfg["roles"])), file=sys.stderr)
         return 2
@@ -1552,6 +1704,8 @@ def main(argv: list[str]) -> int:
         return cmd_boot(cfg, root, local, cli_flag=cli_override)
     if cmd == "up":
         return cmd_up(argv[1:], cfg, root, local, cli_flag=cli_override)
+    if cmd == "restart":
+        return cmd_restart(argv[1:], cfg, root, local, cli_flag=cli_override)
     if cmd == "board":
         return cmd_board(argv[1:], cfg, root, local)
     if cmd == "gen":

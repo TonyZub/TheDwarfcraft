@@ -64,6 +64,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 
   {cmd} <роль> [--new]            запустить роль (по умолчанию продолжить её прошлую сессию)
   {cmd} up [роли...]              поднять роли (по умолчанию из local*.json) в tmux / psmux / Windows Terminal
+  {cmd} restart <роль> [--new]    перезапустить роль в tmux / psmux (--new: с чистого листа, --force: даже если занята)
   {cmd} boot                      после пересоздания контейнера: tmux, gh, команда {cmd} и все роли
   {cmd} adopt <роль>              (Linux, из Bash сессии) зарегистрировать эту сессию Claude / Antigravity / Codex как роль
   {cmd} gen <роль>                только сгенерировать файлы сессии роли (настройки с хуком, MCP, промпт)
@@ -86,6 +87,7 @@ MESSAGES: dict[str, dict[str, str]] = {
 
   {cmd} <role> [--new]            start a role (by default resume its previous session)
   {cmd} up [roles...]             start roles (default: from local*.json) in tmux / psmux / Windows Terminal
+  {cmd} restart <role> [--new]    restart a role in tmux / psmux (--new: fresh session, --force: even if busy)
   {cmd} boot                      after a container rebuild: tmux, gh, the {cmd} command and all roles
   {cmd} adopt <role>              (Linux, from the session's Bash) register this Claude / Antigravity / Codex session as a role
   {cmd} gen <role>                only generate the role's session files (settings with hooks, MCP, prompt)
@@ -264,6 +266,13 @@ MESSAGES: dict[str, dict[str, str]] = {
     "boot.linked": {"ru": "{cmd} → {link}", "en": "{cmd} → {link}"},
     "boot.gh_auth": {"ru": "gh не авторизован (доска не будет работать): gh auth login -h github.com -p ssh -w -s project,read:project", "en": "gh is not logged in (the board won't work): gh auth login -h github.com -p ssh -w -s project,read:project"},
     "launch.already": {"ru": "Роль `{role}` уже запущена. Если это не так, удалите .claude/crew/state/{role}.pid.", "en": "Role `{role}` is already running. If not, delete .claude/crew/state/{role}.pid."},
+    "restart.usage": {"ru": "использование: {cmd} restart <роль> [--new] [--force] [--no-wait]", "en": "usage: {cmd} restart <role> [--new] [--force] [--no-wait]"},
+    "restart.self": {"ru": "Роль `{role}` не может перезапустить сама себя — запусти из другой роли или от пользователя.", "en": "Role `{role}` cannot restart itself — run from another role or by the user."},
+    "restart.no_mux": {"ru": "Перезапуск роли поддерживается только при `mux` = psmux или tmux (сейчас: {mux}).", "en": "Role restart requires `mux` = psmux or tmux (currently: {mux})."},
+    "restart.busy": {"ru": "Роль `{role}` сейчас выполняет ход — не прерываю (передай `--force`, если нужно принудительно).", "en": "Role `{role}` is currently busy — refusing to interrupt (pass `--force` to override)."},
+    "restart.done": {"ru": "Роль `{role}` перезапущена и готова принимать сообщения.", "en": "Role `{role}` restarted and ready for messages."},
+    "restart.done_new": {"ru": "Роль `{role}` перезапущена с чистого листа (--new) и готова принимать сообщения.", "en": "Role `{role}` restarted with a fresh session (--new) and ready for messages."},
+    "restart.started": {"ru": "Роль `{role}` перезапущена (окно ещё загружается — если висит запрос доверия, подтверди его и вызови `{cmd} wake {role}`).", "en": "Role `{role}` restarted (pane still booting — if a trust prompt appears, confirm it and run `{cmd} wake {role}`)."},
 }
 
 

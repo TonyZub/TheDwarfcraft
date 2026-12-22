@@ -253,6 +253,12 @@ class AgyCliTest(unittest.TestCase):
         r_wake_bad = self.run_cli("wake", "ghost")
         self.assertEqual(r_wake_bad.returncode, 2)
 
+        # restart: валидация аргументов, запрет self-restart и отказ без psmux/tmux
+        self.assertEqual(self.run_cli("restart").returncode, 2)
+        self.assertEqual(self.run_cli("restart", "ghost").returncode, 2)
+        self.assertEqual(self.run_cli("restart", "backend", role="backend").returncode, 2)
+        self.assertEqual(self.run_cli("restart", "backend", "--new", role="manager").returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

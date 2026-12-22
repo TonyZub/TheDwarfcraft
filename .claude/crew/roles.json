@@ -18,6 +18,15 @@
   "plans": "docs/plans",
   "editors": {},
   "deny_tools": {},
+  "custom": {
+    "media_guard": {
+      "max_file_kb": {
+        "art": 250,
+        "*": 1024
+      },
+      "max_session_mb": 16
+    }
+  },
   "roles": {
     "manager": {
       "zones": ["docs/tasks"],
