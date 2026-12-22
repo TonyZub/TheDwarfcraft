@@ -241,6 +241,7 @@ class AgyHooksTest(unittest.TestCase):
         self.assertTrue(any("[TASK] #10 build api" in t for t in texts))
         self.assertEqual((self.root / ".claude/crew/state/backend.agy.session").read_text().strip(), "conv-123")
         self.assertEqual(bus.unread_count(self.root, "backend"), 0)
+        self.assertEqual(bus.get_activity(self.root, "backend")["state"], "busy")
 
         # PreInvocation без изменений промпта и без сообщений — пустой ответ
         r2 = self.run_hook(AGY_SESSION, {
@@ -249,6 +250,7 @@ class AgyHooksTest(unittest.TestCase):
             "invocationNum": 0,
         }, role="backend")
         self.assertEqual(json.loads(r2.stdout), {})
+        self.assertEqual(bus.get_activity(self.root, "backend")["state"], "busy")
 
         # Промпт обновился (harness поправил файл роли перед --resume) — PreInvocation доинжектит
         (gen / "prompt-backend.md").write_text("PROMPT_V2_BACKEND", encoding="utf-8")
@@ -260,7 +262,7 @@ class AgyHooksTest(unittest.TestCase):
         out3 = json.loads(r3.stdout)
         self.assertIn("PROMPT_V2_BACKEND", out3["injectSteps"][0]["systemMessage"]["systemMessage"])
 
-        # Stop с непрочитанным сообщением — продолжает цикл с текстом сообщения
+        # Stop с непрочитанным сообщением — продолжает цикл с текстом сообщения и остаётся busy
         bus.send(self.root, "frontend", "backend", "[ASK] endpoint?")
         r4 = self.run_hook(AGY_SESSION, {
             "hookEventName": "Stop",
@@ -271,14 +273,19 @@ class AgyHooksTest(unittest.TestCase):
         self.assertEqual(out4["decision"], "continue")
         self.assertIn("[ASK] endpoint?", out4["reason"])
         self.assertEqual(bus.unread_count(self.root, "backend"), 0)
+        self.assertEqual(bus.get_activity(self.root, "backend")["state"], "busy")
 
-        # Stop без сообщений — пусто (агент спит)
+        # Stop без сообщений — пусто (агент спит -> idle)
         r5 = self.run_hook(AGY_SESSION, {
             "hookEventName": "Stop",
             "conversationId": "conv-123",
             "terminationReason": "NO_TOOL_CALL",
+            "fullyIdle": True,
         }, role="backend")
         self.assertEqual(json.loads(r5.stdout), {})
+        act = bus.get_activity(self.root, "backend")
+        self.assertEqual(act["state"], "idle")
+        self.assertTrue(act["fully_idle"])
 
     def test_agy_session_ignores_subagent_conversations(self):
         gen = self.root / ".claude/crew/state/gen"

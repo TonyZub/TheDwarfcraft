@@ -55,15 +55,17 @@ def handle(payload: dict, role: str | None, root: Path) -> dict:
     state = root / ".claude/crew/state"
 
     if event == "SessionStart":
-        if sid:
-            _write_text(state / f"{role}.codex.session", sid + "\n")
-        chunks = []
-        prompt = _role_prompt(role, root)
-        if prompt:
-            chunks.append(prompt)
-        msgs = bus.read_inbox(root, role, consume=True)
-        if msgs:
-            chunks.append("Incoming crew messages:\n" + bus.format_messages(msgs))
+        with bus.role_lock(root, role):
+            bus.set_activity(root, role, "busy", fully_idle=False)
+            if sid:
+                _write_text(state / f"{role}.codex.session", sid + "\n")
+            chunks = []
+            prompt = _role_prompt(role, root)
+            if prompt:
+                chunks.append(prompt)
+            msgs = bus.read_inbox(root, role, consume=True)
+            if msgs:
+                chunks.append("Incoming crew messages:\n" + bus.format_messages(msgs))
         if not chunks:
             return {}
         return {
@@ -74,9 +76,12 @@ def handle(payload: dict, role: str | None, root: Path) -> dict:
         }
 
     if event == "Stop":
-        msgs = bus.read_inbox(root, role, consume=True)
-        if msgs:
-            return {"decision": "block", "reason": "Incoming crew messages:\n" + bus.format_messages(msgs)}
+        with bus.role_lock(root, role):
+            msgs = bus.read_inbox(root, role, consume=True)
+            if msgs:
+                bus.set_activity(root, role, "busy", fully_idle=False)
+                return {"decision": "block", "reason": "Incoming crew messages:\n" + bus.format_messages(msgs)}
+            bus.set_activity(root, role, "idle", fully_idle=True)
         return {}
 
     return {}

@@ -138,6 +138,21 @@ def _call_tool(name: str, args: dict, root: Path, role: str | None) -> tuple[str
         msg = bus.send(root, role or "user", target, text)
         running = _running_info(root)
         if target in running:
+            _, rcli = running[target]
+            rlocal = crewlib.local_config(root, rcli)
+            status = bus.wake_role(root, target, cli=rcli, local=rlocal, cfg=cfg)
+            if status == "not_ready":
+                return (
+                    f"Sent to `{target}` ({msg['id']}); pane is not at an empty prompt "
+                    f"(e.g. trust/approval dialog) — it will receive the message once ready.",
+                    False,
+                )
+            if status == "typing":
+                return (
+                    f"Sent to `{target}` ({msg['id']}); user is typing in that pane — "
+                    f"it will receive the message on the next turn.",
+                    False,
+                )
             return f"Sent to `{target}` ({msg['id']}).", False
         return f"Queued for `{target}` ({msg['id']}); role is currently offline — it will receive it on start.", False
 

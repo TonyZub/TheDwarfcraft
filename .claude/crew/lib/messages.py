@@ -75,6 +75,7 @@ MESSAGES: dict[str, dict[str, str]] = {
   {cmd} send <роль> "<текст>"     отправить сообщение роли (очередь state/bus/; для длинного текста: --file <путь>)
   {cmd} inbox [--peek]            прочитать входящие сообщения своей роли
   {cmd} wait [--timeout <сек>]    ждать входящее сообщение своей роли (фоновое пробуждение для agy/codex/гибрида)
+  {cmd} wake [роли...]            разбудить спящие роли agy/codex с непрочитанными сообщениями (psmux/tmux)
   {cmd} scan-secrets              проверить на секреты файлы и коммиты, которые уйдут в пуш
   {cmd} commit <N> "<сообщение>"  (из роли) коммит только своих файлов: "[роль] сообщение Refs <N>"
   {cmd} self-update <папка|git> [--ref <тег>]   обновить код набора из ai-crew и мигрировать конфиг (роли и настройки проекта не трогает)
@@ -96,6 +97,7 @@ MESSAGES: dict[str, dict[str, str]] = {
   {cmd} send <role> "<text>"      send a message to a role (state/bus/ queue; for long text: --file <path>)
   {cmd} inbox [--peek]            read incoming messages for your role
   {cmd} wait [--timeout <sec>]    wait for an incoming message for your role (reactive wakeup for agy/codex/hybrid)
+  {cmd} wake [roles...]           wake idle agy/codex roles that have unread messages (psmux/tmux)
   {cmd} scan-secrets              scan files and to-be-pushed commits for secrets
   {cmd} commit <N> "<message>"    (from a role) commit only your own files: "[role] message Refs <N>"
   {cmd} self-update <folder|git> [--ref <tag>]   update the kit's code from ai-crew and migrate the config (project roles and settings untouched)
@@ -177,7 +179,25 @@ MESSAGES: dict[str, dict[str, str]] = {
     "bus.usage_send": {"ru": "использование: {cmd} send <роль> \"<сообщение>\" (или --file <путь> / - из stdin)", "en": "usage: {cmd} send <role> \"<message>\" (or --file <path> / - from stdin)"},
     "bus.unknown_role": {"ru": "Неизвестная роль `{role}`. Роли: {roles}", "en": "Unknown role `{role}`. Roles: {roles}"},
     "bus.sent": {"ru": "Отправлено `{role}` ({id}).", "en": "Sent to `{role}` ({id})."},
+    "bus.sent_not_ready": {
+        "ru": "Отправлено `{role}` ({id}); окно не на пустом промпте (возможно, запрос доверия или подтверждения) — получит, когда освободится (или `{cmd} wake {role}`).",
+        "en": "Sent to `{role}` ({id}); pane is not at an empty prompt (e.g. trust or approval dialog) — it will receive it when ready (or run `{cmd} wake {role}`).",
+    },
+    "bus.sent_typing": {
+        "ru": "Отправлено `{role}` ({id}); в окне набирается текст — получит при следующем ходе.",
+        "en": "Sent to `{role}` ({id}); user is typing in that pane — it will receive it on the next turn.",
+    },
     "bus.sent_offline": {"ru": "Положено в очередь `{role}` ({id}); роль сейчас не запущена — получит при старте.", "en": "Queued for `{role}` ({id}); role is currently offline — it will receive it on start."},
+    "bus.wake_none": {"ru": "Нет запущенных ролей с непрочитанными сообщениями.", "en": "No running roles have unread messages."},
+    "bus.wake_woken": {"ru": "разбужена", "en": "woken"},
+    "bus.wake_busy": {"ru": "занята (получит на Stop)", "en": "busy (will receive on Stop)"},
+    "bus.wake_waiting": {"ru": "ждёт в crew wait", "en": "waiting in crew wait"},
+    "bus.wake_waking": {"ru": "уже просыпается", "en": "already waking"},
+    "bus.wake_consumed": {"ru": "сообщения уже прочитаны", "en": "messages already read"},
+    "bus.wake_typing": {"ru": "пользователь печатает в окне (пропущено)", "en": "user is typing in pane (skipped)"},
+    "bus.wake_not_ready": {"ru": "окно не на пустом промпте (возможно, диалог доверия)", "en": "pane is not at an empty prompt (e.g. trust dialog)"},
+    "bus.wake_no_pane": {"ru": "панель мультиплексора не найдена", "en": "multiplexer pane not found"},
+    "bus.wake_skipped": {"ru": "пробуждение не требуется", "en": "wake not needed"},
     "bus.empty": {"ru": "Входящих сообщений нет.", "en": "No incoming messages."},
     "bus.timeout": {"ru": "Время ожидания вышло: сообщений нет.", "en": "Timed out: no messages."},
     "bus.online": {"ru": "запущена ({cli}, pid {pid})", "en": "running ({cli}, pid {pid})"},

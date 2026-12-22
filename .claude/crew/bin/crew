@@ -1142,6 +1142,19 @@ def cmd_boot(cfg: dict, root: Path, local: dict, cli_flag: str | None = None) ->
     return cmd_up([], cfg, root, local, cli_flag=cli_flag)
 
 
+def _record_launch_pane(role: str, root: Path, local: dict | None, cfg: dict) -> None:
+    pane = os.environ.get("TMUX_PANE") or ""
+    if not pane:
+        bus.clear_pane(root, role)
+        return
+    mux = (local or {}).get("mux")
+    if mux not in ("psmux", "tmux"):
+        mux = "psmux" if os.environ.get("PSMUX_SESSION") else "tmux"
+    session = os.environ.get("PSMUX_SESSION") or str((local or {}).get("session") or session_name(cfg))
+    socket = os.environ.get("TMUX", "").split(",", 1)[0] if mux == "tmux" else ""
+    bus.record_pane(root, role, mux=mux, pane=pane, session=session, socket=socket)
+
+
 def cmd_launch(role: str, new: bool, cfg: dict, root: Path, local: dict, cli_flag: str | None = None) -> int:
     rcli, cfg, local = _effective_role_cfg_local(role, cfg, local, root, cli_flag)
     problems = local_problems(local, cfg, role)
@@ -1170,6 +1183,8 @@ def cmd_launch(role: str, new: bool, cfg: dict, root: Path, local: dict, cli_fla
         print(_m("crew.no_bin", binary=binary), file=sys.stderr)
         return 2
     env = launch_env(role, root, local, cfg=cfg, cli=rcli)
+    bus.clear_activity(root, role)
+    _record_launch_pane(role, root, local, cfg)
     if os.name == "nt":
         # на Windows нет exec: дочерний процесс, pid-файл — его pid
         proc = subprocess.Popen([shutil.which(binary) or binary, *argv[1:]], env=env, cwd=str(root))
@@ -1178,6 +1193,8 @@ def cmd_launch(role: str, new: bool, cfg: dict, root: Path, local: dict, cli_fla
             return proc.wait()
         finally:
             _retry(lambda: (root / ".claude/crew/state" / f"{role}.pid").unlink(missing_ok=True))
+            bus.clear_pane(root, role)
+            bus.clear_activity(root, role)
     write_pid(role, os.getpid(), root, cli=rcli)  # exec сохраняет pid
     os.chdir(root)
     os.execvpe(binary, argv, env)
@@ -1233,8 +1250,47 @@ def cmd_send(args: list[str], cfg: dict, root: Path) -> int:
         return 2
     sender = os.environ.get("CREW_ROLE") or "user"
     msg = bus.send(root, sender, target, text)
-    key = "bus.sent" if target in running_roles(root) else "bus.sent_offline"
-    print(_m(key, role=target, id=msg["id"]))
+    info = running_role_info(root)
+    if target in info:
+        _, rcli = info[target]
+        rlocal = crewlib.local_config(root, rcli)
+        status = bus.wake_role(root, target, cli=rcli, local=rlocal, cfg=cfg)
+        if status == "not_ready":
+            print(_m("bus.sent_not_ready", role=target, id=msg["id"]))
+        elif status == "typing":
+            print(_m("bus.sent_typing", role=target, id=msg["id"]))
+        else:
+            print(_m("bus.sent", role=target, id=msg["id"]))
+    else:
+        print(_m("bus.sent_offline", role=target, id=msg["id"]))
+    return 0
+
+
+def cmd_wake(args: list[str], cfg: dict, root: Path) -> int:
+    known = _all_known_roles(cfg, root)
+    info = running_role_info(root)
+    if args:
+        unknown = [r for r in args if r not in known]
+        if unknown:
+            print(_m("bus.unknown_role", role=", ".join(unknown), roles=", ".join(known)), file=sys.stderr)
+            return 2
+        targets = args
+    else:
+        targets = [r for r in sorted(info) if bus.unread_count(root, r) > 0]
+        if not targets:
+            print(_m("bus.wake_none"))
+            return 0
+    for r in targets:
+        if r not in info:
+            print(f"  {r}: {_m('bus.offline')}")
+            continue
+        if bus.unread_count(root, r) == 0:
+            print(f"  {r}: {_m('bus.empty')}")
+            continue
+        _, rcli = info[r]
+        rlocal = crewlib.local_config(root, rcli)
+        status = bus.wake_role(root, r, cli=rcli, local=rlocal, cfg=cfg)
+        print(f"  {r}: {_m('bus.wake_' + status)}")
     return 0
 
 
@@ -1451,6 +1507,8 @@ def main(argv: list[str]) -> int:
         return cmd_inbox(argv[1:], root)
     if cmd == "wait":
         return cmd_wait(argv[1:], root)
+    if cmd == "wake":
+        return cmd_wake(argv[1:], cfg, root)
     if cmd == "scan-secrets":
         return cmd_scan_secrets(root)
     if cmd == "test":

@@ -247,6 +247,12 @@ class AgyCliTest(unittest.TestCase):
         r_to = self.run_cli("wait", "--timeout", "0.1", role="backend")
         self.assertEqual(r_to.returncode, 1)
 
+        # wake без непрочитанных и с неизвестной ролью
+        r_wake_empty = self.run_cli("wake")
+        self.assertEqual(r_wake_empty.returncode, 0, r_wake_empty.stderr)
+        r_wake_bad = self.run_cli("wake", "ghost")
+        self.assertEqual(r_wake_bad.returncode, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

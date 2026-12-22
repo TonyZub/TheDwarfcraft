@@ -73,39 +73,46 @@ def handle(payload: dict, role: str | None, root: Path) -> dict:
     sha_file = state / f"{role}.agy.prompt.sha"
 
     if event == "SessionStart":
-        if conv:
-            _write_text(state / f"{role}.agy.session", conv + "\n")
-        prompt = _role_prompt(role, root)
-        steps = []
-        if prompt:
-            steps.append(_sys_step(prompt))
-            _write_text(sha_file, f"{conv} {_sha(prompt)}\n")
-        msgs = bus.read_inbox(root, role, consume=True)
-        if msgs:
-            steps.append(_sys_step("Incoming crew messages:\n" + bus.format_messages(msgs)))
+        with bus.role_lock(root, role):
+            bus.set_activity(root, role, "busy", fully_idle=False)
+            if conv:
+                _write_text(state / f"{role}.agy.session", conv + "\n")
+            prompt = _role_prompt(role, root)
+            steps = []
+            if prompt:
+                steps.append(_sys_step(prompt))
+                _write_text(sha_file, f"{conv} {_sha(prompt)}\n")
+            msgs = bus.read_inbox(root, role, consume=True)
+            if msgs:
+                steps.append(_sys_step("Incoming crew messages:\n" + bus.format_messages(msgs)))
         return {"injectSteps": steps} if steps else {}
 
     if event == "PreInvocation":
         if payload.get("invocationNum", 0) != 0:
             return {}
-        steps = []
-        prompt = _role_prompt(role, root)
-        marker = f"{conv} {_sha(prompt)}"
-        prev = sha_file.read_text(encoding="utf-8").strip() if sha_file.is_file() else ""
-        if prompt and prev != marker:
-            steps.append(_sys_step(prompt))
-            _write_text(sha_file, marker + "\n")
-        msgs = bus.read_inbox(root, role, consume=True)
-        if msgs:
-            steps.append(_sys_step("Incoming crew messages:\n" + bus.format_messages(msgs)))
+        with bus.role_lock(root, role):
+            bus.set_activity(root, role, "busy", fully_idle=False)
+            steps = []
+            prompt = _role_prompt(role, root)
+            marker = f"{conv} {_sha(prompt)}"
+            prev = sha_file.read_text(encoding="utf-8").strip() if sha_file.is_file() else ""
+            if prompt and prev != marker:
+                steps.append(_sys_step(prompt))
+                _write_text(sha_file, marker + "\n")
+            msgs = bus.read_inbox(root, role, consume=True)
+            if msgs:
+                steps.append(_sys_step("Incoming crew messages:\n" + bus.format_messages(msgs)))
         return {"injectSteps": steps} if steps else {}
 
     if event == "Stop":
         reason = payload.get("terminationReason") or ""
-        if reason in ("", "NO_TOOL_CALL"):
-            msgs = bus.read_inbox(root, role, consume=True)
-            if msgs:
-                return {"decision": "continue", "reason": "Incoming crew messages:\n" + bus.format_messages(msgs)}
+        with bus.role_lock(root, role):
+            if reason in ("", "NO_TOOL_CALL"):
+                msgs = bus.read_inbox(root, role, consume=True)
+                if msgs:
+                    bus.set_activity(root, role, "busy", fully_idle=False)
+                    return {"decision": "continue", "reason": "Incoming crew messages:\n" + bus.format_messages(msgs)}
+            bus.set_activity(root, role, "idle", fully_idle=bool(payload.get("fullyIdle", True)))
         return {}
 
     return {}
