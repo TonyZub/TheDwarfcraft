@@ -6,6 +6,7 @@ extends Control
 
 signal rematch_requested
 signal new_dwarf_requested
+signal retirement_requested
 
 const BASE_MARGIN_PX: int = 12
 const MAX_HISTORY_CHIPS: int = 5
@@ -30,6 +31,8 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _round_badge_panel: PanelContainer = %RoundBadgePanel
 @onready var _round_label: Label = %RoundLabel
+@onready var _career_badge_panel: PanelContainer = %CareerBadgePanel
+@onready var _career_badge_label: Label = %CareerBadgeLabel
 @onready var _rage_badge_panel: PanelContainer = %RageBadgePanel
 @onready var _rage_icon_slot: CenterContainer = %RageIconSlot
 @onready var _rage_label: Label = %RageLabel
@@ -107,11 +110,13 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _finish_reason_label: Label = %FinishReasonLabel
 @onready var _finish_summary_label: Label = %FinishSummaryLabel
 @onready var _rematch_button: Button = %RematchButton
+@onready var _retirement_button: Button = %RetirementButton
 @onready var _new_dwarf_button: Button = %NewDwarfButton
 
 var _controller: DuelController = null
 var _config: BalanceConfig = null
 var _last_state: DuelState = null
+var _career_context: CareerState = null
 var _available_actions: Array[StringName] = []
 var _locked_action: StringName = &""
 var _player_ability_id: StringName = &""
@@ -151,6 +156,8 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	if not (event is InputEventKey):
 		return
 	var key_event: InputEventKey = event as InputEventKey
@@ -159,9 +166,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _finish_overlay != null and _finish_overlay.visible:
 		if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER or key_event.keycode == KEY_SPACE:
-			_on_rematch_pressed()
+			if _career_context != null and _career_context.is_finished():
+				_on_retirement_pressed()
+			else:
+				_on_rematch_pressed()
 			get_viewport().set_input_as_handled()
-		elif key_event.keycode == KEY_R and _is_variation_ui:
+		elif key_event.keycode == KEY_R and _is_variation_ui and _career_context == null:
 			_on_new_dwarf_pressed()
 			get_viewport().set_input_as_handled()
 		return
@@ -183,6 +193,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _player_ability_id != &"":
 				_request_action(_player_ability_id)
 				get_viewport().set_input_as_handled()
+
+
+func set_career_context(career: CareerState) -> void:
+	_career_context = career.clone() if career != null else null
+	if is_node_ready():
+		_refresh_career_ui()
 
 
 func bind_controller(controller: DuelController) -> void:
@@ -436,6 +452,12 @@ func _on_new_dwarf_pressed() -> void:
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
 	new_dwarf_requested.emit()
+
+
+func _on_retirement_pressed() -> void:
+	if _finish_overlay != null:
+		_finish_overlay.visible = false
+	retirement_requested.emit()
 
 
 func _present_round_outcome(result: RoundResult) -> void:
@@ -1074,15 +1096,16 @@ func _apply_mode_layout(is_variation: bool) -> void:
 	if _ability_button != null:
 		_ability_button.visible = is_variation and _player_ability_id != &""
 	if _header_reroll_button != null:
-		_header_reroll_button.visible = is_variation
+		_header_reroll_button.visible = is_variation and _career_context == null
 	if _new_dwarf_button != null:
-		_new_dwarf_button.visible = is_variation
+		_new_dwarf_button.visible = is_variation and _career_context == null
 	if _legend_label != null:
 		if is_variation:
 			_legend_label.text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1–4"
 		else:
 			_legend_label.text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1 / 2 / 3"
 
+	_refresh_career_ui()
 	call_deferred("_layout_arena_dwarves")
 
 
@@ -1137,9 +1160,52 @@ func _show_finish_overlay(
 			rounds_played,
 		]
 
+	_update_finish_overlay_buttons()
+
+
+func _refresh_career_ui() -> void:
+	var has_career: bool = _career_context != null
+	if _career_badge_panel != null:
+		_career_badge_panel.visible = has_career
+	if has_career and _career_badge_label != null:
+		var stats: CareerStats = _career_context.stats if _career_context.stats != null else CareerStats.new()
+		var gen_num: int = _career_context.get_generation()
+		if stats.draws > 0:
+			_career_badge_label.text = "Пок. #%d · %dВ–%dП · %dН" % [gen_num, stats.wins, stats.losses, stats.draws]
+		else:
+			_career_badge_label.text = "Пок. #%d · %dВ–%dП" % [gen_num, stats.wins, stats.losses]
+
+	if _header_reroll_button != null:
+		_header_reroll_button.visible = _is_variation_ui and not has_career
+	if _new_dwarf_button != null:
+		_new_dwarf_button.visible = _is_variation_ui and not has_career
+
+	_update_finish_overlay_buttons()
+
+
+func _update_finish_overlay_buttons() -> void:
+	var has_career: bool = _career_context != null
+	var career_done: bool = has_career and _career_context.is_finished()
+
+	if _retirement_button != null:
+		_retirement_button.visible = career_done
+		_retirement_button.text = "ИТОГИ КАРЬЕРЫ  [Enter]"
 	if _rematch_button != null:
-		_rematch_button.text = "СЛЕДУЮЩИЙ БОЙ  [Enter]" if _is_variation_ui else "ЕЩЁ БОЙ  [Enter]"
-		_rematch_button.grab_focus()
+		_rematch_button.visible = not career_done
+		if has_career:
+			_rematch_button.text = "СЛЕДУЮЩИЙ СОПЕРНИК  [Enter]"
+		elif _is_variation_ui:
+			_rematch_button.text = "СЛЕДУЮЩИЙ БОЙ  [Enter]"
+		else:
+			_rematch_button.text = "ЕЩЁ БОЙ  [Enter]"
+	if _new_dwarf_button != null:
+		_new_dwarf_button.visible = _is_variation_ui and not has_career
+
+	if _finish_overlay != null and _finish_overlay.visible and is_visible_in_tree():
+		if career_done and _retirement_button != null:
+			_retirement_button.grab_focus()
+		elif _rematch_button != null:
+			_rematch_button.grab_focus()
 
 
 func _set_outcome_banner(title_text: String, detail_text: String, border_color: Color) -> void:
@@ -1198,6 +1264,11 @@ func _setup_dwarf_palettes() -> void:
 func _apply_visual_styles() -> void:
 	if _round_badge_panel != null:
 		_round_badge_panel.add_theme_stylebox_override("panel", _make_cartoon_box(COLOR_PANEL_BG, COLOR_OUTLINE, 3, 10))
+	if _career_badge_panel != null:
+		_career_badge_panel.add_theme_stylebox_override(
+			"panel",
+			_make_cartoon_box(Color(0.22, 0.17, 0.28, 0.96), Color(0.95, 0.80, 0.34, 1.0), 3, 10)
+		)
 	if _rage_badge_panel != null:
 		_rage_badge_panel.add_theme_stylebox_override(
 			"panel",
@@ -1236,6 +1307,11 @@ func _apply_visual_styles() -> void:
 		_rematch_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
 		_rematch_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.18, 0.54, 0.30, 1.0), COLOR_LOCKED_BORDER, 5, 14))
 		_rematch_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+	if _retirement_button != null:
+		_retirement_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.84, 0.56, 0.16, 1.0), COLOR_OUTLINE, 4, 14))
+		_retirement_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.94, 0.66, 0.22, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+		_retirement_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.72, 0.46, 0.12, 1.0), COLOR_LOCKED_BORDER, 5, 14))
+		_retirement_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.94, 0.66, 0.22, 1.0), COLOR_LOCKED_BORDER, 4, 14))
 	if _new_dwarf_button != null:
 		_new_dwarf_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.32, 0.28, 0.52, 1.0), COLOR_OUTLINE, 4, 14))
 		_new_dwarf_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.42, 0.36, 0.66, 1.0), COLOR_LOCKED_BORDER, 4, 14))
@@ -1311,6 +1387,8 @@ func _connect_ui_signals() -> void:
 		var _e4: Error = _ability_button.pressed.connect(_on_ability_pressed)
 	if _rematch_button != null:
 		var _e5: Error = _rematch_button.pressed.connect(_on_rematch_pressed)
+	if _retirement_button != null:
+		var _e5b: Error = _retirement_button.pressed.connect(_on_retirement_pressed)
 	if _new_dwarf_button != null:
 		var _e6: Error = _new_dwarf_button.pressed.connect(_on_new_dwarf_pressed)
 	if _header_reroll_button != null:

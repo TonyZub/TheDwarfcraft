@@ -1,0 +1,306 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/screens/birth_screen.gd" id="1_birth"]
+[ext_resource type="PackedScene" path="res://src/presentation/views/dwarf_view.tscn" id="2_dwarf"]
+
+[node name="BirthScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_birth")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.085, 0.135, 1)
+
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TopTitleRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ScreenSubtitle" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+text = "НОВЫЙ ГЕРОЙ ДИНАСТИИ"
+vertical_alignment = 1
+
+[node name="GenerationBadge" type="PanelContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="GenerationLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow/GenerationBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.38, 1)
+theme_override_font_sizes/font_size = 18
+text = "ПОКОЛЕНИЕ #1"
+
+[node name="HeroNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 38
+text = "Торвальд Костолом"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="InheritanceBanner" type="PanelContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="InheritanceLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox/InheritanceBanner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_font_sizes/font_size = 17
+text = "★ Наследие от предка"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PortraitPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PortraitVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PortraitStage" type="Control" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StageWall" type="ColorRect" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/PortraitStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.18, 0.14, 0.22, 1)
+
+[node name="StageGlow" type="ColorRect" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/PortraitStage"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 220.0
+grow_horizontal = 2
+color = Color(0.32, 0.22, 0.26, 0.45)
+
+[node name="PortraitFloor" type="ColorRect" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/PortraitStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 280.0
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.28, 0.19, 0.14, 1)
+
+[node name="PortraitFloorLine" type="ColorRect" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/PortraitStage"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_top = 276.0
+offset_right = 640.0
+offset_bottom = 281.0
+color = Color(0.08, 0.06, 0.1, 1)
+
+[node name="HeroDwarfView" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/PortraitStage" instance=ExtResource("2_dwarf")]
+unique_name_in_owner = true
+position = Vector2(320, 310)
+scale = Vector2(0.75, 0.75)
+
+[node name="StatsSummaryLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "HP 75   ·   СИЛ 20   ·   ХАР 15   ·   SP 40/60"
+horizontal_alignment = 1
+
+[node name="PartsVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeadPartCard" type="PanelContainer" parent="SafeAreaMargin/MainVBox/PartsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HeadVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HeadTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard/HeadVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeadTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard/HeadVBox/HeadTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "ГОЛОВА · Ведро на голове"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="HeadInheritedTag" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard/HeadVBox/HeadTopRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.3, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ НАСЛЕДИЕ"
+
+[node name="HeadDeltasLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard/HeadVBox/HeadTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "+4 HP · -2 ХАР"
+horizontal_alignment = 2
+
+[node name="HeadFeatureLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/HeadPartCard/HeadVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "Пассив: Толстолобый — -2 входящего мент. урона"
+autowrap_mode = 3
+
+[node name="TorsoPartCard" type="PanelContainer" parent="SafeAreaMargin/MainVBox/PartsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TorsoVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TorsoTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard/TorsoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TorsoTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard/TorsoVBox/TorsoTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "ТОРС · Пивовар"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TorsoInheritedTag" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard/TorsoVBox/TorsoTopRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.3, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ НАСЛЕДИЕ"
+
+[node name="TorsoDeltasLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard/TorsoVBox/TorsoTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "+5 SP"
+horizontal_alignment = 2
+
+[node name="TorsoFeatureLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/TorsoPartCard/TorsoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.9, 0.65, 1)
+theme_override_font_sizes/font_size = 15
+text = "Активка: Глоток эля (0 SP · 2 зар.) — +8 HP, +25 SP"
+autowrap_mode = 3
+
+[node name="LegsPartCard" type="PanelContainer" parent="SafeAreaMargin/MainVBox/PartsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LegsVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LegsTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard/LegsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LegsTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard/LegsVBox/LegsTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "НОГИ · Кованые сапоги"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="LegsInheritedTag" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard/LegsVBox/LegsTopRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.3, 1)
+theme_override_font_sizes/font_size = 15
+text = "★ НАСЛЕДИЕ"
+
+[node name="LegsDeltasLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard/LegsVBox/LegsTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "+4 HP · -5 SP"
+horizontal_alignment = 2
+
+[node name="LegsFeatureLabel" type="Label" parent="SafeAreaMargin/MainVBox/PartsVBox/LegsPartCard/LegsVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "Пассив: Железная стойка — +2 урона контратаки"
+autowrap_mode = 3
+
+[node name="EnterTavernButton" type="Button" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "В ТАВЕРНУ!  [Enter]"
