@@ -20,6 +20,7 @@ func _mount_main() -> Main:
 		return null
 	var main_node: Main = instance as Main
 	add_child_auto_free(main_node)
+	main_node.set_core_lab_mode(true)
 	return main_node
 
 
