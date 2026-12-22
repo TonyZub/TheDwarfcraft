@@ -11,6 +11,7 @@ const SCAN_ROOTS: Array[String] = [
 ]
 const REPORT_DIR: String = "reports"
 const REPORT_PATH: String = "reports/test_report.txt"
+const TEST_SAVE_PATH_OVERRIDE: String = "user://test_runner_career_save.json"
 
 var _report_lines: Array[String] = []
 var _suites_run: int = 0
@@ -32,6 +33,7 @@ func _process(_delta: float) -> bool:
 
 
 func _run_all_tests() -> void:
+	_setup_isolated_save_store()
 	var filter_query: String = _parse_filter_arg()
 	_log("=== Dwarfcraft Test Runner ===")
 	_log("Roots: %s" % ", ".join(SCAN_ROOTS))
@@ -65,6 +67,7 @@ func _run_all_tests() -> void:
 
 	var all_passed: bool = _tests_failed == 0
 	_log("Result: %s" % ("PASS" if all_passed else "FAIL"))
+	_cleanup_isolated_save_store()
 	_write_report_file()
 	quit(0 if all_passed else 1)
 
@@ -173,10 +176,12 @@ func _extract_test_methods(suite: TestCase, file_path: String, filter_query: Str
 func _run_single_test(suite: TestCase, method_name: String) -> void:
 	_tests_run += 1
 	suite._reset_test_state()
+	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
 	suite.before_each()
 	var _call_result: Variant = suite.call(method_name)
 	suite.after_each()
 	suite._cleanup_managed_nodes()
+	_clear_isolated_save_files()
 
 	_assertions_total += suite._get_assertion_count()
 	var failures: Array[String] = suite._get_failures()
@@ -188,6 +193,22 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 		_log("  [FAIL] %s" % method_name)
 		for reason: String in failures:
 			_log("         - %s" % reason)
+
+
+func _setup_isolated_save_store() -> void:
+	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
+	_clear_isolated_save_files()
+
+
+func _cleanup_isolated_save_store() -> void:
+	_clear_isolated_save_files()
+	CareerSaveStore.test_save_path_override = ""
+
+
+func _clear_isolated_save_files() -> void:
+	var isolated_store: CareerSaveStore = CareerSaveStore.new(TEST_SAVE_PATH_OVERRIDE)
+	var _rm_err: Error = isolated_store.delete_save()
+	var _bak_err: Error = isolated_store.delete_corrupt_backup()
 
 
 func _log(line: String) -> void:
