@@ -1,6 +1,6 @@
 class_name BattleSimulator
 extends RefCounted
-## Headless-симулятор дуэлей Core Lab поверх единого CombatResolver.
+## Headless-симулятор дуэлей (Core Lab v0.2 + Stage 2 Variation v0.3) поверх единого CombatResolver.
 ## Используется скриптом tools/simulate/run_simulation.gd и юнит-тестами.
 
 
@@ -145,6 +145,177 @@ class StrategySummary extends RefCounted:
 		return (100.0 * float(low_sp_turns) / float(total_rounds)) if total_rounds > 0 else 0.0
 
 
+class BucketStats extends RefCounted:
+	var category: String = ""
+	var key: StringName = &""
+	var label: String = ""
+	var duels: int = 0
+	var wins: int = 0
+	var losses: int = 0
+	var draws: int = 0
+	var total_rounds: int = 0
+	var strike_uses: int = 0
+	var guard_uses: int = 0
+	var taunt_uses: int = 0
+	var ability_uses: int = 0
+	var ability_duels_used: int = 0
+	var ability_round1_uses: int = 0
+	var low_sp_turns: int = 0
+
+	func _init(p_category: String = "", p_key: StringName = &"", p_label: String = "") -> void:
+		category = p_category
+		key = p_key
+		label = p_label if not p_label.is_empty() else String(p_key)
+
+	func record_fighter_duel(
+		won: bool,
+		lost: bool,
+		drew: bool,
+		rounds: int,
+		strikes: int,
+		guards: int,
+		taunts: int,
+		abilities: int,
+		used_ability_round1: bool,
+		low_sp: int
+	) -> void:
+		duels += 1
+		if won:
+			wins += 1
+		elif lost:
+			losses += 1
+		elif drew:
+			draws += 1
+		total_rounds += rounds
+		strike_uses += strikes
+		guard_uses += guards
+		taunt_uses += taunts
+		ability_uses += abilities
+		if abilities > 0:
+			ability_duels_used += 1
+		if used_ability_round1:
+			ability_round1_uses += 1
+		low_sp_turns += low_sp
+
+	func win_rate() -> float:
+		return (100.0 * float(wins) / float(duels)) if duels > 0 else 0.0
+
+	func loss_rate() -> float:
+		return (100.0 * float(losses) / float(duels)) if duels > 0 else 0.0
+
+	func draw_rate() -> float:
+		return (100.0 * float(draws) / float(duels)) if duels > 0 else 0.0
+
+	func avg_rounds() -> float:
+		return (float(total_rounds) / float(duels)) if duels > 0 else 0.0
+
+	func strike_pct() -> float:
+		return (100.0 * float(strike_uses) / float(total_rounds)) if total_rounds > 0 else 0.0
+
+	func guard_pct() -> float:
+		return (100.0 * float(guard_uses) / float(total_rounds)) if total_rounds > 0 else 0.0
+
+	func taunt_pct() -> float:
+		return (100.0 * float(taunt_uses) / float(total_rounds)) if total_rounds > 0 else 0.0
+
+	func ability_turn_pct() -> float:
+		return (100.0 * float(ability_uses) / float(total_rounds)) if total_rounds > 0 else 0.0
+
+	func ability_duel_pct() -> float:
+		return (100.0 * float(ability_duels_used) / float(duels)) if duels > 0 else 0.0
+
+	func ability_uses_per_duel() -> float:
+		return (float(ability_uses) / float(duels)) if duels > 0 else 0.0
+
+	func ability_round1_pct() -> float:
+		return (100.0 * float(ability_round1_uses) / float(duels)) if duels > 0 else 0.0
+
+	func low_sp_pct() -> float:
+		return (100.0 * float(low_sp_turns) / float(total_rounds)) if total_rounds > 0 else 0.0
+
+	func to_dict() -> Dictionary:
+		return {
+			"category": category,
+			"key": String(key),
+			"label": label,
+			"duels": duels,
+			"wins": wins,
+			"losses": losses,
+			"draws": draws,
+			"win_rate_pct": snappedf(win_rate(), 0.01),
+			"loss_rate_pct": snappedf(loss_rate(), 0.01),
+			"draw_rate_pct": snappedf(draw_rate(), 0.01),
+			"avg_rounds": snappedf(avg_rounds(), 0.01),
+			"strike_pct": snappedf(strike_pct(), 0.01),
+			"guard_pct": snappedf(guard_pct(), 0.01),
+			"taunt_pct": snappedf(taunt_pct(), 0.01),
+			"ability_turn_pct": snappedf(ability_turn_pct(), 0.01),
+			"ability_duel_pct": snappedf(ability_duel_pct(), 0.01),
+			"ability_uses_per_duel": snappedf(ability_uses_per_duel(), 0.02),
+			"ability_round1_pct": snappedf(ability_round1_pct(), 0.01),
+			"low_sp_pct": snappedf(low_sp_pct(), 0.01),
+		}
+
+
+class VariationReport extends RefCounted:
+	var total_duels: int = 0
+	var errors: int = 0
+	var wins_a: int = 0
+	var wins_b: int = 0
+	var draws: int = 0
+	var end_ko: int = 0
+	var end_double_ko: int = 0
+	var end_limit_hp: int = 0
+	var end_limit_draw: int = 0
+	var rage_duels: int = 0
+	var total_rounds: int = 0
+	var round_lengths: PackedInt32Array = PackedInt32Array()
+	var by_head: Array[BucketStats] = []
+	var by_torso: Array[BucketStats] = []
+	var by_legs: Array[BucketStats] = []
+	var by_ability: Array[BucketStats] = []
+	var by_passive: Array[BucketStats] = []
+	var by_bot: Array[BucketStats] = []
+	var by_build: Array[BucketStats] = []
+
+	func avg_rounds() -> float:
+		return (float(total_rounds) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func percentile_rounds(p: float) -> int:
+		if round_lengths.is_empty():
+			return 0
+		var sorted: PackedInt32Array = round_lengths.duplicate()
+		sorted.sort()
+		var idx: int = clampi(int(floor(p * float(sorted.size() - 1))), 0, sorted.size() - 1)
+		return sorted[idx]
+
+	func draw_rate() -> float:
+		return (100.0 * float(draws) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func rage_rate() -> float:
+		return (100.0 * float(rage_duels) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func limit_rate() -> float:
+		return (100.0 * float(end_limit_hp + end_limit_draw) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func side_a_win_rate() -> float:
+		return (100.0 * float(wins_a) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func side_b_win_rate() -> float:
+		return (100.0 * float(wins_b) / float(total_duels)) if total_duels > 0 else 0.0
+
+	func all_buckets() -> Array[BucketStats]:
+		var all: Array[BucketStats] = []
+		all.append_array(by_head)
+		all.append_array(by_torso)
+		all.append_array(by_legs)
+		all.append_array(by_ability)
+		all.append_array(by_passive)
+		all.append_array(by_bot)
+		all.append_array(by_build)
+		return all
+
+
 static func build_default_strategies() -> Array[BotStrategy]:
 	return [
 		RandomBotStrategy.new(),
@@ -154,6 +325,14 @@ static func build_default_strategies() -> Array[BotStrategy]:
 		CounterLastBotStrategy.new(),
 		CounterFrequentBotStrategy.new(),
 		StaminaAwareBotStrategy.new(),
+	]
+
+
+static func build_stage2_bots() -> Array[BotStrategy]:
+	return [
+		ProfileBotStrategy.create_aggressor(),
+		ProfileBotStrategy.create_defender(),
+		ProfileBotStrategy.create_provoker(),
 	]
 
 
@@ -175,6 +354,12 @@ static func create_strategy_by_id(strategy_id: StringName) -> BotStrategy:
 			return CounterFrequentBotStrategy.new()
 		&"stamina_aware":
 			return StaminaAwareBotStrategy.new()
+		&"bot_aggressor":
+			return ProfileBotStrategy.create_aggressor()
+		&"bot_defender":
+			return ProfileBotStrategy.create_defender()
+		&"bot_provoker":
+			return ProfileBotStrategy.create_provoker()
 		_:
 			return null
 
@@ -343,6 +528,259 @@ static func summarize_strategies(
 			sb.low_sp_turns += m.low_sp_turns_b
 
 	return ordered
+
+
+## Прогон полной симметричной решётки Этапа 2: все 27 сборок x все 27 сборок x боты A x боты B.
+## При 3 ботах и repeats_per_cell = 2 даёт 27*27*3*3*2 = 13 122 дуэли без перекоса выборки.
+static func run_variation_simulation(
+	catalog: DwarfPartCatalog,
+	bots: Array[BotStrategy],
+	config: BalanceConfig,
+	repeats_per_cell: int,
+	master_seed: int
+) -> VariationReport:
+	var report: VariationReport = VariationReport.new()
+	if catalog == null or not catalog.is_complete() or bots.is_empty():
+		report.errors += 1
+		return report
+
+	var cfg: BalanceConfig = config if config != null else BalanceConfig.new()
+	var builds: Array[DwarfProfile] = DwarfGenerator.generate_all_combinations(catalog, cfg)
+	if builds.is_empty():
+		report.errors += 1
+		return report
+
+	var head_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.heads:
+		var bs: BucketStats = BucketStats.new("part_head", part.part_id, part.display_name)
+		head_map[part.part_id] = bs
+		report.by_head.append(bs)
+
+	var torso_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.torsos:
+		var bs: BucketStats = BucketStats.new("part_torso", part.part_id, part.display_name)
+		torso_map[part.part_id] = bs
+		report.by_torso.append(bs)
+
+	var legs_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.legs:
+		var bs: BucketStats = BucketStats.new("part_legs", part.part_id, part.display_name)
+		legs_map[part.part_id] = bs
+		report.by_legs.append(bs)
+
+	var ability_map: Dictionary[StringName, BucketStats] = {}
+	for ab_id: StringName in CombatActions.SELECTABLE_ABILITIES:
+		var ab_def: AbilityDefinition = cfg.get_ability_definition(ab_id)
+		var ab_label: String = ab_def.display_name if ab_def != null else String(ab_id)
+		var bs: BucketStats = BucketStats.new("ability", ab_id, ab_label)
+		ability_map[ab_id] = bs
+		report.by_ability.append(bs)
+
+	var passive_map: Dictionary[StringName, BucketStats] = {}
+	for p_id: StringName in CombatPassives.ALL_PASSIVES:
+		var bs: BucketStats = BucketStats.new("passive", p_id, String(p_id))
+		passive_map[p_id] = bs
+		report.by_passive.append(bs)
+
+	var bot_map: Dictionary[StringName, BucketStats] = {}
+	for bot: BotStrategy in bots:
+		var bid: StringName = bot.get_strategy_id()
+		if not bot_map.has(bid):
+			var bs: BucketStats = BucketStats.new("bot", bid, String(bid))
+			bot_map[bid] = bs
+			report.by_bot.append(bs)
+
+	var build_map: Dictionary[StringName, BucketStats] = {}
+	for prof: DwarfProfile in builds:
+		var bkey: StringName = StringName(prof.dwarf_id)
+		var blabel: String = "%s+%s+%s" % [
+			String(prof.head.part_id).trim_prefix("head_"),
+			String(prof.torso.part_id).trim_prefix("torso_"),
+			String(prof.legs.part_id).trim_prefix("legs_"),
+		]
+		var bs: BucketStats = BucketStats.new("build", bkey, blabel)
+		build_map[bkey] = bs
+		report.by_build.append(bs)
+
+	var reps: int = maxi(1, repeats_per_cell)
+	var planned_total: int = builds.size() * builds.size() * bots.size() * bots.size() * reps
+	report.round_lengths.resize(planned_total)
+
+	var strike_cost: int = CombatResolver.get_action_cost(CombatActions.STRIKE, cfg)
+	var safety_cap: int = maxi(100, cfg.max_rounds + 5)
+	var master_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	master_rng.seed = master_seed
+	var _warmup: int = master_rng.randi() + master_rng.randi()
+
+	var duel_idx: int = 0
+	for prof_a: DwarfProfile in builds:
+		for prof_b: DwarfProfile in builds:
+			for bot_a: BotStrategy in bots:
+				for bot_b: BotStrategy in bots:
+					for _r: int in range(reps):
+						var rng_a: RandomNumberGenerator = _spawn_child_rng(master_rng)
+						var rng_b: RandomNumberGenerator = _spawn_child_rng(master_rng)
+
+						var fa: CombatantState = CombatResolver.create_fighter_from_profile(&"fighter_a", prof_a, cfg)
+						var fb: CombatantState = CombatResolver.create_fighter_from_profile(&"fighter_b", prof_b, cfg)
+						var duel_id: String = "var_%d" % duel_idx
+						var state: DuelState = CombatResolver.create_initial_state(duel_id, fa, fb, cfg)
+
+						var reached_rage: bool = false
+						var rounds_played: int = 0
+						var duel_error: bool = false
+
+						var strikes_a: int = 0
+						var guards_a: int = 0
+						var taunts_a: int = 0
+						var abilities_a: int = 0
+						var ability_r1_a: bool = false
+						var low_sp_a: int = 0
+
+						var strikes_b: int = 0
+						var guards_b: int = 0
+						var taunts_b: int = 0
+						var abilities_b: int = 0
+						var ability_r1_b: bool = false
+						var low_sp_b: int = 0
+
+						while not state.finished and rounds_played < safety_cap:
+							var cur_round: int = state.round_index
+							if cfg.rage_start_round > 0 and cur_round >= cfg.rage_start_round:
+								reached_rage = true
+							if state.fighter_a.stamina < strike_cost:
+								low_sp_a += 1
+							if state.fighter_b.stamina < strike_cost:
+								low_sp_b += 1
+
+							var act_a: StringName = bot_a.choose_action(state, fa.actor_id, cfg, rng_a)
+							var act_b: StringName = bot_b.choose_action(state, fb.actor_id, cfg, rng_b)
+							var cmd_a: ActionCommand = ActionCommand.new(duel_id, cur_round, fa.actor_id, act_a)
+							var cmd_b: ActionCommand = ActionCommand.new(duel_id, cur_round, fb.actor_id, act_b)
+							var res: RoundResult = CombatResolver.resolve_round(state, cmd_a, cmd_b, cfg)
+
+							if not res.ok or res.next_state == null:
+								report.errors += 1
+								duel_error = true
+								break
+
+							rounds_played += 1
+							match act_a:
+								CombatActions.STRIKE:
+									strikes_a += 1
+								CombatActions.GUARD:
+									guards_a += 1
+								CombatActions.TAUNT:
+									taunts_a += 1
+								_:
+									if CombatActions.is_ability_action(act_a):
+										abilities_a += 1
+										if cur_round == 1:
+											ability_r1_a = true
+							match act_b:
+								CombatActions.STRIKE:
+									strikes_b += 1
+								CombatActions.GUARD:
+									guards_b += 1
+								CombatActions.TAUNT:
+									taunts_b += 1
+								_:
+									if CombatActions.is_ability_action(act_b):
+										abilities_b += 1
+										if cur_round == 1:
+											ability_r1_b = true
+
+							state = res.next_state
+
+						if duel_error or not state.finished:
+							report.errors += 1
+							report.round_lengths[duel_idx] = rounds_played
+							duel_idx += 1
+							continue
+
+						report.total_duels += 1
+						report.total_rounds += rounds_played
+						report.round_lengths[duel_idx] = rounds_played
+						duel_idx += 1
+						if reached_rage:
+							report.rage_duels += 1
+
+						var a_won: bool = state.outcome == DuelState.Outcome.WINNER_A
+						var b_won: bool = state.outcome == DuelState.Outcome.WINNER_B
+						var is_draw: bool = state.outcome == DuelState.Outcome.DRAW
+						if a_won:
+							report.wins_a += 1
+						elif b_won:
+							report.wins_b += 1
+						else:
+							report.draws += 1
+
+						match state.end_reason:
+							DuelState.EndReason.KO:
+								report.end_ko += 1
+							DuelState.EndReason.DOUBLE_KO:
+								report.end_double_ko += 1
+							DuelState.EndReason.ROUND_LIMIT_HP_RATIO:
+								report.end_limit_hp += 1
+							DuelState.EndReason.ROUND_LIMIT_DRAW:
+								report.end_limit_draw += 1
+
+						_record_variation_side(
+							prof_a, bot_a.get_strategy_id(),
+							a_won, b_won, is_draw,
+							rounds_played, strikes_a, guards_a, taunts_a, abilities_a, ability_r1_a, low_sp_a,
+							head_map, torso_map, legs_map, ability_map, passive_map, bot_map, build_map
+						)
+						_record_variation_side(
+							prof_b, bot_b.get_strategy_id(),
+							b_won, a_won, is_draw,
+							rounds_played, strikes_b, guards_b, taunts_b, abilities_b, ability_r1_b, low_sp_b,
+							head_map, torso_map, legs_map, ability_map, passive_map, bot_map, build_map
+						)
+
+	report.by_build.sort_custom(func(x: BucketStats, y: BucketStats) -> bool:
+		return x.win_rate() > y.win_rate()
+	)
+	return report
+
+
+static func _record_variation_side(
+	prof: DwarfProfile,
+	bot_id: StringName,
+	won: bool,
+	lost: bool,
+	drew: bool,
+	rounds: int,
+	strikes: int,
+	guards: int,
+	taunts: int,
+	abilities: int,
+	ability_r1: bool,
+	low_sp: int,
+	head_map: Dictionary[StringName, BucketStats],
+	torso_map: Dictionary[StringName, BucketStats],
+	legs_map: Dictionary[StringName, BucketStats],
+	ability_map: Dictionary[StringName, BucketStats],
+	passive_map: Dictionary[StringName, BucketStats],
+	bot_map: Dictionary[StringName, BucketStats],
+	build_map: Dictionary[StringName, BucketStats]
+) -> void:
+	if prof.head != null and head_map.has(prof.head.part_id):
+		head_map[prof.head.part_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	if prof.torso != null and torso_map.has(prof.torso.part_id):
+		torso_map[prof.torso.part_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	if prof.legs != null and legs_map.has(prof.legs.part_id):
+		legs_map[prof.legs.part_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	if prof.ability_id != &"" and ability_map.has(prof.ability_id):
+		ability_map[prof.ability_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	for p_id: StringName in prof.passive_ids:
+		if passive_map.has(p_id):
+			passive_map[p_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	if bot_map.has(bot_id):
+		bot_map[bot_id].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
+	var bkey: StringName = StringName(prof.dwarf_id)
+	if build_map.has(bkey):
+		build_map[bkey].record_fighter_duel(won, lost, drew, rounds, strikes, guards, taunts, abilities, ability_r1, low_sp)
 
 
 static func _spawn_child_rng(parent_rng: RandomNumberGenerator) -> RandomNumberGenerator:

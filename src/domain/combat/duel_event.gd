@@ -4,9 +4,11 @@ extends RefCounted
 
 const TYPE_ACTION_REVEALED: StringName = &"action_revealed"
 const TYPE_STAMINA_SPENT: StringName = &"stamina_spent"
+const TYPE_ABILITY_USED: StringName = &"ability_used"
 const TYPE_ACTION_INTERRUPTED: StringName = &"action_interrupted"
 const TYPE_ATTACK_BLOCKED: StringName = &"attack_blocked"
 const TYPE_DAMAGE_DEALT: StringName = &"damage_dealt"
+const TYPE_HP_RESTORED: StringName = &"hp_restored"
 const TYPE_STAMINA_RESTORED: StringName = &"stamina_restored"
 const TYPE_STATUS_APPLIED: StringName = &"status_applied"
 const TYPE_TIMEOUT_PASS: StringName = &"timeout_pass"
@@ -16,6 +18,7 @@ const DAMAGE_NONE: StringName = &""
 const DAMAGE_PHYSICAL: StringName = &"physical"
 const DAMAGE_MENTAL: StringName = &"mental"
 
+# Базовые коды причин (Core Lab)
 const REASON_STRIKE_HIT: StringName = &"strike_hit"
 const REASON_STRIKE_INTERRUPTS_TAUNT: StringName = &"strike_interrupts_taunt"
 const REASON_STRIKE_CLASH: StringName = &"strike_clash"
@@ -31,6 +34,32 @@ const REASON_KO: StringName = &"ko"
 const REASON_DOUBLE_KO: StringName = &"double_ko"
 const REASON_ROUND_LIMIT_HP_RATIO: StringName = &"round_limit_hp_ratio"
 const REASON_ROUND_LIMIT_DRAW: StringName = &"round_limit_draw"
+
+# Активные способности (Stage 2)
+const REASON_THROWING_AXE_HIT: StringName = &"throwing_axe_hit"
+const REASON_THROWING_AXE_PIERCES_GUARD: StringName = &"throwing_axe_pierces_guard"
+const REASON_THROWING_AXE_INTERRUPTS_TAUNT: StringName = &"throwing_axe_interrupts_taunt"
+const REASON_THROWING_AXE_INTERRUPTS_ALE: StringName = &"throwing_axe_interrupts_ale"
+const REASON_THROWING_AXE_CLASH: StringName = &"throwing_axe_clash"
+const REASON_STRIKE_INTERRUPTS_AXE: StringName = &"strike_interrupts_axe"
+
+const REASON_ALE_GULP_HEAL: StringName = &"ale_gulp_heal"
+const REASON_ALE_GULP_SP: StringName = &"ale_gulp_sp"
+const REASON_ALE_IGNORES_TAUNT: StringName = &"ale_ignores_taunt"
+const REASON_STRIKE_INTERRUPTS_ALE: StringName = &"strike_interrupts_ale"
+
+const REASON_STONE_STANCE_BLOCKS_STRIKE: StringName = &"stone_stance_blocks_strike"
+const REASON_STONE_STANCE_BLOCKS_TAUNT: StringName = &"stone_stance_blocks_taunt"
+const REASON_STONE_STANCE_BLOCKS_AXE: StringName = &"stone_stance_blocks_axe"
+const REASON_STONE_STANCE_WASTED: StringName = &"stone_stance_wasted"
+
+# Пассивы (Stage 2)
+const REASON_PASSIVE_THICK_SKULL: StringName = &"passive_thick_skull"
+const REASON_PASSIVE_RAM_CLASH: StringName = &"passive_ram_clash"
+const REASON_PASSIVE_IRON_STANCE: StringName = &"passive_iron_stance"
+const REASON_PASSIVE_HECKLER_SP: StringName = &"passive_heckler_sp"
+const REASON_PASSIVE_STEADY_PEG: StringName = &"passive_steady_peg"
+const REASON_PASSIVE_SECOND_WIND: StringName = &"passive_second_wind"
 
 var type: StringName = &""
 var actor_id: StringName = &""

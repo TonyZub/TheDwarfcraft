@@ -1,17 +1,30 @@
 class_name CombatActions
 extends RefCounted
-## Идентификаторы действий боевой системы (Core Lab v0.2-core-lab).
+## Идентификаторы действий боевой системы (Core Lab + Stage 2 Variation).
 
 const STRIKE: StringName = &"strike"
 const GUARD: StringName = &"guard"
 const TAUNT: StringName = &"taunt"
 const PASS: StringName = &"pass"
 
+const THROWING_AXE: StringName = &"throwing_axe"
+const ALE_GULP: StringName = &"ale_gulp"
+const STONE_STANCE: StringName = &"stone_stance"
+
 const SELECTABLE_BASE: Array[StringName] = [STRIKE, GUARD, TAUNT]
+const SELECTABLE_ABILITIES: Array[StringName] = [THROWING_AXE, ALE_GULP, STONE_STANCE]
+
+
+static func is_base_action(action_id: StringName) -> bool:
+	return action_id == STRIKE or action_id == GUARD or action_id == TAUNT
+
+
+static func is_ability_action(action_id: StringName) -> bool:
+	return action_id == THROWING_AXE or action_id == ALE_GULP or action_id == STONE_STANCE
 
 
 static func is_selectable(action_id: StringName) -> bool:
-	return action_id == STRIKE or action_id == GUARD or action_id == TAUNT
+	return is_base_action(action_id) or is_ability_action(action_id)
 
 
 static func is_valid_command_action(action_id: StringName) -> bool:

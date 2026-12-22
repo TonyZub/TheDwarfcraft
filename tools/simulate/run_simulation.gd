@@ -1,36 +1,58 @@
 extends SceneTree
-## Headless-симулятор баланса Core Lab (GDD §10.2, DEC-005).
+## Headless-симулятор баланса Dwarfcraft (Core Lab v0.2 и Stage 2 Variation v0.3).
 ## Запуск из корня проекта:
 ##   godot --headless --path . --script res://tools/simulate/run_simulation.gd
 ## Опциональные аргументы после `--`:
-##   --matches=300
+##   --mode=variation|core_lab|all   (по умолчанию: variation)
+##   --repeats=2                     (для variation: повторов на ячейку 27x27x3x3; 2 => 13 122 боёв)
+##   --matches=300                   (для core_lab: матчей на пару стратегий)
 ##   --seed=20261222
-##   --config=res://content/balance/core_lab_balance.tres
-##   --strategies=random,always_strike,always_guard,always_taunt,counter_last,counter_frequent,stamina_aware
+##   --config=res://content/balance/variation_balance.tres
+##   --catalog=res://content/parts/dwarf_part_catalog.tres
+##   --strategies=random,always_strike,...
 ##   --out-dir=reports
 ##   --no-files
 
-const DEFAULT_CONFIG_PATH: String = "res://content/balance/core_lab_balance.tres"
+const CORE_LAB_CONFIG_PATH: String = "res://content/balance/core_lab_balance.tres"
+const VARIATION_CONFIG_PATH: String = "res://content/balance/variation_balance.tres"
+const PART_CATALOG_PATH: String = "res://content/parts/dwarf_part_catalog.tres"
+const BOT_PROFILE_PATHS: Array[String] = [
+	"res://content/bots/bot_aggressor.tres",
+	"res://content/bots/bot_defender.tres",
+	"res://content/bots/bot_provoker.tres",
+]
+
+const DEFAULT_MODE: String = "variation"
 const DEFAULT_MATCHES_PER_PAIR: int = 300
+const DEFAULT_VARIATION_REPEATS: int = 2
 const DEFAULT_SEED: int = 20261222
 const DEFAULT_OUT_DIR: String = "reports"
 
 
 func _initialize() -> void:
+	var mode: String = DEFAULT_MODE
 	var matches_per_pair: int = DEFAULT_MATCHES_PER_PAIR
+	var variation_repeats: int = DEFAULT_VARIATION_REPEATS
 	var master_seed: int = DEFAULT_SEED
 	var config_path: String = ""
+	var catalog_path: String = ""
 	var strategies_arg: String = ""
 	var out_dir: String = DEFAULT_OUT_DIR
 	var write_files: bool = true
 
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--matches="):
+		if arg.begins_with("--mode="):
+			mode = arg.trim_prefix("--mode=").strip_edges().to_lower()
+		elif arg.begins_with("--matches="):
 			matches_per_pair = maxi(1, int(arg.trim_prefix("--matches=")))
+		elif arg.begins_with("--repeats="):
+			variation_repeats = maxi(1, int(arg.trim_prefix("--repeats=")))
 		elif arg.begins_with("--seed="):
 			master_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("--config="):
 			config_path = arg.trim_prefix("--config=")
+		elif arg.begins_with("--catalog="):
+			catalog_path = arg.trim_prefix("--catalog=")
 		elif arg.begins_with("--strategies="):
 			strategies_arg = arg.trim_prefix("--strategies=")
 		elif arg.begins_with("--out-dir="):
@@ -38,17 +60,76 @@ func _initialize() -> void:
 		elif arg == "--no-files":
 			write_files = false
 
-	var config: BalanceConfig = _load_config(config_path)
+	var exit_code: int = 0
+	if mode == "core_lab" or mode == "all":
+		if not _run_core_lab(config_path, strategies_arg, matches_per_pair, master_seed, out_dir, write_files):
+			exit_code = 1
+	if mode == "variation" or mode == "all":
+		if not _run_variation(config_path, catalog_path, variation_repeats, master_seed, out_dir, write_files):
+			exit_code = 1
+	if mode != "core_lab" and mode != "variation" and mode != "all":
+		printerr("ERROR: unknown --mode=%s (expected variation, core_lab, or all)" % mode)
+		exit_code = 1
+
+	quit(exit_code)
+
+
+func _run_variation(
+	explicit_config_path: String,
+	explicit_catalog_path: String,
+	repeats_per_cell: int,
+	master_seed: int,
+	out_dir: String,
+	write_files: bool
+) -> bool:
+	var config: BalanceConfig = _load_config(explicit_config_path, true)
 	if config == null:
-		printerr("ERROR: failed to load BalanceConfig from %s" % config_path)
-		quit(1)
-		return
+		printerr("ERROR: failed to load variation BalanceConfig from %s" % explicit_config_path)
+		return false
+
+	var catalog: DwarfPartCatalog = _load_catalog(explicit_catalog_path, config)
+	if catalog == null or not catalog.is_complete():
+		printerr("ERROR: failed to load or validate DwarfPartCatalog")
+		return false
+
+	var bots: Array[BotStrategy] = _load_stage2_bots()
+	var t0_ms: int = Time.get_ticks_msec()
+	var report: BattleSimulator.VariationReport = BattleSimulator.run_variation_simulation(
+		catalog,
+		bots,
+		config,
+		repeats_per_cell,
+		master_seed
+	)
+	var elapsed_ms: int = Time.get_ticks_msec() - t0_ms
+
+	_print_variation_report(config, explicit_config_path, explicit_catalog_path, master_seed, repeats_per_cell, elapsed_ms, report)
+	if write_files:
+		_write_variation_reports(out_dir, config, master_seed, repeats_per_cell, report)
+
+	if report.errors > 0:
+		printerr("ERROR: variation simulation encountered %d errors" % report.errors)
+		return false
+	return true
+
+
+func _run_core_lab(
+	explicit_config_path: String,
+	strategies_arg: String,
+	matches_per_pair: int,
+	master_seed: int,
+	out_dir: String,
+	write_files: bool
+) -> bool:
+	var config: BalanceConfig = _load_config(explicit_config_path, false)
+	if config == null:
+		printerr("ERROR: failed to load BalanceConfig from %s" % explicit_config_path)
+		return false
 
 	var strategies: Array[BotStrategy] = _resolve_strategies(strategies_arg)
 	if strategies.is_empty():
 		printerr("ERROR: no valid strategies selected")
-		quit(1)
-		return
+		return false
 
 	var t0_ms: int = Time.get_ticks_msec()
 	var matchups: Array[BattleSimulator.MatchupMetrics] = BattleSimulator.run_tournament(
@@ -66,29 +147,62 @@ func _initialize() -> void:
 		total_duels += m.matches
 
 	var summaries: Array[BattleSimulator.StrategySummary] = BattleSimulator.summarize_strategies(strategies, matchups)
-	_print_report(config, config_path, master_seed, matches_per_pair, total_duels, elapsed_ms, strategies, matchups, summaries)
+	_print_core_lab_report(config, explicit_config_path, master_seed, matches_per_pair, total_duels, elapsed_ms, strategies, matchups, summaries)
 
 	if write_files:
-		_write_reports(out_dir, config, master_seed, matches_per_pair, matchups, summaries)
+		_write_core_lab_reports(out_dir, config, master_seed, matches_per_pair, matchups, summaries)
 
 	if total_errors > 0:
 		printerr("ERROR: simulation encountered %d resolver/duel errors" % total_errors)
-		quit(1)
-		return
-
-	quit(0)
+		return false
+	return true
 
 
-func _load_config(explicit_path: String) -> BalanceConfig:
+func _load_config(explicit_path: String, is_variation: bool) -> BalanceConfig:
 	var target_path: String = explicit_path
-	if target_path.is_empty() and ResourceLoader.exists(DEFAULT_CONFIG_PATH):
-		target_path = DEFAULT_CONFIG_PATH
 	if target_path.is_empty():
-		return BalanceConfig.new()
+		if is_variation and ResourceLoader.exists(VARIATION_CONFIG_PATH):
+			target_path = VARIATION_CONFIG_PATH
+		elif ResourceLoader.exists(CORE_LAB_CONFIG_PATH):
+			target_path = CORE_LAB_CONFIG_PATH
+	if target_path.is_empty():
+		var cfg: BalanceConfig = BalanceConfig.new()
+		if is_variation:
+			cfg.ruleset_version = "0.3-variation"
+		return cfg
 	var loaded: Resource = ResourceLoader.load(target_path)
 	if loaded is BalanceConfig:
-		return loaded as BalanceConfig
+		var loaded_cfg: BalanceConfig = loaded as BalanceConfig
+		if is_variation and explicit_path.is_empty() and target_path == CORE_LAB_CONFIG_PATH:
+			var copy_cfg: BalanceConfig = loaded_cfg.duplicate() as BalanceConfig
+			copy_cfg.ruleset_version = "0.3-variation"
+			return copy_cfg
+		return loaded_cfg
 	return null
+
+
+func _load_catalog(explicit_path: String, config: BalanceConfig) -> DwarfPartCatalog:
+	var target_path: String = explicit_path
+	if target_path.is_empty() and ResourceLoader.exists(PART_CATALOG_PATH):
+		target_path = PART_CATALOG_PATH
+	if not target_path.is_empty():
+		var loaded: Resource = ResourceLoader.load(target_path)
+		if loaded is DwarfPartCatalog:
+			return loaded as DwarfPartCatalog
+		return null
+	return DwarfPartCatalog.create_default_stage2_catalog(config)
+
+
+func _load_stage2_bots() -> Array[BotStrategy]:
+	var bots: Array[BotStrategy] = []
+	for path: String in BOT_PROFILE_PATHS:
+		if ResourceLoader.exists(path):
+			var loaded: Resource = ResourceLoader.load(path)
+			if loaded is BotProfile:
+				bots.append(ProfileBotStrategy.new(loaded as BotProfile))
+	if bots.size() == BOT_PROFILE_PATHS.size():
+		return bots
+	return BattleSimulator.build_stage2_bots()
 
 
 func _resolve_strategies(arg: String) -> Array[BotStrategy]:
@@ -105,7 +219,186 @@ func _resolve_strategies(arg: String) -> Array[BotStrategy]:
 	return selected
 
 
-func _print_report(
+func _print_variation_report(
+	config: BalanceConfig,
+	config_path: String,
+	catalog_path: String,
+	master_seed: int,
+	repeats_per_cell: int,
+	elapsed_ms: int,
+	report: BattleSimulator.VariationReport
+) -> void:
+	var cfg_label: String = config_path if not config_path.is_empty() else (
+		VARIATION_CONFIG_PATH if ResourceLoader.exists(VARIATION_CONFIG_PATH) else "BalanceConfig defaults (0.3-variation)"
+	)
+	var cat_label: String = catalog_path if not catalog_path.is_empty() else (
+		PART_CATALOG_PATH if ResourceLoader.exists(PART_CATALOG_PATH) else "DwarfPartCatalog defaults (3x3x3)"
+	)
+	print("=== Dwarfcraft Stage 2 Variation Simulator (27 builds x 3 bots) ===")
+	print("Ruleset: %s | Config: %s | Catalog: %s" % [config.ruleset_version, cfg_label, cat_label])
+	print("Seed: %d | Repeats/cell: %d | Total duels: %d | Elapsed: %d ms" % [
+		master_seed,
+		repeats_per_cell,
+		report.total_duels,
+		elapsed_ms,
+	])
+	print("Global: SideA=%.2f%% SideB=%.2f%% Draw=%.2f%% | AvgR=%.2f Med=%d P90=%d | Rage=%.1f%% Lim=%.1f%%" % [
+		report.side_a_win_rate(),
+		report.side_b_win_rate(),
+		report.draw_rate(),
+		report.avg_rounds(),
+		report.percentile_rounds(0.5),
+		report.percentile_rounds(0.9),
+		report.rage_rate(),
+		report.limit_rate(),
+	])
+	print("")
+
+	_print_bucket_table("Heads (3 parts)", report.by_head)
+	_print_bucket_table("Torsos (3 parts)", report.by_torso)
+	_print_bucket_table("Legs (3 parts)", report.by_legs)
+	_print_bucket_table("Active Abilities (3)", report.by_ability)
+	_print_bucket_table("Passives (6)", report.by_passive)
+	_print_bucket_table("Bot Profiles (3)", report.by_bot)
+
+	print("--- Top 5 & Bottom 5 Builds (out of %d) ---" % report.by_build.size())
+	print("%-28s %7s %7s %6s %7s %7s %7s" % [
+		"Build (head+torso+legs)", "Win%", "Draw%", "AvgR", "Abil%", "Ab/D", "LowSP%"
+	])
+	var top_n: int = mini(5, report.by_build.size())
+	for i: int in range(top_n):
+		var b: BattleSimulator.BucketStats = report.by_build[i]
+		print("%-28s %6.2f%% %6.2f%% %6.2f %6.1f%% %7.2f %6.1f%%" % [
+			b.label, b.win_rate(), b.draw_rate(), b.avg_rounds(),
+			b.ability_duel_pct(), b.ability_uses_per_duel(), b.low_sp_pct(),
+		])
+	if report.by_build.size() > 5:
+		print("...")
+		var start_bot: int = maxi(top_n, report.by_build.size() - 5)
+		for i: int in range(start_bot, report.by_build.size()):
+			var b: BattleSimulator.BucketStats = report.by_build[i]
+			print("%-28s %6.2f%% %6.2f%% %6.2f %6.1f%% %7.2f %6.1f%%" % [
+				b.label, b.win_rate(), b.draw_rate(), b.avg_rounds(),
+				b.ability_duel_pct(), b.ability_uses_per_duel(), b.low_sp_pct(),
+			])
+	print("")
+
+
+func _print_bucket_table(title: String, buckets: Array[BattleSimulator.BucketStats]) -> void:
+	print("--- %s ---" % title)
+	print("%-20s %7s %7s %6s %7s %7s %7s %7s %6s %6s" % [
+		"ID", "Win%", "Draw%", "AvgR", "Strk%", "Grd%", "Tnt%", "AbilD%", "AbR1%", "LowSP%"
+	])
+	for b: BattleSimulator.BucketStats in buckets:
+		print("%-20s %6.2f%% %6.2f%% %6.2f %6.1f%% %6.1f%% %6.1f%% %6.1f%% %5.1f%% %5.1f%%" % [
+			String(b.key),
+			b.win_rate(),
+			b.draw_rate(),
+			b.avg_rounds(),
+			b.strike_pct(),
+			b.guard_pct(),
+			b.taunt_pct(),
+			b.ability_duel_pct(),
+			b.ability_round1_pct(),
+			b.low_sp_pct(),
+		])
+	print("")
+
+
+func _write_variation_reports(
+	out_dir: String,
+	config: BalanceConfig,
+	master_seed: int,
+	repeats_per_cell: int,
+	report: BattleSimulator.VariationReport
+) -> void:
+	var abs_dir: String = _ensure_report_dir(out_dir)
+	if abs_dir.is_empty():
+		return
+
+	var csv_path: String = abs_dir.path_join("variation_summary.csv")
+	var csv_file: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE)
+	if csv_file != null:
+		csv_file.store_line("category,key,label,duels,wins,losses,draws,win_rate_pct,draw_rate_pct,avg_rounds,strike_pct,guard_pct,taunt_pct,ability_turn_pct,ability_duel_pct,ability_uses_per_duel,ability_round1_pct,low_sp_pct")
+		for b: BattleSimulator.BucketStats in report.all_buckets():
+			csv_file.store_line("%s,%s,%s,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f" % [
+				b.category,
+				String(b.key),
+				b.label,
+				b.duels,
+				b.wins,
+				b.losses,
+				b.draws,
+				b.win_rate(),
+				b.draw_rate(),
+				b.avg_rounds(),
+				b.strike_pct(),
+				b.guard_pct(),
+				b.taunt_pct(),
+				b.ability_turn_pct(),
+				b.ability_duel_pct(),
+				b.ability_uses_per_duel(),
+				b.ability_round1_pct(),
+				b.low_sp_pct(),
+			])
+		csv_file.close()
+
+	var payload: Dictionary = {
+		"ruleset_version": config.ruleset_version,
+		"seed": master_seed,
+		"repeats_per_cell": repeats_per_cell,
+		"total_duels": report.total_duels,
+		"errors": report.errors,
+		"global": {
+			"side_a_win_rate_pct": snappedf(report.side_a_win_rate(), 0.01),
+			"side_b_win_rate_pct": snappedf(report.side_b_win_rate(), 0.01),
+			"draw_rate_pct": snappedf(report.draw_rate(), 0.01),
+			"avg_rounds": snappedf(report.avg_rounds(), 0.01),
+			"median_rounds": report.percentile_rounds(0.5),
+			"p90_rounds": report.percentile_rounds(0.9),
+			"rage_rate_pct": snappedf(report.rage_rate(), 0.01),
+			"limit_rate_pct": snappedf(report.limit_rate(), 0.01),
+		},
+		"heads": _buckets_to_array(report.by_head),
+		"torsos": _buckets_to_array(report.by_torso),
+		"legs": _buckets_to_array(report.by_legs),
+		"abilities": _buckets_to_array(report.by_ability),
+		"passives": _buckets_to_array(report.by_passive),
+		"bots": _buckets_to_array(report.by_bot),
+		"builds": _buckets_to_array(report.by_build),
+	}
+
+	var json_path: String = abs_dir.path_join("variation_summary.json")
+	var json_file: FileAccess = FileAccess.open(json_path, FileAccess.WRITE)
+	if json_file != null:
+		json_file.store_string(JSON.stringify(payload, "\t"))
+		json_file.close()
+	print("Reports written: %s/variation_summary.{csv,json}" % out_dir)
+
+
+func _buckets_to_array(buckets: Array[BattleSimulator.BucketStats]) -> Array[Dictionary]:
+	var arr: Array[Dictionary] = []
+	for b: BattleSimulator.BucketStats in buckets:
+		arr.append(b.to_dict())
+	return arr
+
+
+func _ensure_report_dir(out_dir: String) -> String:
+	var abs_dir: String = ProjectSettings.globalize_path("res://").path_join(out_dir)
+	var mk_err: Error = DirAccess.make_dir_recursive_absolute(abs_dir)
+	if mk_err != OK:
+		printerr("WARNING: could not create report dir %s (err %d)" % [abs_dir, mk_err])
+		return ""
+	# Предотвращаем импорт сгенерированных CSV-отчётов движком Godot как файлов локализации.
+	var gdignore_path: String = abs_dir.path_join(".gdignore")
+	if not FileAccess.file_exists(gdignore_path):
+		var ignore_file: FileAccess = FileAccess.open(gdignore_path, FileAccess.WRITE)
+		if ignore_file != null:
+			ignore_file.close()
+	return abs_dir
+
+
+func _print_core_lab_report(
 	config: BalanceConfig,
 	config_path: String,
 	master_seed: int,
@@ -117,7 +410,7 @@ func _print_report(
 	summaries: Array[BattleSimulator.StrategySummary]
 ) -> void:
 	var cfg_label: String = config_path if not config_path.is_empty() else (
-		DEFAULT_CONFIG_PATH if ResourceLoader.exists(DEFAULT_CONFIG_PATH) else "BalanceConfig defaults (DEC-005)"
+		CORE_LAB_CONFIG_PATH if ResourceLoader.exists(CORE_LAB_CONFIG_PATH) else "BalanceConfig defaults (DEC-005)"
 	)
 	print("=== Dwarfcraft Core Lab Simulator ===")
 	print("Ruleset: %s | Config: %s" % [config.ruleset_version, cfg_label])
@@ -143,7 +436,6 @@ func _print_report(
 	])
 	print("")
 
-	# 1. Сводка по стратегиям.
 	print("--- Strategy Summary (all matchups, both sides) ---")
 	print("%-18s %7s %7s %7s %6s %7s %7s %7s %7s" % [
 		"Strategy", "Win%", "Loss%", "Draw%", "AvgR", "Strk%", "Grd%", "Tnt%", "LowSP%"
@@ -162,7 +454,6 @@ func _print_report(
 		])
 	print("")
 
-	# 2. Матрица Win% бойца A (строка) против бойца B (столбец).
 	print("--- Win% Matrix (Row = Fighter A vs Col = Fighter B) ---")
 	var header: String = "%-17s" % "A \\ B"
 	for bot: BotStrategy in strategies:
@@ -186,49 +477,6 @@ func _print_report(
 		print(row)
 	print("")
 
-	# 3. Ключевые диагностические матчапы и проверка симметрии.
-	print("--- Key Matchup Diagnostics ---")
-	print("%-34s %6s %6s %6s %5s %4s %4s %6s %6s %6s" % [
-		"Matchup (A vs B)", "WinA%", "WinB%", "Draw%", "AvgR", "Med", "P90", "Rage%", "Lim%", "Cntr/d"
-	])
-	var focus_pairs: Array[Array] = [
-		[&"random", &"random"],
-		[&"stamina_aware", &"random"],
-		[&"random", &"stamina_aware"],
-		[&"stamina_aware", &"stamina_aware"],
-		[&"counter_last", &"random"],
-		[&"counter_frequent", &"random"],
-		[&"stamina_aware", &"counter_frequent"],
-		[&"always_strike", &"random"],
-		[&"always_guard", &"random"],
-		[&"always_taunt", &"random"],
-		[&"always_strike", &"always_guard"],
-		[&"always_guard", &"always_taunt"],
-		[&"always_taunt", &"always_strike"],
-	]
-	for pair_arr: Array in focus_pairs:
-		var id_a: StringName = pair_arr[0]
-		var id_b: StringName = pair_arr[1]
-		var key: String = _pair_key(id_a, id_b)
-		if not by_pair.has(key):
-			continue
-		var m: BattleSimulator.MatchupMetrics = by_pair[key]
-		var counter_per_duel: float = float(m.counter_hits) / float(maxi(1, m.matches))
-		print("%-34s %5.1f%% %5.1f%% %5.1f%% %5.2f %4d %4d %5.1f%% %5.1f%% %6.2f" % [
-			"%s vs %s" % [String(id_a), String(id_b)],
-			m.win_rate_a(),
-			m.win_rate_b(),
-			m.draw_rate(),
-			m.avg_rounds(),
-			m.percentile_rounds(0.5),
-			m.percentile_rounds(0.9),
-			m.rage_rate(),
-			m.limit_rate(),
-			counter_per_duel,
-		])
-	print("")
-
-	# 4. Проверка симметрии A vs B против B vs A.
 	var max_asym: float = 0.0
 	var max_asym_label: String = "n/a"
 	for i: int in range(strategies.size()):
@@ -245,7 +493,7 @@ func _print_report(
 	print("Symmetry check (max |WR_A(A,B) - WR_B(B,A)|): %.2f pp (%s)" % [max_asym, max_asym_label])
 
 
-func _write_reports(
+func _write_core_lab_reports(
 	out_dir: String,
 	config: BalanceConfig,
 	master_seed: int,
@@ -253,18 +501,9 @@ func _write_reports(
 	matchups: Array[BattleSimulator.MatchupMetrics],
 	summaries: Array[BattleSimulator.StrategySummary]
 ) -> void:
-	var abs_dir: String = ProjectSettings.globalize_path("res://").path_join(out_dir)
-	var mk_err: Error = DirAccess.make_dir_recursive_absolute(abs_dir)
-	if mk_err != OK:
-		printerr("WARNING: could not create report dir %s (err %d)" % [abs_dir, mk_err])
+	var abs_dir: String = _ensure_report_dir(out_dir)
+	if abs_dir.is_empty():
 		return
-
-	# Предотвращаем импорт сгенерированных CSV-отчётов движком Godot как файлов локализации.
-	var gdignore_path: String = abs_dir.path_join(".gdignore")
-	if not FileAccess.file_exists(gdignore_path):
-		var ignore_file: FileAccess = FileAccess.open(gdignore_path, FileAccess.WRITE)
-		if ignore_file != null:
-			ignore_file.close()
 
 	var csv_path: String = abs_dir.path_join("simulation_summary.csv")
 	var csv_file: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE)
@@ -319,21 +558,6 @@ func _write_reports(
 		"ruleset_version": config.ruleset_version,
 		"seed": master_seed,
 		"matches_per_pair": matches_per_pair,
-		"config": {
-			"fixed_max_hp": config.fixed_max_hp,
-			"fixed_strength": config.fixed_strength,
-			"fixed_charisma": config.fixed_charisma,
-			"fixed_max_stamina": config.fixed_max_stamina,
-			"starting_stamina": config.starting_stamina,
-			"strike_cost": config.strike_cost,
-			"taunt_cost": config.taunt_cost,
-			"base_stamina_regen": config.base_stamina_regen,
-			"guard_block_stamina_bonus": config.guard_block_stamina_bonus,
-			"guard_counter_damage": config.guard_counter_damage,
-			"rage_start_round": config.rage_start_round,
-			"rage_damage_per_round": config.rage_damage_per_round,
-			"max_rounds": config.max_rounds,
-		},
 		"strategies": json_summaries,
 		"matchups": json_matchups,
 	}

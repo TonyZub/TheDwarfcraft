@@ -98,3 +98,17 @@ static func _get_opponent_action_from_entry(
 	if state.fighter_b != null and state.fighter_b.actor_id == actor_id:
 		return entry.action_a
 	return &""
+
+
+static func _get_my_action_from_entry(
+	state: DuelState,
+	actor_id: StringName,
+	entry: RoundHistoryEntry
+) -> StringName:
+	if state == null or entry == null:
+		return &""
+	if state.fighter_a != null and state.fighter_a.actor_id == actor_id:
+		return entry.action_a
+	if state.fighter_b != null and state.fighter_b.actor_id == actor_id:
+		return entry.action_b
+	return &""
