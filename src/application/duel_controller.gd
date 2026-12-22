@@ -1,7 +1,11 @@
 class_name DuelController
 extends Node
-## Контроллер дуэли Core Lab (конечный автомат, 1-тап ввод, таймеры, делегирование в CombatResolver).
-## Контракт: docs/architecture/core-lab-contract.md (§5).
+## Контроллер дуэли (Core Lab v0.2 + Variation v0.3):
+## конечный автомат, 1-тап ввод (базовые действия + активка), таймеры, делегирование в CombatResolver.
+## Контракты: docs/architecture/core-lab-contract.md (§5), docs/architecture/stage2-variation-contract.md (§5).
+
+const DEFAULT_PLAYER_ACTOR_ID: StringName = &"player"
+const DEFAULT_OPPONENT_ACTOR_ID: StringName = &"opponent"
 
 enum Phase {
 	IDLE,
@@ -46,6 +50,32 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	step_time(delta)
+
+
+func start_duel_from_profiles(
+	player_profile: DwarfProfile,
+	opponent_profile: DwarfProfile,
+	config: BalanceConfig,
+	bot: BotStrategy,
+	bot_seed: int,
+	duel_id: String = ""
+) -> void:
+	if player_profile == null or opponent_profile == null:
+		push_error("DuelController.start_duel_from_profiles: player_profile and opponent_profile must not be null")
+		return
+
+	var resolved_cfg: BalanceConfig = config if config != null else BalanceConfig.new()
+	var fighter_a: CombatantState = CombatResolver.create_fighter_from_profile(
+		DEFAULT_PLAYER_ACTOR_ID,
+		player_profile,
+		resolved_cfg
+	)
+	var fighter_b: CombatantState = CombatResolver.create_fighter_from_profile(
+		DEFAULT_OPPONENT_ACTOR_ID,
+		opponent_profile,
+		resolved_cfg
+	)
+	start_duel(fighter_a, fighter_b, resolved_cfg, bot, bot_seed, duel_id)
 
 
 func start_duel(
@@ -160,6 +190,32 @@ func get_available_player_actions() -> Array[StringName]:
 	if _state == null or _config == null or _phase != Phase.SELECTING:
 		return []
 	return CombatResolver.get_available_actions(_state, _player_id, _config)
+
+
+func get_player_ability_unavailable_reason() -> StringName:
+	if _state == null or _config == null:
+		return RoundResult.ERR_INVALID_ACTOR
+	return CombatResolver.get_ability_unavailable_reason(_state, _player_id, _config)
+
+
+func get_bot_strategy_id() -> StringName:
+	if _bot == null:
+		return &""
+	return _bot.get_strategy_id()
+
+
+func get_bot_display_name() -> String:
+	if _bot == null:
+		return ""
+	if _bot is ProfileBotStrategy:
+		var profile_bot: ProfileBotStrategy = _bot as ProfileBotStrategy
+		var profile: BotProfile = profile_bot.get_profile()
+		if profile != null and not profile.display_name.is_empty():
+			return profile.display_name
+	var strategy_id: StringName = _bot.get_strategy_id()
+	if strategy_id == &"random":
+		return "Случайный"
+	return String(strategy_id)
 
 
 func get_selection_time_left() -> float:

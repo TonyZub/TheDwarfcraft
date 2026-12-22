@@ -428,3 +428,304 @@ func test_main_exposes_controller_and_safe_fallback() -> void:
 		assert_eq(ctrl.get_phase(), DuelController.Phase.IDLE, "Without duel_screen.tscn controller stays IDLE")
 		main_node.start_new_duel(777)
 		assert_eq(ctrl.get_phase(), DuelController.Phase.SELECTING, "Manual start_new_duel works cleanly")
+
+
+func _make_variation_config() -> BalanceConfig:
+	var cfg: BalanceConfig = BalanceConfig.new()
+	cfg.ruleset_version = "0.3-variation"
+	return cfg
+
+
+func _build_test_profile(
+	catalog: DwarfPartCatalog,
+	cfg: BalanceConfig,
+	head_id: StringName,
+	torso_id: StringName,
+	legs_id: StringName,
+	display_name: String
+) -> DwarfProfile:
+	return DwarfGenerator.build_profile(
+		catalog.find_part(head_id),
+		catalog.find_part(torso_id),
+		catalog.find_part(legs_id),
+		cfg,
+		display_name,
+		1,
+		"test_%s_%s_%s" % [String(head_id), String(torso_id), String(legs_id)]
+	)
+
+
+func test_start_duel_from_profiles_initializes_abilities_passives_and_bot_name() -> void:
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var player_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_bucket", &"torso_blacksmith", &"legs_slippers", "Торвальд Костолом"
+	)
+	var opp_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_bard", &"torso_bouncer", &"legs_iron_boots", "Брин Вышибала"
+	)
+
+	var opened_actions: Array[StringName] = []
+	_connect_sig(_controller.round_opened, func(_r: int, available: Array[StringName], _d: float) -> void:
+		opened_actions.assign(available)
+	)
+
+	_controller.start_duel_from_profiles(
+		player_profile,
+		opp_profile,
+		cfg,
+		ProfileBotStrategy.create_defender(),
+		505,
+		"var_duel_1"
+	)
+
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING)
+	assert_eq(_controller.get_bot_strategy_id(), &"bot_defender")
+	assert_eq(_controller.get_bot_display_name(), "Защитник")
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NONE)
+
+	var st: DuelState = _controller.get_state()
+	assert_not_null(st)
+	assert_eq(st.ruleset_version, "0.3-variation")
+	assert_eq(st.fighter_a.display_name, "Торвальд Костолом")
+	assert_eq(st.fighter_a.ability_id, CombatActions.THROWING_AXE)
+	assert_eq(st.fighter_a.ability_max_charges, 1)
+	assert_eq(st.fighter_a.ability_charges, 1)
+	assert_eq(st.fighter_a.next_available_round, 1)
+	assert_eq(st.fighter_a.stamina, 50, "second_wind passive must add +10 starting SP (40 -> 50)")
+	assert_has(st.fighter_a.passive_ids, CombatPassives.THICK_SKULL)
+	assert_has(st.fighter_a.passive_ids, CombatPassives.SECOND_WIND)
+	assert_not_null(st.fighter_a.profile)
+	assert_not_null(st.fighter_b.profile)
+	assert_eq(st.fighter_b.ability_id, CombatActions.STONE_STANCE)
+
+	assert_eq(opened_actions.size(), 4, "All 3 base actions + throwing_axe must be open")
+	assert_has(opened_actions, CombatActions.THROWING_AXE)
+
+
+func test_one_tap_ability_throwing_axe_spends_charge_and_locks_next_round() -> void:
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var player_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_blacksmith", &"legs_pegleg", "Торвальд Костолом"
+	)
+	var opp_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_bouncer", &"legs_iron_boots", "Брин Вышибала"
+	)
+
+	var results: Array[RoundResult] = []
+	var locked: Array[StringName] = []
+	_connect_sig(_controller.player_action_locked, func(act: StringName) -> void:
+		locked.append(act)
+	)
+	_connect_sig(_controller.round_resolved, func(res: RoundResult) -> void:
+		results.append(res)
+	)
+
+	_controller.start_duel_from_profiles(
+		player_profile, opp_profile, cfg, FixedActionBotStrategy.always_guard(), 101, "axe_duel"
+	)
+
+	# 1 тап по 4-й кнопке: throwing_axe пробивает guard на 12 HP и тратит единственный заряд.
+	assert_true(_controller.submit_player_action(CombatActions.THROWING_AXE))
+	assert_eq(locked.size(), 1)
+	assert_eq(locked[0], CombatActions.THROWING_AXE)
+	assert_eq(_controller.get_phase(), DuelController.Phase.PRESENTING)
+	assert_eq(results.size(), 1)
+	assert_eq(results[0].action_a.action_id, CombatActions.THROWING_AXE)
+	assert_eq(results[0].next_state.fighter_a.ability_charges, 0)
+	assert_eq(results[0].next_state.fighter_b.hp, opp_profile.stats.max_hp - 12, "Axe pierces guard for 12 HP")
+
+	_controller.notify_presentation_finished()
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING)
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NO_ABILITY_CHARGES)
+	assert_not_has(_controller.get_available_player_actions(), CombatActions.THROWING_AXE)
+	assert_false(
+		_controller.submit_player_action(CombatActions.THROWING_AXE),
+		"Spent ability must be rejected on next round"
+	)
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING)
+
+
+func test_ale_gulp_cooldown_blocks_r_plus_1_and_2_then_reopens() -> void:
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	var player_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_brewer", &"legs_pegleg", "Снорри Пивовар"
+	)
+	var opp_profile: DwarfProfile = _build_test_profile(
+		catalog, cfg, &"head_horned", &"torso_bouncer", &"legs_pegleg", "Брин Вышибала"
+	)
+
+	_controller.start_duel_from_profiles(
+		player_profile, opp_profile, cfg, FixedActionBotStrategy.always_guard(), 202, "ale_cd_duel"
+	)
+
+	# Раунд 1: используем 1-й заряд ale_gulp (КД = 2 -> next_available_round = 1 + 2 + 1 = 4).
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NONE)
+	assert_true(_controller.submit_player_action(CombatActions.ALE_GULP))
+	assert_eq(_controller.get_state().fighter_a.ability_charges, 1)
+	assert_eq(_controller.get_state().fighter_a.next_available_round, 4)
+	_controller.notify_presentation_finished()
+
+	# Раунд 2: на КД.
+	assert_eq(_controller.get_state().round_index, 2)
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_ABILITY_ON_COOLDOWN)
+	assert_false(_controller.submit_player_action(CombatActions.ALE_GULP), "Ale must be blocked on R+1")
+	assert_true(_controller.submit_player_action(CombatActions.GUARD))
+	_controller.notify_presentation_finished()
+
+	# Раунд 3: всё ещё на КД.
+	assert_eq(_controller.get_state().round_index, 3)
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_ABILITY_ON_COOLDOWN)
+	assert_false(_controller.submit_player_action(CombatActions.ALE_GULP), "Ale must be blocked on R+2")
+	assert_true(_controller.submit_player_action(CombatActions.GUARD))
+	_controller.notify_presentation_finished()
+
+	# Раунд 4: снова доступен 2-й заряд.
+	assert_eq(_controller.get_state().round_index, 4)
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NONE)
+	assert_has(_controller.get_available_player_actions(), CombatActions.ALE_GULP)
+	assert_true(_controller.submit_player_action(CombatActions.ALE_GULP))
+	assert_eq(_controller.get_state().fighter_a.ability_charges, 0)
+	_controller.notify_presentation_finished()
+
+	# Раунд 5: заряды кончились.
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NO_ABILITY_CHARGES)
+	assert_false(_controller.submit_player_action(CombatActions.ALE_GULP))
+
+
+func test_ability_unavailable_reason_low_sp_and_core_lab_fighter() -> void:
+	# 1) В IDLE причина — ERR_INVALID_ACTOR.
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_INVALID_ACTOR)
+
+	# 2) У фиксированного бойца Core Lab нет активки -> ERR_ABILITY_NOT_OWNED.
+	_start_fixed_duel(RandomBotStrategy.new(), 5, "no_ability_duel")
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_ABILITY_NOT_OWNED)
+	assert_eq(_controller.get_bot_display_name(), "Случайный")
+
+	# 3) У torso_blacksmith при 9 SP (< 10) -> ERR_INSUFFICIENT_STAMINA.
+	var low_cfg: BalanceConfig = _make_variation_config()
+	low_cfg.starting_stamina = 9
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(low_cfg)
+	var player_profile: DwarfProfile = _build_test_profile(
+		catalog, low_cfg, &"head_horned", &"torso_blacksmith", &"legs_pegleg", "Хальвор Костолом"
+	)
+	var opp_profile: DwarfProfile = _build_test_profile(
+		catalog, low_cfg, &"head_horned", &"torso_bouncer", &"legs_pegleg", "Брин Вышибала"
+	)
+	_controller.start_duel_from_profiles(
+		player_profile, opp_profile, low_cfg, FixedActionBotStrategy.always_guard(), 6, "low_sp_axe"
+	)
+	assert_eq(_controller.get_player_ability_unavailable_reason(), RoundResult.ERR_INSUFFICIENT_STAMINA)
+	assert_false(_controller.submit_player_action(CombatActions.THROWING_AXE))
+
+
+func test_main_variation_rematch_keeps_player_and_rotates_opponent() -> void:
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+	var main_node: Main = packed.instantiate() as Main
+	add_child_auto_free(main_node)
+
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	main_node.configure_variation_runtime(catalog, cfg)
+	assert_true(main_node.is_variation_enabled(), "Variation mode must activate with complete catalog")
+
+	main_node.reroll_player_and_start_duel(1001, 2001, 3001)
+	var ctrl: DuelController = main_node.get_duel_controller()
+	assert_eq(ctrl.get_phase(), DuelController.Phase.SELECTING)
+
+	var st1: DuelState = ctrl.get_state()
+	assert_eq(st1.ruleset_version, "0.3-variation")
+	assert_not_null(st1.fighter_a.profile)
+	assert_not_null(st1.fighter_b.profile)
+	var player_id_1: String = st1.fighter_a.profile.dwarf_id
+	var player_name_1: String = st1.fighter_a.display_name
+	var opp_id_1: String = st1.fighter_b.profile.dwarf_id
+
+	# Играем 1 раунд (чтобы изменить HP/SP), затем делаем rematch через start_new_duel.
+	assert_true(ctrl.submit_player_action(CombatActions.GUARD))
+	ctrl.notify_presentation_finished()
+
+	main_node.start_new_duel(3002, 2002)
+	var st2: DuelState = ctrl.get_state()
+	assert_eq(st2.round_index, 1, "Rematch must reset round to 1")
+	assert_eq(st2.fighter_a.profile.dwarf_id, player_id_1, "Rematch must keep current player dwarf")
+	assert_eq(st2.fighter_a.display_name, player_name_1)
+	assert_eq(st2.fighter_a.hp, st2.fighter_a.stats.max_hp, "Rematch must restore full HP")
+	assert_eq(st2.fighter_a.ability_charges, st2.fighter_a.ability_max_charges, "Rematch must restore charges")
+	assert_ne(st2.fighter_b.profile.dwarf_id, opp_id_1, "Rematch must generate a new opponent")
+
+
+func test_main_variation_reroll_and_bot_selection_and_fixed_fallback() -> void:
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+	var main_node: Main = packed.instantiate() as Main
+	add_child_auto_free(main_node)
+
+	var cfg: BalanceConfig = _make_variation_config()
+	var catalog: DwarfPartCatalog = DwarfPartCatalog.create_default_stage2_catalog(cfg)
+	main_node.configure_variation_runtime(catalog, cfg)
+
+	# Проверка выбора конкретного профиля бота.
+	main_node.select_bot_profile(&"bot_provoker")
+	main_node.reroll_player_and_start_duel(111, 222, 333)
+	var ctrl: DuelController = main_node.get_duel_controller()
+	assert_eq(ctrl.get_bot_strategy_id(), &"bot_provoker")
+	assert_eq(ctrl.get_bot_display_name(), "Провокатор")
+
+	var first_profile: DwarfProfile = main_node.get_current_player_profile()
+	assert_not_null(first_profile)
+
+	# Интерактивный реролл без явного seed должен сгенерировать другого дварфа и сбросить раунд.
+	main_node.select_bot_profile(&"bot_aggressor")
+	main_node.reroll_player_and_start_duel()
+	var second_profile: DwarfProfile = main_node.get_current_player_profile()
+	assert_not_null(second_profile)
+	assert_ne(second_profile.dwarf_id, first_profile.dwarf_id, "Reroll must produce a new player dwarf")
+	assert_eq(ctrl.get_bot_strategy_id(), &"bot_aggressor")
+	assert_eq(ctrl.get_bot_display_name(), "Агрессор")
+	assert_eq(ctrl.get_state().round_index, 1)
+
+	# Явный Core Lab fallback работает даже при включённом Variation.
+	main_node.start_fixed_duel(77)
+	var fixed_state: DuelState = ctrl.get_state()
+	assert_null(fixed_state.fighter_a.profile, "Fixed duel has no DwarfProfile")
+	assert_eq(fixed_state.fighter_a.ability_id, &"")
+	assert_eq(fixed_state.ruleset_version, "0.2-core-lab")
+	assert_eq(ctrl.get_bot_display_name(), "Случайный")
+
+	# Переключатель set_core_lab_mode(true) удерживает Core Lab даже после rematch.
+	main_node.set_core_lab_mode(true)
+	assert_false(main_node.is_variation_enabled())
+	assert_eq(ctrl.get_state().ruleset_version, "0.2-core-lab")
+	assert_eq(ctrl.get_state().fighter_a.hp, 75)
+	main_node.start_new_duel(88)
+	assert_eq(ctrl.get_state().ruleset_version, "0.2-core-lab")
+	assert_eq(ctrl.get_state().fighter_a.hp, 75)
+
+
+func test_main_loads_real_stage2_tres_content_when_present() -> void:
+	if not ResourceLoader.exists(Main.PART_CATALOG_PATH):
+		return
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+	var main_node: Main = packed.instantiate() as Main
+	add_child_auto_free(main_node)
+
+	assert_true(main_node.is_variation_enabled(), "Main must enable Variation when catalog .tres exists")
+	assert_not_null(main_node.get_part_catalog())
+	assert_eq(main_node.get_balance_config().ruleset_version, "0.3-variation")
+	var st: DuelState = main_node.get_duel_controller().get_state()
+	assert_not_null(st)
+	assert_eq(st.ruleset_version, "0.3-variation")
+	assert_not_null(st.fighter_a.profile)
+	assert_not_null(st.fighter_b.profile)
+	assert_true(CombatActions.is_ability_action(st.fighter_a.ability_id))
