@@ -58,7 +58,7 @@ def _compose_pose(
     return canvas
 
 
-def build_contact_sheet(dwarf_dir: Path, output: Path, tile_size: int = 256) -> None:
+def build_contact_sheet(dwarf_dir: Path, output: Path, tile_size: int = 192, quality: int = 75) -> None:
     layers: Dict[str, Image.Image] = {}
     for name in LAYER_ORDER:
         layers[name] = Image.open(dwarf_dir / f"{name}.png").convert("RGBA")
@@ -93,21 +93,120 @@ def build_contact_sheet(dwarf_dir: Path, output: Path, tile_size: int = 256) -> 
             outline=(50, 56, 68, 255),
             width=2,
         )
-        draw.rectangle([i * tile_size + 4, tile_size + 4, i * tile_size + 210, tile_size + 22], fill=(24, 28, 36, 210))
+        draw.rectangle([i * tile_size + 4, tile_size + 4, i * tile_size + 186, tile_size + 22], fill=(24, 28, 36, 210))
         draw.text((i * tile_size + 8, tile_size + 7), label, fill=(245, 245, 250, 255))
 
     output.parent.mkdir(parents=True, exist_ok=True)
-    sheet.convert("RGB").save(output, format="JPEG", quality=88, optimize=True)
+    sheet.convert("RGB").save(output, format="JPEG", quality=quality, optimize=True)
     print(f"Wrote contact sheet: {output} ({sheet.size[0]}x{sheet.size[1]}, {output.stat().st_size / 1024.0:.1f} KB)")
+
+
+def build_parts_preview(
+    items: list[tuple[str, Path]],
+    ref_dir: Path,
+    slot: str,
+    output: Path,
+    tile_size: int = 192,
+    quality: int = 75,
+) -> None:
+    """Build compact <=768px wide JPEG preview: Row 0 = isolated parts on checkerboard, Row 1 = assembled on ref_dwarf."""
+    ref_layers = {n: Image.open(ref_dir / f"{n}.png").convert("RGBA") for n in LAYER_ORDER}
+    cols = max(1, len(items))
+    rows = 2
+    sheet = Image.new("RGBA", (cols * tile_size, rows * tile_size), (32, 36, 44, 255))
+    draw = ImageDraw.Draw(sheet)
+
+    for i, (label, path) in enumerate(items):
+        img = Image.open(path).convert("RGBA")
+        tile = _checkerboard(CANVAS_WIDTH, CANVAS_HEIGHT, cell=24)
+        tile.alpha_composite(img)
+        tile_s = tile.resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        sheet.paste(tile_s, (i * tile_size, 0))
+        draw.rectangle([i * tile_size, 0, (i + 1) * tile_size - 1, tile_size - 1], outline=(50, 56, 68, 255), width=2)
+        draw.rectangle([i * tile_size + 4, 4, i * tile_size + tile_size - 6, 22], fill=(24, 28, 36, 210))
+        draw.text((i * tile_size + 8, 7), label, fill=(245, 245, 250, 255))
+
+        combo = dict(ref_layers)
+        combo[slot] = img
+        pose = _compose_pose(combo, draw_markers=True)
+        pose_s = pose.resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        sheet.paste(pose_s, (i * tile_size, tile_size))
+        draw.rectangle([i * tile_size, tile_size, (i + 1) * tile_size - 1, 2 * tile_size - 1], outline=(50, 56, 68, 255), width=2)
+        draw.rectangle([i * tile_size + 4, tile_size + 4, i * tile_size + tile_size - 6, tile_size + 22], fill=(24, 28, 36, 210))
+        draw.text((i * tile_size + 8, tile_size + 7), f"on ref ({slot})", fill=(245, 245, 250, 255))
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    sheet.convert("RGB").save(output, format="JPEG", quality=quality, optimize=True)
+    print(f"Wrote parts preview: {output} ({sheet.size[0]}x{sheet.size[1]}, {output.stat().st_size / 1024.0:.1f} KB)")
+
+
+def build_combo_sheet(
+    parts_dir: Path,
+    combos: list[tuple[str, str, str, str]],
+    output: Path,
+    tile_size: int = 192,
+    quality: int = 75,
+) -> None:
+    """Build compact 4-column x 2-row sheet: Row 0 = neutral + markers, Row 1 = action pose for each combo."""
+    cols = len(combos)
+    rows = 2
+    sheet = Image.new("RGBA", (cols * tile_size, rows * tile_size), (32, 36, 44, 255))
+    draw = ImageDraw.Draw(sheet)
+    stress = [
+        ("Strike", -10.0, 32.0),
+        ("Guard", 8.0, -32.0),
+        ("Taunt", 24.0, -20.0),
+        ("Strike", -10.0, 32.0),
+    ]
+
+    for i, (label, h_id, t_id, l_id) in enumerate(combos):
+        layers = {
+            "legs": Image.open(parts_dir / f"legs/{l_id}.png").convert("RGBA"),
+            "torso": Image.open(parts_dir / f"torso/{t_id}_torso.png").convert("RGBA"),
+            "head": Image.open(parts_dir / f"head/{h_id}.png").convert("RGBA"),
+            "front_arm": Image.open(parts_dir / f"torso/{t_id}_front_arm.png").convert("RGBA"),
+        }
+        p0 = _compose_pose(layers, draw_markers=True).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        sheet.paste(p0, (i * tile_size, 0))
+        draw.rectangle([i * tile_size, 0, (i + 1) * tile_size - 1, tile_size - 1], outline=(50, 56, 68, 255), width=2)
+        draw.rectangle([i * tile_size + 4, 4, i * tile_size + tile_size - 6, 22], fill=(24, 28, 36, 210))
+        draw.text((i * tile_size + 8, 7), label, fill=(245, 245, 250, 255))
+
+        s_label, hd, ad = stress[i % len(stress)]
+        p1 = _compose_pose(layers, head_deg=hd, arm_deg=ad, draw_markers=False).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        sheet.paste(p1, (i * tile_size, tile_size))
+        draw.rectangle([i * tile_size, tile_size, (i + 1) * tile_size - 1, 2 * tile_size - 1], outline=(50, 56, 68, 255), width=2)
+        draw.rectangle([i * tile_size + 4, tile_size + 4, i * tile_size + tile_size - 6, tile_size + 22], fill=(24, 28, 36, 210))
+        draw.text((i * tile_size + 8, tile_size + 7), f"{s_label} pose", fill=(245, 245, 250, 255))
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    sheet.convert("RGB").save(output, format="JPEG", quality=quality, optimize=True)
+    print(f"Wrote combo sheet: {output} ({sheet.size[0]}x{sheet.size[1]}, {output.stat().st_size / 1024.0:.1f} KB)")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build compact visual verification contact sheet for 4-layer dwarf.")
     parser.add_argument("--dwarf-dir", type=Path, default=Path("assets/dwarves/ref_dwarf"))
     parser.add_argument("--output", type=Path, default=Path("sandbox/art/ref_preview_sheet.jpg"))
-    parser.add_argument("--tile-size", type=int, default=256)
+    parser.add_argument("--tile-size", type=int, default=192)
+    parser.add_argument("--quality", type=int, default=75)
+    parser.add_argument("--slot-preview", choices=["head", "legs", "torso", "front_arm"], default=None)
+    parser.add_argument("--parts", nargs="*", type=Path, default=[])
+    parser.add_argument("--stage2-combos", type=Path, default=None, help="Parts dir to render 3 Stage 2 combos")
     args = parser.parse_args()
-    build_contact_sheet(args.dwarf_dir, args.output, args.tile_size)
+
+    if args.stage2_combos is not None:
+        combos = [
+            ("Bucket+Smith+Boots", "head_bucket", "torso_blacksmith", "legs_iron_boots"),
+            ("Bard+Brewer+Slip", "head_bard", "torso_brewer", "legs_slippers"),
+            ("Horned+Bouncer+Peg", "head_horned", "torso_bouncer", "legs_pegleg"),
+        ]
+        build_combo_sheet(args.stage2_combos, combos, args.output, tile_size=args.tile_size, quality=args.quality)
+    elif args.slot_preview is not None:
+        items = [(p.stem, p) for p in args.parts]
+        build_parts_preview(items, args.dwarf_dir, args.slot_preview, args.output, tile_size=args.tile_size, quality=args.quality)
+    else:
+        build_contact_sheet(args.dwarf_dir, args.output, args.tile_size, args.quality)
     return 0
 
 

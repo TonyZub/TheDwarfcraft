@@ -1,10 +1,8 @@
-# Dwarfcraft — Арт-пайплайн и реестр ассетов (`DEC-001` / `DEC-002` / `DEC-004`)
+# Dwarfcraft — Арт-пайплайн и реестр ассетов (`DEC-001` / `DEC-002` / `DEC-004` / `DEC-006`)
 
-**Версия:** `0.1-core-lab-rnd` (Этап 1 — R&D пайплайна и 1 эталонный дварф)  
+**Версия:** `0.3-variation` (Этап 1 эталон `ref_dwarf` + Этап 2 модульный каталог `3×3×3` = 12 спрайтов)  
 **Владелец:** `art`  
-**Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`), `docs/GDD.md` (§4.3, §13), `docs/inbox/art/dwarf-rig-spec.md`
-
-> **Ограничение этапов (GDD §13, `DEC-001`):** на Этапе 1 (Core Lab) ведётся только R&D пайплайна, единого шаблона-манекена и 1 эталонного дварфа (`ref_dwarf`). Массовая генерация модульного каталога (`3×3×3` и далее) и арен запускается **только после go/no-go Core Lab**.
+**Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`, `DEC-006`), `docs/GDD.md` (§4.3, §13), `docs/gdd/stage2-parts-catalog.md`, `docs/inbox/art/dwarf-rig-spec.md`
 
 ---
 
@@ -74,11 +72,13 @@ python tools/art/clean_sprite.py <raw_torso.jpg>     assets/dwarves/ref_dwarf/to
 python tools/art/clean_sprite.py <raw_head.jpg>      assets/dwarves/ref_dwarf/head.png      --bg white --canvas 512 --anchor 260,302 --target-height 228 --align-x center --align-y bottom
 python tools/art/clean_sprite.py <raw_front_arm.jpg> assets/dwarves/ref_dwarf/front_arm.png --bg white --canvas 512 --anchor 185,218 --target-width 258  --align-x left   --align-y top
 
-# 3. Автоматическая валидация (выход 0 = PASS)
-python tools/art/validate_sprites.py --mannequin assets/dwarves/base_mannequin.png --dwarf-dir assets/dwarves/ref_dwarf
+# 3. Автоматическая валидация (манекен + ref_dwarf + все 12 частей и 27 комбинаций; выход 0 = PASS)
+python tools/art/validate_sprites.py
+python tools/art/validate_sprites.py --parts-dir assets/dwarves/parts
 
-# 4. Сборка контакт-листа для визуальной проверки (временный файл в sandbox/art/)
-python tools/art/assemble_preview.py --dwarf-dir assets/dwarves/ref_dwarf --output sandbox/art/ref_preview_sheet.jpg
+# 4. Сборка компактного контакт-листа для визуальной проверки (<=768px JPEG, ~50-100 КБ, временный файл в sandbox/art/)
+python tools/art/assemble_preview.py --dwarf-dir assets/dwarves/ref_dwarf --output sandbox/art/ref_preview_sheet.jpg --tile-size 192 --quality 75
+python tools/art/assemble_preview.py --stage2-combos assets/dwarves/parts --output sandbox/art/preview_combos.jpg --tile-size 192 --quality 75
 
 # 5. Импорт ресурсов в Godot 4.8 (создаёт *.png.import)
 godot --headless --path . --import
@@ -123,8 +123,56 @@ godot --headless --path . --import
 
 ---
 
-## 5. Заметки для масштабирования после go/no-go Core Lab (Этап 2 / Этап 4)
+## 5. Каталог модульных частей Этапа 2 (`0.3-variation`, `DEC-006`: тавернская рукопашка, 12 спрайтов)
 
-- Для набора `3×3×3` частей (`head`, `torso`+`front_arm`, `legs`) в каждый изолированный вызов передаётся **1 компактный эталон стиля** (`<= 150 КБ`) + текстовое описание новой части.
-- Для единообразия обводки и масштаба все новые части прогоняются через `tools/art/clean_sprite.py` и проверяются `tools/art/validate_sprites.py --dwarf-dir <dir>` перед импортом в Godot.
-- После серии из 5–8 визуальных проверок рекомендуется начинать новую сессию (`crew art --new`) для удержания контекста с большим запасом ниже лимита 24 МБ.
+Все 12 спрайтов сгенерированы изолированными вызовами Nano Banana (`image-generator`) по 1–2 за шаг с компактным стилевым референсом от соответствующего слоя `ref_dwarf` (`7–13 КБ` JPEG), очищены через `tools/art/clean_sprite.py`, проверены глазами на компактных JPEG-превью (`576×384`, `49–58 КБ`, суммарно `< 0.3 МБ` медиа-бюджета сессии) и провалидированы скриптом `tools/art/validate_sprites.py --parts-dir assets/dwarves/parts` + `godot --headless --path . --import`.
+
+**Лицензия:** оригинальные ассеты проекта Dwarfcraft, сгенерированные специально для репозитория (`Nano Banana` / `image-generator` + постобработка `tools/art/clean_sprite.py`). Сторонних несвободных ресурсов нет.
+
+### 5.1. Метрики принятых файлов (`assets/dwarves/parts/`)
+
+| Файл (`512×512` PNG RGBA) | Слот / `part_id` | Вес | BBox (`x0,y0,x1,y1`) | Альфа (`semi` / `dust` / `fringe`) | Посадка (`clean_sprite.py`) | Статус |
+|---|---|---:|---|---|---|---|
+| `assets/dwarves/parts/head/head_bucket.png` | `head_bucket` | `69.6 КБ` | `(177, 68, 343, 299)` | `2.4%` / `0.00%` / `0.00%` | `--anchor 260,300 --target-height 232 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/head/head_bard.png` | `head_bard` | `85.3 КБ` | `(149, 44, 366, 299)` | `3.1%` / `0.00%` / `0.00%` | `--anchor 258,300 --target-height 256 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/head/head_horned.png` | `head_horned` | `63.5 КБ` | `(180, 53, 344, 304)` | `3.5%` / `0.00%` / `0.00%` | `--anchor 262,305 --target-height 252 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_blacksmith_torso.png` | `torso_blacksmith` | `50.7 КБ` | `(185, 208, 326, 395)` | `2.4%` / `0.00%` / `0.17%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_blacksmith_front_arm.png` | `torso_blacksmith` | `45.2 КБ` | `(185, 222, 414, 352)` | `3.4%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/torso/torso_brewer_torso.png` | `torso_brewer` | `60.7 КБ` | `(178, 208, 334, 395)` | `2.2%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_brewer_front_arm.png` | `torso_brewer` | `46.9 КБ` | `(185, 222, 419, 348)` | `3.8%` / `0.00%` / `0.16%` | `--anchor 185,222 --target-width 235 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/torso/torso_bouncer_torso.png` | `torso_bouncer` | `65.1 КБ` | `(168, 208, 343, 395)` | `1.7%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_bouncer_front_arm.png` | `torso_bouncer` | `59.0 КБ` | `(185, 220, 422, 374)` | `2.8%` / `0.00%` / `0.00%` | `--anchor 185,220 --target-width 238 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/legs/legs_iron_boots.png` | `legs_iron_boots` | `31.3 КБ` | `(178, 338, 333, 471)` | `4.3%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/legs/legs_slippers.png` | `legs_slippers` | `41.3 КБ` | `(180, 338, 332, 471)` | `2.8%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/legs/legs_pegleg.png` | `legs_pegleg` | `28.8 КБ` | `(187, 338, 324, 471)` | `3.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
+
+- **Суммарный вес каталога (12 спрайтов):** **`647.4 КБ`** (все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
+- **Проверка всех `27/27` комбинаций (`3×3×3`):**
+  - максимальный вес собранного дварфа: **`250.7 КБ`** (при бюджете `<= 350 КБ/дварф`);
+  - минимальный попиксельный перехлёст суставов среди всех 27 сборок: `waist = 4732 px`, `neck = 5126 px`, `shoulder = 9224 px` (требуется `>= 150 px`).
+
+### 5.2. Резюме промптов каталога Этапа 2 (поверх общего стилевого блока §4.2)
+
+- **Головы (`head`, референс стиля: `ref_head_style.jpg` `13 КБ`):**
+  - `head_bucket`: помятое деревянное ведро вверх дном с клёпаными железными обручами и откинутой проволочной дужкой, грубая прорезь с прищуренными глазами, нос-картошка, лохматая тёмно-русая борода с замкнутым нижним контуром.
+  - `head_bard`: лихая бордово-фиолетовая бардовская шляпа набекрень с высоким изогнутым кремовым пером, широкая хитрая ухмылка, закрученные рыжие усы и окладистая золотисто-рыжая борода с двумя золотыми колечками.
+  - `head_horned`: побитый тёмный железный шлем с двумя изогнутыми костяными рогами (один кончик комично надломлен), насупленные брови, большой красный нос и огненно-рыжая борода с двумя перевязанными косицами.
+- **Торсы (`torso`, референс стиля: `ref_torso_style.jpg` `11 КБ`, строго без передней руки):**
+  - `torso_blacksmith_torso`: тёмно-угольная холщовая рубаха с закрытым воротником, кожаный кузнечный фартук с медными заклёпками, широкий кожаный пояс с небольшим метательным топориком, заткнутым сбоку за ремень.
+  - `torso_brewer_torso`: кремовая шнурованная рубаха, изумрудно-зелёный жилет на латунных пуговицах, кожаный ремень с маленьким деревянным краником и фляжкой.
+  - `torso_bouncer_torso`: распиленная дубовая пивная бочка-кираса с клёпаными стальными обручами, кожаными подтяжками через плечи и широким бордовым кушаком по нижнему краю.
+- **Передние руки (`front_arm`, `DEC-006` тавернская рукопашка БЕЗ длинных топоров, референс позы/стиля: `ref_front_arm_style.jpg` `11 КБ`):**
+  - `torso_blacksmith_front_arm`: округлый железный наплечник с медными заклёпками, короткий угольный рукав, массивная кованая железная перчатка-кастет с заклёпками, сжатая в огромный кулак (`+X`).
+  - `torso_brewer_front_arm`: кремовый закатанный рукав с кожаной накладкой на плече, крепкое предплечье, большая дубовая кружка эля с железными обручами и пышной белой пеной (`+X`).
+  - `torso_bouncer_front_arm`: дубово-кожаный наплечник, наруч с бордовой отделкой, круглая толстая крышка от дубовой бочки с железным ободом и скобой как импровизированный баклэр (`+X`).
+- **Ноги (`legs`, референс стиля: `ref_legs_style.jpg` `7 КБ`, строго без тени на земле):**
+  - `legs_iron_boots`: тёмно-синие плотные штаны, массивные кованые стальные сапоги-латы с клёпаными носками и толстыми подошвами.
+  - `legs_slippers`: красно-белые полосатые шерстяные панталоны и пушистые кремово-белые тавернские тапки-зайцы с ушками на мягкой подошве.
+  - `legs_pegleg`: потрёпанные оливково-коричневые штаны с заплаткой, дальняя нога в кожаном сапоге, передняя — резная деревянная нога-протез с железным обручем и плоской пяткой на уровне `feet.y = 472`.
+
+---
+
+## 6. Заметки для дальнейшего масштабирования (Этап 3 / Этап 4)
+
+- Для новых частей (`head`, `torso`+`front_arm`, `legs`) и арен передавать максимум 1 компактный референс (`<= 150 КБ`) в изолированный вызов `image-generator` (1–2 спрайта за шаг), проверять метрики через `tools/art/validate_sprites.py`, а визуальный осмотр делать только через компактные JPEG-превью (`<= 768 px`, `quality=75`, ~`50–100 КБ`).
+- При приближении к страховочному лимиту хука (`16 МБ` накопленных превью за множество задач) фиксировать прогресс в `docs/art/` и issue и запрашивать `crew restart art --new` у `manager`.
