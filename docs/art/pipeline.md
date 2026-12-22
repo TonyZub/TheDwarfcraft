@@ -1,6 +1,6 @@
 # Dwarfcraft — Арт-пайплайн и реестр ассетов (`DEC-001` / `DEC-002` / `DEC-004` / `DEC-006`)
 
-**Версия:** `0.3-variation` (Этап 1 эталон `ref_dwarf` + Этап 2 модульный каталог `3×3×3` = 12 спрайтов)  
+**Версия:** `0.4-pve-mvp` (Этап 1 эталон `ref_dwarf` + Этап 2 модульный каталог `3×3×3` = 12 спрайтов + Этап 4 фон тавернской арены `720×1280`)  
 **Владелец:** `art`  
 **Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`, `DEC-006`), `docs/GDD.md` (§4.3, §13), `docs/gdd/stage2-parts-catalog.md`, `docs/inbox/art/dwarf-rig-spec.md`
 
@@ -173,7 +173,22 @@ godot --headless --path . --import
 
 ---
 
-## 6. Заметки для дальнейшего масштабирования (Этап 3 / Этап 4)
+## 6. Фоны арен (`assets/arenas/`, Этап 4 `PvE MVP`)
+
+### 6.1. Метрики принятых фонов
+
+| Файл | Инструмент | Размеры / формат | Вес | Зоны композиции (`720×1280`) | Статус |
+|---|---|---|---:|---|---|
+| `assets/arenas/tavern_arena.png` | Nano Banana (`image-generator`) + Pillow (`ImageOps.fit`, RGB step=8, `PSNR=40.74 dB`) | `720×1280` PNG RGB (без альфы) | `446.2 КБ` | `y=0..320` тёмный потолок под TopHUD; `y=320..740` спокойная каменная стена с бочками/фонарями по краям; `y=740` ровная линия плинтуса; `y=740..960` чистый деревянный ринг под дварфов; `y=960..1280` тёплая тень пола под 4 кнопками | PASS |
+
+- **Лицензия:** оригинальный ассет проекта Dwarfcraft, сгенерированный специально для репозитория (`Nano Banana` / `image-generator` + постобработка Python/Pillow). Сторонних несвободных ресурсов нет.
+- **Промпт (`tavern_arena`, референс стиля: `style_ref_barrel.jpg` `11 КБ`):**
+  > `Vertical portrait 9:16 2D cartoon medieval dwarven tavern brawl arena background in Castle Crashers / Kingdom Rush style (clean dark-ink outlines, flat cel shading, warm oak wood and riveted iron palette). STRICTLY NO characters, dwarves, people, creatures, text, or UI. Top 25%: deeply shadowed timber ceiling rafters under HUD; Middle wall (25%–58%): calm warm muted stone masonry & oak wainscoting with iron-hooped ale barrels, wall sconces, and mug shelves pushed to left/right edges so foreground fighters pop; straight horizontal floor line at ~58%; Lower-middle ring (58%–78%): wide clean unobstructed warm-lit oak plank floor; Bottom 22%: smooth dark-brown vignette shadow under action buttons.`
+- **Визуальная проверка:** проведена на компактном JPEG-превью `720×640` (`66.6 КБ`) с направляющими и реалистичным мокапом `DuelScreen` (TopHUD, 4 кнопки и два собранных дварфа из `assets/dwarves/parts/` на `y=865` с `GroundShadow`); `godot --headless --path . --import` — exit 0 (`assets/arenas/tavern_arena.png.import`).
+
+---
+
+## 7. Заметки для дальнейшего масштабирования (Этап 4+)
 
 - Для новых частей (`head`, `torso`+`front_arm`, `legs`) и арен передавать максимум 1 компактный референс (`<= 150 КБ`) в изолированный вызов `image-generator` (1–2 спрайта за шаг), проверять метрики через `tools/art/validate_sprites.py`, а визуальный осмотр делать только через компактные JPEG-превью (`<= 768 px`, `quality=75`, ~`50–100 КБ`).
 - При приближении к страховочному лимиту хука (`16 МБ` накопленных превью за множество задач) фиксировать прогресс в `docs/art/` и issue и запрашивать `crew restart art --new` у `manager`.
