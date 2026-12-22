@@ -6,6 +6,7 @@
     "architect": {"model": "gemini-4-neon-xhigh"},
     "gameplay": {"model": "gemini-4-neon-xhigh"},
     "ui": {"model": "gemini-4-neon-high"},
+    "art": {"model": "gemini-4-neon-high"},
     "tester": {"model": "gemini-4-neon-high"}
   }
 }

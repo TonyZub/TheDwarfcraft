@@ -52,9 +52,15 @@
       "effort": "xhigh"
     },
     "ui": {
-      "zones": ["src/presentation", "assets"],
+      "zones": ["src/presentation", "assets/ui", "assets/fonts"],
       "mcp": [],
       "prompt": [".claude/crew/roles/ui.md"],
+      "effort": "high"
+    },
+    "art": {
+      "zones": ["assets/art", "assets/dwarves", "assets/arenas", "docs/art", "tools/art"],
+      "mcp": [],
+      "prompt": [".claude/crew/roles/art.md"],
       "effort": "high"
     },
     "tester": {
