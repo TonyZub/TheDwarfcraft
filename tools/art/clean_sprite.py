@@ -261,6 +261,112 @@ def place_on_canvas(
     return canvas
 
 
+def punch_interior_holes(
+    img: Image.Image,
+    seeds: list[Tuple[int, int]] | None = None,
+    auto_detect: bool = False,
+    tolerance: float = 52.0,
+    feather: float = 28.0,
+    defringe_passes: int = 2,
+) -> Tuple[Image.Image, int]:
+    """Remove enclosed interior pure-white background pockets with edge decontamination.
+
+    Works either from explicit pixel seeds (x, y) inside each hole or via auto-detection
+    of pure-white (#FFFFFF) neutral islands (>= 40 px, >= 30 px at RGB>=253, sat<=4).
+    Returns (cleaned_rgba_image, removed_pixel_count).
+    """
+    rgba = np.array(img.convert("RGBA"), dtype=np.uint8)
+    rgb = rgba[:, :, :3].astype(np.float32)
+    alpha = rgba[:, :, 3].astype(np.float32)
+    h, w = alpha.shape
+    bg_color = np.array([255.0, 255.0, 255.0], dtype=np.float32)
+
+    sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
+    diff = np.linalg.norm(rgb - bg_color, axis=2)
+    # Candidate interior background pixels: bright & neutral (stops cleanly at dark outlines or warm/colored fills)
+    is_hole_candidate = (alpha > 0.0) & (diff <= tolerance) & (sat <= 26.0)
+
+    seed_points: list[Tuple[int, int]] = []
+    if seeds:
+        for sx, sy in seeds:
+            if 0 <= sx < w and 0 <= sy < h and is_hole_candidate[sy, sx]:
+                seed_points.append((sy, sx))
+
+    if auto_detect:
+        pure_white = (alpha >= 200.0) & (np.min(rgb, axis=2) >= 248.0) & (sat <= 4.0)
+        vis_pw = np.zeros((h, w), dtype=bool)
+        for y in range(h):
+            for x in range(w):
+                if pure_white[y, x] and not vis_pw[y, x]:
+                    q_pw: deque[Tuple[int, int]] = deque([(y, x)])
+                    vis_pw[y, x] = True
+                    pts = []
+                    while q_pw:
+                        cy, cx = q_pw.popleft()
+                        pts.append((cy, cx))
+                        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                            if 0 <= ny < h and 0 <= nx < w and pure_white[ny, nx] and not vis_pw[ny, nx]:
+                                vis_pw[ny, nx] = True
+                                q_pw.append((ny, nx))
+                    very_white = sum(1 for cy, cx in pts if np.min(rgb[cy, cx]) >= 253.0)
+                    if len(pts) >= 40 and very_white >= 30:
+                        seed_points.append(pts[0])
+
+    hole_mask = np.zeros((h, w), dtype=bool)
+    queue: deque[Tuple[int, int]] = deque()
+    for sy, sx in seed_points:
+        if not hole_mask[sy, sx]:
+            hole_mask[sy, sx] = True
+            queue.append((sy, sx))
+
+    while queue:
+        cy, cx = queue.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not hole_mask[ny, nx] and is_hole_candidate[ny, nx]:
+                hole_mask[ny, nx] = True
+                queue.append((ny, nx))
+
+    removed = int(np.sum(hole_mask))
+    if removed == 0:
+        return img.convert("RGBA"), 0
+
+    alpha[hole_mask] = 0.0
+
+    # Local feather + color decontamination ONLY along the newly cut hole perimeter
+    border_band = _dilate_once(hole_mask) & (~hole_mask) & (alpha > 0.0)
+    border_band_2 = _dilate_once(border_band) & (~hole_mask) & (alpha > 0.0)
+    if feather > 0:
+        bg_dist_hi = tolerance + feather
+        soft_mask = border_band_2 & (diff < bg_dist_hi) & (sat <= 32.0)
+        if np.any(soft_mask):
+            t = np.clip((diff[soft_mask] - tolerance) / max(1.0, feather), 0.0, 1.0)
+            new_a = np.minimum(alpha[soft_mask], t * 255.0)
+            alpha[soft_mask] = new_a
+            a_norm = np.clip(new_a / 255.0, 0.05, 1.0)[:, None]
+            unmixed = (rgb[soft_mask] - (1.0 - a_norm) * bg_color[None, :]) / a_norm
+            rgb[soft_mask] = np.clip(unmixed, 0.0, 255.0)
+
+    # Local defringe passes around the punched hole boundary (keeps dark outline crisp without white halo)
+    local_zone = _dilate_once(_dilate_once(border_band_2)) | border_band_2
+    for _ in range(defringe_passes):
+        transparent = alpha <= 20.0
+        edge = _dilate_once(transparent) & (~transparent) & local_zone
+        luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        bright_fringe = edge & (luma > 175.0) & (sat < 35.0) & (alpha < 248.0)
+        alpha[bright_fringe] = 0.0
+        edge_semi = edge & (alpha > 0.0) & (alpha < 240.0) & (luma > 140.0) & (sat < 40.0)
+        if np.any(edge_semi):
+            rgb[edge_semi] = np.minimum(rgb[edge_semi], 36.0)
+
+    # Clean dust in local zone and zero RGB on fully transparent pixels
+    alpha[local_zone & (alpha <= 24.0)] = 0.0
+    alpha[local_zone & (alpha >= 240.0)] = 255.0
+    rgb[alpha == 0.0] = 0.0
+
+    out = np.dstack([np.round(rgb).astype(np.uint8), np.round(alpha).astype(np.uint8)])
+    return Image.fromarray(out, mode="RGBA"), int(np.sum((alpha == 0.0) & (rgba[:, :, 3] > 0)))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Clean and place a Dwarfcraft sprite onto 512x512 RGBA PNG.")
     parser.add_argument("input", type=Path, help="Input image path")
@@ -271,6 +377,9 @@ def main() -> int:
     parser.add_argument("--min-component", type=int, default=80)
     parser.add_argument("--defringe", type=int, default=2)
     parser.add_argument("--strip-interior-bg", action="store_true")
+    parser.add_argument("--strip-white-holes", action="store_true", help="Auto-detect and remove enclosed pure-white background holes")
+    parser.add_argument("--hole-seed", action="append", default=[], help="Explicit x,y seed inside an interior white hole (repeatable)")
+    parser.add_argument("--holes-only", action="store_true", help="Only punch interior holes on an already-cleaned RGBA PNG")
     parser.add_argument("--canvas", type=int, default=0, help="Target square canvas size (0 = keep original size)")
     parser.add_argument("--anchor", type=str, default="256,472", help="Anchor x,y for placement")
     parser.add_argument("--target-height", type=int, default=None)
@@ -280,15 +389,41 @@ def main() -> int:
     args = parser.parse_args()
 
     img = Image.open(args.input)
-    cleaned = clean_rgba(
-        img,
-        bg_mode=args.bg,
-        tolerance=args.tolerance,
-        feather=args.feather,
-        min_component=args.min_component,
-        defringe_passes=args.defringe,
-        strip_interior_bg=args.strip_interior_bg,
-    )
+    parsed_seeds: list[Tuple[int, int]] = []
+    for raw_seed in args.hole_seed:
+        sx, sy = (int(v.strip()) for v in raw_seed.split(","))
+        parsed_seeds.append((sx, sy))
+
+    if args.holes_only:
+        cleaned, removed_px = punch_interior_holes(
+            img,
+            seeds=parsed_seeds,
+            auto_detect=args.strip_white_holes,
+            tolerance=args.tolerance,
+            feather=args.feather,
+            defringe_passes=args.defringe,
+        )
+        print(f"Punched interior holes: removed {removed_px} px")
+    else:
+        cleaned = clean_rgba(
+            img,
+            bg_mode=args.bg,
+            tolerance=args.tolerance,
+            feather=args.feather,
+            min_component=args.min_component,
+            defringe_passes=args.defringe,
+            strip_interior_bg=args.strip_interior_bg,
+        )
+        if args.strip_white_holes or parsed_seeds:
+            cleaned, removed_px = punch_interior_holes(
+                cleaned,
+                seeds=parsed_seeds,
+                auto_detect=args.strip_white_holes,
+                tolerance=args.tolerance,
+                feather=args.feather,
+                defringe_passes=args.defringe,
+            )
+            print(f"Punched interior holes: removed {removed_px} px")
 
     if args.canvas > 0:
         ax, ay = (int(v.strip()) for v in args.anchor.split(","))

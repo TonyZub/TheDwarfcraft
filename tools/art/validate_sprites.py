@@ -15,6 +15,7 @@ Exit code: 0 if all checks pass, 1 if any check fails.
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,6 +64,43 @@ def _dilate_once(mask: np.ndarray) -> np.ndarray:
     out[:, 1:] |= mask[:, :-1]
     out[:, :-1] |= mask[:, 1:]
     return out
+
+
+def _find_interior_white_holes(
+    rgb: np.ndarray,
+    alpha: np.ndarray,
+    min_area: int = 40,
+    min_very_white: int = 30,
+) -> List[Tuple[int, int, Tuple[int, int, int, int]]]:
+    """Detect enclosed pure-white (#FFFFFF) neutral background islands left inside outlines."""
+    sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
+    min_ch = np.min(rgb, axis=2)
+    pure_white = (alpha >= 200) & (min_ch >= 248.0) & (sat <= 4.0)
+    h, w = pure_white.shape
+    vis = np.zeros((h, w), dtype=bool)
+    holes: List[Tuple[int, int, Tuple[int, int, int, int]]] = []
+
+    for y in range(h):
+        for x in range(w):
+            if pure_white[y, x] and not vis[y, x]:
+                q: deque[Tuple[int, int]] = deque([(y, x)])
+                vis[y, x] = True
+                pts: List[Tuple[int, int]] = []
+                while q:
+                    cy, cx = q.popleft()
+                    pts.append((cx, cy))
+                    for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                        if 0 <= ny < h and 0 <= nx < w and pure_white[ny, nx] and not vis[ny, nx]:
+                            vis[ny, nx] = True
+                            q.append((ny, nx))
+                if len(pts) >= min_area:
+                    very_white = sum(1 for cx, cy in pts if min_ch[cy, cx] >= 253.0)
+                    if very_white >= min_very_white:
+                        xs = [p[0] for p in pts]
+                        ys = [p[1] for p in pts]
+                        holes.append((len(pts), very_white, (min(xs), min(ys), max(xs), max(ys))))
+    holes.sort(reverse=True)
+    return holes
 
 
 def validate_single_sprite(
@@ -142,6 +180,12 @@ def validate_single_sprite(
             errors.append(
                 f"Bright white fringe on outer outline: {bright_fringe_pixels}/{outer_edge_count} edge px "
                 f"({bright_fringe_ratio * 100:.2f}% > {MAX_BRIGHT_FRINGE_RATIO * 100:.2f}%)"
+            )
+
+        white_holes = _find_interior_white_holes(rgb, alpha)
+        for area, vw, hbox in white_holes:
+            errors.append(
+                f"Uncut interior pure-white background hole detected: area={area} px (>=253:{vw} px) bbox={hbox}"
             )
 
         x0, y0, x1, y1 = bbox
