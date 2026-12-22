@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"head_bard"
+slot = &"head"
+display_name = "Хмельной бард"
+nicknames = PackedStringArray("Острослов", "Краснобай")
+description = "Ядовитая шутка заряжает куражом"
+hp_delta = -4
+strength_delta = 0
+charisma_delta = 2
+stamina_delta = 0
+passive_id = &"heckler_momentum"
+passive_name = "Кураж заводилы"
+passive_description = "+5 SP за чистую насмешку"
+sprite_path = "res://assets/dwarves/parts/head/head_bard.png"
+front_arm_sprite_path = ""

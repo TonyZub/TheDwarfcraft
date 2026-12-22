@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://bg6leidno4nhv" path="res://src/domain/combat/ability_definition.gd" id="1_ability_script"]
+
+[resource]
+script = ExtResource("1_ability_script")
+ability_id = &"throwing_axe"
+display_name = "Метательный топор"
+short_description = "12 урона, пробивает блок"
+stamina_cost = 10
+max_charges = 1
+cooldown_rounds = 0
+damage = 12
+heal_hp = 0
+restore_stamina = 0

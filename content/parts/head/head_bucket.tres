@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"head_bucket"
+slot = &"head"
+display_name = "Ведро на голове"
+nicknames = PackedStringArray("Ведроголовый", "Медный Лоб")
+description = "Помятое ведро гасит обиды"
+hp_delta = 4
+strength_delta = 0
+charisma_delta = -2
+stamina_delta = 0
+passive_id = &"thick_skull"
+passive_name = "Толстолобый"
+passive_description = "-2 входящего мент. урона (мин. 1)"
+sprite_path = "res://assets/dwarves/parts/head/head_bucket.png"
+front_arm_sprite_path = ""

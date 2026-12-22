@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BotProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://dva8mktx04l0p" path="res://src/ai/bot_profile.gd" id="1_bot_profile_script"]
+
+[resource]
+script = ExtResource("1_bot_profile_script")
+profile_id = &"bot_aggressor"
+display_name = "Агрессор"
+weights_both_can_strike = PackedInt32Array(55, 20, 25)
+weights_opp_low_sp = PackedInt32Array(60, 0, 40)
+weights_self_low_sp = PackedInt32Array(0, 45, 55)
+adapt_trigger = &"my_strike_blocked"
+adapt_weights = PackedInt32Array(30, 20, 50)
+axe_high_weight = 60
+axe_mid_weight = 35
+axe_base_weight = 15
+ale_safe_weight = 50
+ale_need_weight = 35
+ale_base_weight = 10
+stone_critical_weight = 35
+stone_low_sp_weight = 25
+stone_base_weight = 10

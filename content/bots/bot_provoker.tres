@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BotProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://dva8mktx04l0p" path="res://src/ai/bot_profile.gd" id="1_bot_profile_script"]
+
+[resource]
+script = ExtResource("1_bot_profile_script")
+profile_id = &"bot_provoker"
+display_name = "Провокатор"
+weights_both_can_strike = PackedInt32Array(25, 20, 55)
+weights_opp_low_sp = PackedInt32Array(25, 0, 75)
+weights_self_low_sp = PackedInt32Array(0, 30, 70)
+adapt_trigger = &"my_taunt_interrupted"
+adapt_weights = PackedInt32Array(20, 55, 25)
+axe_high_weight = 45
+axe_mid_weight = 30
+axe_base_weight = 15
+ale_safe_weight = 55
+ale_need_weight = 35
+ale_base_weight = 10
+stone_critical_weight = 40
+stone_low_sp_weight = 25
+stone_base_weight = 10

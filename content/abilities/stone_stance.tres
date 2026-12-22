@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://bg6leidno4nhv" path="res://src/domain/combat/ability_definition.gd" id="1_ability_script"]
+
+[resource]
+script = ExtResource("1_ability_script")
+ability_id = &"stone_stance"
+display_name = "Каменная стойка"
+short_description = "Блок всего +10 SP"
+stamina_cost = 0
+max_charges = 1
+cooldown_rounds = 0
+damage = 0
+heal_hp = 0
+restore_stamina = 0

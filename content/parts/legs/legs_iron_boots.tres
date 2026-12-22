@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"legs_iron_boots"
+slot = &"legs"
+display_name = "Кованые сапоги"
+nicknames = PackedStringArray("Железнопят", "Тяжелоступ")
+description = "Усиленная контратака Защиты"
+hp_delta = 4
+strength_delta = 0
+charisma_delta = 0
+stamina_delta = -5
+passive_id = &"iron_stance"
+passive_name = "Железная стойка"
+passive_description = "+2 урона контратаки Защиты"
+sprite_path = "res://assets/dwarves/parts/legs/legs_iron_boots.png"
+front_arm_sprite_path = ""

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BotProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://dva8mktx04l0p" path="res://src/ai/bot_profile.gd" id="1_bot_profile_script"]
+
+[resource]
+script = ExtResource("1_bot_profile_script")
+profile_id = &"bot_defender"
+display_name = "Защитник"
+weights_both_can_strike = PackedInt32Array(25, 50, 25)
+weights_opp_low_sp = PackedInt32Array(40, 10, 50)
+weights_self_low_sp = PackedInt32Array(0, 60, 40)
+adapt_trigger = &"my_guard_taunted"
+adapt_weights = PackedInt32Array(50, 20, 30)
+axe_high_weight = 35
+axe_mid_weight = 20
+axe_base_weight = 15
+ale_safe_weight = 65
+ale_need_weight = 45
+ale_base_weight = 10
+stone_critical_weight = 60
+stone_low_sp_weight = 35
+stone_base_weight = 10

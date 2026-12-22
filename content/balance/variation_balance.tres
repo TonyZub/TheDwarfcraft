@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="BalanceConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" uid="uid://dtpe31c4wa86h" path="res://src/domain/combat/balance_config.gd" id="1_balance_script"]
+[ext_resource type="Script" uid="uid://bg6leidno4nhv" path="res://src/domain/combat/ability_definition.gd" id="2_ability_script"]
+[ext_resource type="Resource" path="res://content/abilities/throwing_axe.tres" id="3_throwing_axe"]
+[ext_resource type="Resource" path="res://content/abilities/ale_gulp.tres" id="4_ale_gulp"]
+[ext_resource type="Resource" path="res://content/abilities/stone_stance.tres" id="5_stone_stance"]
+
+[resource]
+script = ExtResource("1_balance_script")
+ruleset_version = "0.3-variation"
+fixed_max_hp = 75
+fixed_strength = 20
+fixed_charisma = 15
+fixed_max_stamina = 60
+starting_stamina = 40
+strike_cost = 20
+taunt_cost = 0
+base_stamina_regen = 5
+guard_block_stamina_bonus = 10
+guard_counter_damage = 8
+rage_start_round = 8
+rage_damage_per_round = 5
+max_rounds = 15
+selection_duration_sec = 4.0
+presentation_timeout_sec = 1.5
+abilities = Array[ExtResource("2_ability_script")]([ExtResource("3_throwing_axe"), ExtResource("4_ale_gulp"), ExtResource("5_stone_stance")])
+throwing_axe_cost = 10
+throwing_axe_damage = 12
+throwing_axe_charges = 1
+throwing_axe_cooldown = 0
+ale_gulp_cost = 0
+ale_gulp_heal_hp = 8
+ale_gulp_restore_sp = 25
+ale_gulp_charges = 2
+ale_gulp_cooldown = 2
+stone_stance_cost = 0
+stone_stance_charges = 1
+stone_stance_cooldown = 0
+passive_thick_skull_reduction = 2
+passive_heckler_sp_bonus = 5
+passive_ram_clash_bonus = 3
+passive_iron_stance_bonus = 2
+passive_second_wind_sp_bonus = 10
+passive_steady_peg_sp_bonus = 4

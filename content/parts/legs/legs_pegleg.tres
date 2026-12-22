@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"legs_pegleg"
+slot = &"legs"
+display_name = "Штаны с деревяшкой"
+nicknames = PackedStringArray("Деревяшка", "Одноногий")
+description = "Дополнительный SP за удачный блок"
+hp_delta = 0
+strength_delta = 0
+charisma_delta = 0
+stamina_delta = 0
+passive_id = &"steady_peg"
+passive_name = "Упор на деревяшку"
+passive_description = "+4 SP сверх бонуса блока"
+sprite_path = "res://assets/dwarves/parts/legs/legs_pegleg.png"
+front_arm_sprite_path = ""
