@@ -1,12 +1,13 @@
 class_name DuelScreen
 extends Control
-## Вертикальный экран дуэли Core Lab (Portrait 9:16 720x1280, 1-тап ввод + хоткеи 1/2/3).
-## Контракт: docs/architecture/core-lab-contract.md (§6), DEC-001, DEC-002, DEC-004, DEC-005.
+## Вертикальный экран дуэли (Core Lab v0.2 + Stage 2 Variation v0.3, Portrait 9:16 720x1280).
+## Контракты: docs/architecture/core-lab-contract.md (§6), docs/architecture/stage2-variation-contract.md (§6).
 ## Не содержит боевой логики: читает только снимки DuelState, RoundResult, DuelEvent и BalanceConfig.
 
 signal rematch_requested
+signal new_dwarf_requested
 
-const BASE_MARGIN_PX: int = 14
+const BASE_MARGIN_PX: int = 12
 const MAX_HISTORY_CHIPS: int = 5
 const PRESENTATION_DURATION_SEC: float = 0.78
 
@@ -16,10 +17,14 @@ const COLOR_CARD_BG: Color = Color(0.18, 0.14, 0.22, 0.96)
 const COLOR_STRIKE: Color = Color(0.84, 0.27, 0.20, 1.0)
 const COLOR_GUARD: Color = Color(0.20, 0.50, 0.78, 1.0)
 const COLOR_TAUNT: Color = Color(0.60, 0.28, 0.74, 1.0)
+const COLOR_ABILITY_AXE: Color = Color(0.86, 0.44, 0.14, 1.0)
+const COLOR_ABILITY_ALE: Color = Color(0.24, 0.62, 0.34, 1.0)
+const COLOR_ABILITY_STONE: Color = Color(0.32, 0.56, 0.66, 1.0)
 const COLOR_DISABLED: Color = Color(0.26, 0.24, 0.30, 0.85)
 const COLOR_LOCKED_BORDER: Color = Color(1.0, 0.86, 0.30, 1.0)
 const COLOR_PHYS_DMG: Color = Color(1.0, 0.42, 0.30, 1.0)
 const COLOR_MENTAL_DMG: Color = Color(0.88, 0.54, 1.0, 1.0)
+const COLOR_HEAL: Color = Color(0.42, 0.94, 0.52, 1.0)
 const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
@@ -29,6 +34,7 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _rage_icon_slot: CenterContainer = %RageIconSlot
 @onready var _rage_label: Label = %RageLabel
 @onready var _phase_label: Label = %PhaseLabel
+@onready var _header_reroll_button: Button = %HeaderRerollButton
 
 @onready var _timer_bar: ProgressBar = %TimerBar
 @onready var _timer_label: Label = %TimerLabel
@@ -40,15 +46,20 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _player_sp_bar: ProgressBar = %PlayerSPBar
 @onready var _player_sp_label: Label = %PlayerSPLabel
 @onready var _player_stats_label: Label = %PlayerStatsLabel
+@onready var _player_ability_chip: Button = %PlayerAbilityChip
+@onready var _player_passives_box: VBoxContainer = %PlayerPassivesBox
 
 @onready var _opponent_card: PanelContainer = %OpponentCard
 @onready var _opponent_name_label: Label = %OpponentNameLabel
+@onready var _opponent_bot_style_label: Label = %OpponentBotStyleLabel
 @onready var _opponent_ready_label: Label = %OpponentReadyLabel
 @onready var _opponent_hp_bar: ProgressBar = %OpponentHPBar
 @onready var _opponent_hp_label: Label = %OpponentHPLabel
 @onready var _opponent_sp_bar: ProgressBar = %OpponentSPBar
 @onready var _opponent_sp_label: Label = %OpponentSPLabel
 @onready var _opponent_stats_label: Label = %OpponentStatsLabel
+@onready var _opponent_ability_chip: Button = %OpponentAbilityChip
+@onready var _opponent_passives_box: VBoxContainer = %OpponentPassivesBox
 
 @onready var _arena_section: Control = %ArenaSection
 @onready var _arena_floor: ColorRect = %ArenaFloor
@@ -64,6 +75,8 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _history_list: HBoxContainer = %HistoryList
 
 @onready var _legend_label: Label = %LegendLabel
+@onready var _action_buttons_grid: GridContainer = %ActionButtonsGrid
+
 @onready var _strike_button: Button = %StrikeButton
 @onready var _strike_icon_slot: CenterContainer = %StrikeIconSlot
 @onready var _strike_title_label: Label = %StrikeTitleLabel
@@ -82,22 +95,32 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _taunt_desc_label: Label = %TauntDescLabel
 @onready var _taunt_cost_label: Label = %TauntCostLabel
 
+@onready var _ability_button: Button = %AbilityButton
+@onready var _ability_icon_slot: CenterContainer = %AbilityIconSlot
+@onready var _ability_title_label: Label = %AbilityTitleLabel
+@onready var _ability_desc_label: Label = %AbilityDescLabel
+@onready var _ability_cost_label: Label = %AbilityCostLabel
+
 @onready var _finish_overlay: ColorRect = %FinishOverlay
 @onready var _finish_card: PanelContainer = %FinishCard
 @onready var _finish_title_label: Label = %FinishTitleLabel
 @onready var _finish_reason_label: Label = %FinishReasonLabel
 @onready var _finish_summary_label: Label = %FinishSummaryLabel
 @onready var _rematch_button: Button = %RematchButton
+@onready var _new_dwarf_button: Button = %NewDwarfButton
 
 var _controller: DuelController = null
 var _config: BalanceConfig = null
 var _last_state: DuelState = null
 var _available_actions: Array[StringName] = []
 var _locked_action: StringName = &""
+var _player_ability_id: StringName = &""
+var _is_variation_ui: bool = false
 var _input_open: bool = false
 var _presentation_tween: Tween = null
 var _banner_tween: Tween = null
 var _timer_fill_style: StyleBoxFlat = null
+var _ability_icon: ActionIcon = null
 
 
 func _ready() -> void:
@@ -111,6 +134,7 @@ func _ready() -> void:
 		_finish_overlay.visible = false
 	if _rage_badge_panel != null:
 		_rage_badge_panel.visible = false
+	_apply_mode_layout(false)
 	_update_action_buttons()
 
 
@@ -137,6 +161,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER or key_event.keycode == KEY_SPACE:
 			_on_rematch_pressed()
 			get_viewport().set_input_as_handled()
+		elif key_event.keycode == KEY_R and _is_variation_ui:
+			_on_new_dwarf_pressed()
+			get_viewport().set_input_as_handled()
 		return
 
 	if not _input_open:
@@ -152,6 +179,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_3, KEY_KP_3:
 			_request_action(CombatActions.TAUNT)
 			get_viewport().set_input_as_handled()
+		KEY_4, KEY_KP_4:
+			if _player_ability_id != &"":
+				_request_action(_player_ability_id)
+				get_viewport().set_input_as_handled()
 
 
 func bind_controller(controller: DuelController) -> void:
@@ -218,11 +249,24 @@ func _on_duel_started(state: DuelState, config: BalanceConfig) -> void:
 	_available_actions = []
 	_input_open = false
 
+	_player_ability_id = state.fighter_a.ability_id if (state != null and state.fighter_a != null) else &""
+	var has_variation: bool = false
+	if state != null and state.fighter_a != null and state.fighter_b != null:
+		has_variation = (
+			state.fighter_a.has_ability()
+			or state.fighter_b.has_ability()
+			or state.fighter_a.profile != null
+			or state.fighter_b.profile != null
+		)
+	_apply_mode_layout(has_variation)
+
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
 	if _player_dwarf != null:
+		_player_dwarf.apply_profile(state.fighter_a.profile if (state != null and state.fighter_a != null) else null)
 		_player_dwarf.reset_to_idle()
 	if _opponent_dwarf != null:
+		_opponent_dwarf.apply_profile(state.fighter_b.profile if (state != null and state.fighter_b != null) else null)
 		_opponent_dwarf.reset_to_idle()
 
 	_refresh_hud_from_state(state)
@@ -231,7 +275,7 @@ func _on_duel_started(state: DuelState, config: BalanceConfig) -> void:
 	_update_action_buttons()
 	_set_outcome_banner(
 		"Бой начался! Выберите действие",
-		"Удар > Насмешка > Защита > Удар",
+		"Удар > Насмешка > Защита > Удар" if not _is_variation_ui else "Тап по пассиву/активке в карточке показывает описание",
 		Color(0.95, 0.80, 0.36, 1.0)
 	)
 
@@ -244,13 +288,13 @@ func _on_phase_changed(new_phase: DuelController.Phase, _old_phase: DuelControll
 			_phase_label.text = "ВАШ ХОД"
 			_phase_label.add_theme_color_override("font_color", Color(0.56, 0.94, 0.62, 1.0))
 		DuelController.Phase.RESOLVING, DuelController.Phase.PRESENTING:
-			_phase_label.text = "ОБМЕН ХОДАМИ"
+			_phase_label.text = "ОБМЕН"
 			_phase_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38, 1.0))
 		DuelController.Phase.FINISHED:
-			_phase_label.text = "БОЙ ОКОНЧЕН"
+			_phase_label.text = "ФИНАЛ"
 			_phase_label.add_theme_color_override("font_color", Color(0.96, 0.56, 0.56, 1.0))
 		_:
-			_phase_label.text = "ПОДГОТОВКА"
+			_phase_label.text = "СТАРТ"
 			_phase_label.add_theme_color_override("font_color", Color(0.82, 0.80, 0.86, 1.0))
 
 
@@ -259,8 +303,13 @@ func _on_round_opened(round_index: int, available_player_actions: Array[StringNa
 	_locked_action = &""
 	_input_open = true
 
+	if _controller != null:
+		var live_state: DuelState = _controller.get_state()
+		if live_state != null:
+			_last_state = live_state
+
 	if _last_state != null:
-		_update_round_and_rage(round_index, _last_state.rage_bonus_damage)
+		_refresh_hud_from_state(_last_state, round_index)
 	else:
 		_update_round_and_rage(round_index, 0)
 
@@ -274,16 +323,17 @@ func _on_round_opened(round_index: int, available_player_actions: Array[StringNa
 
 	if round_index > 1:
 		var rage_now: int = _last_state.rage_bonus_damage if _last_state != null else 0
+		var hotkeys_hint: String = "1 / 2 / 3 / 4" if _is_variation_ui else "1 / 2 / 3"
 		if rage_now > 0:
 			_set_outcome_banner(
 				"Раунд %d — ЯРОСТЬ +%d урона!" % [round_index, rage_now],
-				"Нажмите действие (1 / 2 / 3) — ввод в 1 касание",
+				"Нажмите действие (%s) — ввод в 1 касание" % hotkeys_hint,
 				Color(1.0, 0.48, 0.22, 1.0)
 			)
 		else:
 			_set_outcome_banner(
 				"Раунд %d — выберите действие!" % round_index,
-				"Нажмите действие (1 / 2 / 3) — ввод в 1 касание",
+				"Нажмите действие (%s) — ввод в 1 касание" % hotkeys_hint,
 				Color(0.76, 0.82, 0.94, 1.0)
 			)
 
@@ -308,9 +358,8 @@ func _on_round_resolved(result: RoundResult) -> void:
 
 	_last_state = result.next_state
 
-	# Важно (GDD §8.2, core-lab-contract §6): HP, SP и история обновляются немедленно,
-	# не дожидаясь окончания анимации. Номер раунда в шапке сохраняем текущим (resolved_round_index)
-	# до открытия следующего раунда.
+	# Важно (GDD §8.2, core-lab-contract §6): HP, SP, заряды и история обновляются немедленно,
+	# не дожидаясь окончания анимации. Номер раунда в шапке сохраняем текущим до открытия нового раунда.
 	_refresh_hud_from_state(result.next_state, result.resolved_round_index)
 	_refresh_history(result.next_state)
 	if _opponent_ready_label != null:
@@ -372,10 +421,21 @@ func _on_taunt_pressed() -> void:
 	_request_action(CombatActions.TAUNT)
 
 
+func _on_ability_pressed() -> void:
+	if _player_ability_id != &"":
+		_request_action(_player_ability_id)
+
+
 func _on_rematch_pressed() -> void:
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
 	rematch_requested.emit()
+
+
+func _on_new_dwarf_pressed() -> void:
+	if _finish_overlay != null:
+		_finish_overlay.visible = false
+	new_dwarf_requested.emit()
 
 
 func _present_round_outcome(result: RoundResult) -> void:
@@ -395,8 +455,7 @@ func _present_round_outcome(result: RoundResult) -> void:
 	var popups_a: int = 0
 	var popups_b: int = 0
 	var rage_in_round: int = 0
-	var guard_bonus_actor: StringName = &""
-	var guard_bonus_total: int = 0
+	var extra_notes: Array[String] = []
 
 	if _player_dwarf != null:
 		_player_dwarf.show_action_badge(act_a)
@@ -406,8 +465,24 @@ func _present_round_outcome(result: RoundResult) -> void:
 	for ev: DuelEvent in result.events:
 		match ev.type:
 			DuelEvent.TYPE_STATUS_APPLIED:
-				if ev.reason == DuelEvent.REASON_RAGE:
-					rage_in_round = ev.value
+				match ev.reason:
+					DuelEvent.REASON_RAGE:
+						rage_in_round = ev.value
+					DuelEvent.REASON_STONE_STANCE_WASTED:
+						if ev.actor_id == id_a and _player_dwarf != null:
+							_player_dwarf.show_floating_popup("ВПУСТУЮ", Color(0.76, 0.78, 0.84, 1.0), ActionIcon.ICON_STONE_STANCE, popups_a)
+							popups_a += 1
+						elif ev.actor_id == id_b and _opponent_dwarf != null:
+							_opponent_dwarf.show_floating_popup("ВПУСТУЮ", Color(0.76, 0.78, 0.84, 1.0), ActionIcon.ICON_STONE_STANCE, popups_b)
+							popups_b += 1
+					DuelEvent.REASON_PASSIVE_THICK_SKULL:
+						extra_notes.append("Толстолобый -%d" % ev.value)
+					DuelEvent.REASON_PASSIVE_RAM_CLASH:
+						extra_notes.append("Бараньи рога +%d" % ev.value)
+					DuelEvent.REASON_PASSIVE_IRON_STANCE:
+						extra_notes.append("Жел. стойка +%d" % ev.value)
+					_:
+						pass
 			DuelEvent.TYPE_ACTION_INTERRUPTED:
 				if ev.target_id == id_a:
 					interrupted_a = true
@@ -417,6 +492,8 @@ func _present_round_outcome(result: RoundResult) -> void:
 				var is_mental: bool = ev.damage_type == DuelEvent.DAMAGE_MENTAL
 				var dmg_color: Color = COLOR_MENTAL_DMG if is_mental else COLOR_PHYS_DMG
 				var dmg_icon: StringName = ActionIcon.ICON_MENTAL if is_mental else ActionIcon.ICON_PHYSICAL
+				if ev.reason == DuelEvent.REASON_THROWING_AXE_HIT or ev.reason == DuelEvent.REASON_THROWING_AXE_PIERCES_GUARD or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_TAUNT or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ALE or ev.reason == DuelEvent.REASON_THROWING_AXE_CLASH:
+					dmg_icon = ActionIcon.ICON_THROWING_AXE
 				var dmg_text: String = "-%d" % ev.value
 				if ev.target_id == id_a:
 					if is_mental:
@@ -434,22 +511,50 @@ func _present_round_outcome(result: RoundResult) -> void:
 					if _opponent_dwarf != null:
 						_opponent_dwarf.show_floating_popup(dmg_text, dmg_color, dmg_icon, popups_b)
 						popups_b += 1
-			DuelEvent.TYPE_ATTACK_BLOCKED:
-				if ev.actor_id == id_a and _player_dwarf != null:
-					_player_dwarf.show_floating_popup("БЛОК!", Color(0.48, 0.82, 1.0, 1.0), ActionIcon.ICON_GUARD, popups_a)
-					popups_a += 1
-				elif ev.actor_id == id_b and _opponent_dwarf != null:
-					_opponent_dwarf.show_floating_popup("БЛОК!", Color(0.48, 0.82, 1.0, 1.0), ActionIcon.ICON_GUARD, popups_b)
-					popups_b += 1
-			DuelEvent.TYPE_STAMINA_RESTORED:
-				if ev.reason == DuelEvent.REASON_GUARD_BONUS and ev.value > 0:
-					guard_bonus_actor = ev.target_id
-					guard_bonus_total = ev.value
+			DuelEvent.TYPE_HP_RESTORED:
+				if ev.value > 0:
 					if ev.target_id == id_a and _player_dwarf != null:
-						_player_dwarf.show_floating_popup("+%d SP" % ev.value, COLOR_SP_GAIN, ActionIcon.ICON_STAMINA, popups_a)
+						_player_dwarf.show_floating_popup("+%d HP" % ev.value, COLOR_HEAL, ActionIcon.ICON_HEAL, popups_a)
 						popups_a += 1
 					elif ev.target_id == id_b and _opponent_dwarf != null:
-						_opponent_dwarf.show_floating_popup("+%d SP" % ev.value, COLOR_SP_GAIN, ActionIcon.ICON_STAMINA, popups_b)
+						_opponent_dwarf.show_floating_popup("+%d HP" % ev.value, COLOR_HEAL, ActionIcon.ICON_HEAL, popups_b)
+						popups_b += 1
+			DuelEvent.TYPE_ATTACK_BLOCKED:
+				var block_text: String = "БЛОК!"
+				var block_color: Color = Color(0.48, 0.82, 1.0, 1.0)
+				var block_icon: StringName = ActionIcon.ICON_GUARD
+				if ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT:
+					block_text = "ИГНОР!"
+					block_color = Color(0.96, 0.82, 0.34, 1.0)
+					block_icon = ActionIcon.ICON_ALE_GULP
+					extra_notes.append("Эль проигнорировал насмешку")
+				elif ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_STRIKE or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_TAUNT or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE:
+					block_text = "КАМ. БЛОК!"
+					block_color = Color(0.76, 0.92, 1.0, 1.0)
+					block_icon = ActionIcon.ICON_STONE_STANCE
+				if ev.actor_id == id_a and _player_dwarf != null:
+					_player_dwarf.show_floating_popup(block_text, block_color, block_icon, popups_a)
+					popups_a += 1
+				elif ev.actor_id == id_b and _opponent_dwarf != null:
+					_opponent_dwarf.show_floating_popup(block_text, block_color, block_icon, popups_b)
+					popups_b += 1
+			DuelEvent.TYPE_STAMINA_RESTORED:
+				if ev.value > 0 and ev.reason != DuelEvent.REASON_BASE_REGEN:
+					var sp_icon: StringName = ActionIcon.ICON_STAMINA
+					if ev.reason == DuelEvent.REASON_ALE_GULP_SP:
+						sp_icon = ActionIcon.ICON_ALE_GULP
+					elif ev.reason == DuelEvent.REASON_PASSIVE_HECKLER_SP:
+						extra_notes.append("Задор +%d SP" % ev.value)
+					elif ev.reason == DuelEvent.REASON_PASSIVE_STEADY_PEG:
+						extra_notes.append("Опора +%d SP" % ev.value)
+					elif ev.reason == DuelEvent.REASON_GUARD_BONUS:
+						var bonus_who: String = state.fighter_a.display_name if ev.target_id == id_a else state.fighter_b.display_name
+						extra_notes.append("%s +%d SP" % [bonus_who, ev.value])
+					if ev.target_id == id_a and _player_dwarf != null:
+						_player_dwarf.show_floating_popup("+%d SP" % ev.value, COLOR_SP_GAIN, sp_icon, popups_a)
+						popups_a += 1
+					elif ev.target_id == id_b and _opponent_dwarf != null:
+						_opponent_dwarf.show_floating_popup("+%d SP" % ev.value, COLOR_SP_GAIN, sp_icon, popups_b)
 						popups_b += 1
 			_:
 				pass
@@ -459,12 +564,7 @@ func _present_round_outcome(result: RoundResult) -> void:
 	if _opponent_dwarf != null:
 		var _dur_b: float = _opponent_dwarf.play_round_exchange(act_b, took_phys_b, took_mental_b, interrupted_b)
 
-	var banner_data: Dictionary = _build_outcome_banner_text(
-		result,
-		rage_in_round,
-		guard_bonus_actor,
-		guard_bonus_total
-	)
+	var banner_data: Dictionary = _build_outcome_banner_text(result, rage_in_round, extra_notes)
 	var title_text: String = str(banner_data.get("title", "Раунд завершён"))
 	var detail_text: String = str(banner_data.get("detail", ""))
 	var accent_col: Color = banner_data.get("color", Color(0.95, 0.82, 0.38, 1.0)) as Color
@@ -474,8 +574,7 @@ func _present_round_outcome(result: RoundResult) -> void:
 func _build_outcome_banner_text(
 	result: RoundResult,
 	rage_in_round: int,
-	guard_bonus_actor: StringName,
-	guard_bonus_total: int
+	extra_notes: Array[String]
 ) -> Dictionary:
 	var state: DuelState = result.next_state
 	var name_a: String = state.fighter_a.display_name
@@ -525,22 +624,55 @@ func _build_outcome_banner_text(
 		CombatResolver.SUMMARY_DOUBLE_PASS:
 			title = "Оба пропустили ход"
 			accent = Color(0.70, 0.70, 0.76, 1.0)
+		CombatResolver.SUMMARY_THROWING_AXE_PIERCE:
+			var thrower: String = name_a if act_a == CombatActions.THROWING_AXE else name_b
+			title = "%s: топор пробил защиту!" % thrower
+			accent = Color(1.0, 0.60, 0.24, 1.0)
+		CombatResolver.SUMMARY_THROWING_AXE_HIT:
+			var axe_who: String = name_a if act_a == CombatActions.THROWING_AXE else name_b
+			title = "%s: меткий бросок топора!" % axe_who
+			accent = Color(1.0, 0.60, 0.24, 1.0)
+		CombatResolver.SUMMARY_THROWING_AXE_CLASH:
+			title = "Встречный бросок топоров!"
+			accent = Color(1.0, 0.60, 0.24, 1.0)
+		CombatResolver.SUMMARY_STRIKE_INTERRUPTS_AXE:
+			var breaker: String = name_a if act_a == CombatActions.STRIKE else name_b
+			title = "%s: удар прервал бросок топора!" % breaker
+			accent = COLOR_PHYS_DMG
+		CombatResolver.SUMMARY_ALE_GULP_SUCCESS:
+			var drinker: String = name_a if act_a == CombatActions.ALE_GULP else name_b
+			title = "%s выпил кружку эля!" % drinker
+			accent = COLOR_HEAL
+		CombatResolver.SUMMARY_ALE_DOUBLE_GULP:
+			title = "Оба выпили по кружке эля!"
+			accent = COLOR_HEAL
+		CombatResolver.SUMMARY_ALE_INTERRUPTED:
+			var spoiler: String = name_b if act_a == CombatActions.ALE_GULP else name_a
+			title = "%s: сбил кружку эля!" % spoiler
+			accent = COLOR_PHYS_DMG
+		CombatResolver.SUMMARY_STONE_STANCE_COUNTER:
+			var rock_def: String = name_a if act_a == CombatActions.STONE_STANCE else name_b
+			title = "%s: Каменная стойка — блок и контр!" % rock_def
+			accent = Color(0.66, 0.88, 1.0, 1.0)
+		CombatResolver.SUMMARY_STONE_STANCE_BLOCK:
+			var rock_blk: String = name_a if act_a == CombatActions.STONE_STANCE else name_b
+			title = "%s: Каменная стойка отразила атаку!" % rock_blk
+			accent = Color(0.66, 0.88, 1.0, 1.0)
+		CombatResolver.SUMMARY_STONE_STANCE_WASTED:
+			var rock_waste: String = name_a if act_a == CombatActions.STONE_STANCE else name_b
+			title = "%s: Каменная стойка впустую" % rock_waste
+			accent = Color(0.72, 0.76, 0.84, 1.0)
 		_:
 			title = "Раунд %d завершён" % result.resolved_round_index
 
 	var detail_parts: Array[String] = [
-		"%s: %s  vs  %s: %s" % [
-			name_a,
-			_short_action_name(act_a),
-			name_b,
-			_short_action_name(act_b),
-		],
+		"%s vs %s" % [_short_action_name(act_a), _short_action_name(act_b)],
 	]
-	if guard_bonus_total > 0 and guard_bonus_actor != &"":
-		var bonus_name: String = name_a if guard_bonus_actor == state.fighter_a.actor_id else name_b
-		detail_parts.append("%s: +%d SP за блок" % [bonus_name, guard_bonus_total])
+	for note: String in extra_notes:
+		if not detail_parts.has(note):
+			detail_parts.append(note)
 	if rage_in_round > 0:
-		detail_parts.append("Ярость +%d урона" % rage_in_round)
+		detail_parts.append("Ярость +%d" % rage_in_round)
 
 	return {
 		"title": title,
@@ -574,23 +706,31 @@ func _refresh_hud_from_state(state: DuelState, display_round_override: int = -1)
 		_update_fighter_card(
 			state.fighter_a,
 			true,
+			state.round_index,
 			_player_name_label,
+			null,
 			_player_hp_bar,
 			_player_hp_label,
 			_player_sp_bar,
 			_player_sp_label,
-			_player_stats_label
+			_player_stats_label,
+			_player_ability_chip,
+			_player_passives_box
 		)
 	if state.fighter_b != null:
 		_update_fighter_card(
 			state.fighter_b,
 			false,
+			state.round_index,
 			_opponent_name_label,
+			_opponent_bot_style_label,
 			_opponent_hp_bar,
 			_opponent_hp_label,
 			_opponent_sp_bar,
 			_opponent_sp_label,
-			_opponent_stats_label
+			_opponent_stats_label,
+			_opponent_ability_chip,
+			_opponent_passives_box
 		)
 
 
@@ -611,15 +751,27 @@ func _update_round_and_rage(round_index: int, rage_bonus: int) -> void:
 func _update_fighter_card(
 	fighter: CombatantState,
 	is_player: bool,
+	current_round: int,
 	name_lbl: Label,
+	bot_style_lbl: Label,
 	hp_bar: ProgressBar,
 	hp_lbl: Label,
 	sp_bar: ProgressBar,
 	sp_lbl: Label,
-	stats_lbl: Label
+	stats_lbl: Label,
+	ability_chip: Button,
+	passives_box: VBoxContainer
 ) -> void:
 	if name_lbl != null:
-		name_lbl.text = "%s (%s)" % [fighter.display_name, "ВЫ" if is_player else "БОТ"]
+		if is_player:
+			name_lbl.text = fighter.display_name
+		else:
+			name_lbl.text = fighter.display_name
+	if bot_style_lbl != null:
+		var bot_name: String = _controller.get_bot_display_name() if _controller != null else ""
+		bot_style_lbl.text = bot_name if not bot_name.is_empty() else "БОТ"
+		bot_style_lbl.visible = true
+
 	if hp_bar != null:
 		hp_bar.max_value = maxf(1.0, float(fighter.stats.max_hp))
 		hp_bar.value = float(fighter.hp)
@@ -631,7 +783,79 @@ func _update_fighter_card(
 	if sp_lbl != null:
 		sp_lbl.text = "SP %d / %d" % [fighter.stamina, fighter.stats.max_stamina]
 	if stats_lbl != null:
-		stats_lbl.text = "СИЛ %d   ·   ХАР %d" % [fighter.stats.strength, fighter.stats.charisma]
+		stats_lbl.text = "СИЛ %d  ·  ХАР %d" % [fighter.stats.strength, fighter.stats.charisma]
+
+	if ability_chip != null:
+		if fighter.has_ability():
+			ability_chip.visible = true
+			var ab_def: AbilityDefinition = _resolve_ability_def(fighter)
+			var ab_name: String = ab_def.display_name if ab_def != null else _short_action_name(fighter.ability_id)
+			var cd_rem: int = fighter.get_cooldown_remaining(current_round)
+			var status_str: String = "%d/%d" % [fighter.ability_charges, fighter.ability_max_charges]
+			if fighter.ability_charges <= 0:
+				status_str = "0/%d" % fighter.ability_max_charges
+			elif cd_rem > 0:
+				status_str = "%d/%d · КД %dр" % [fighter.ability_charges, fighter.ability_max_charges, cd_rem]
+			ability_chip.text = "%s (%s)" % [ab_name, status_str]
+		else:
+			ability_chip.visible = false
+
+	if passives_box != null:
+		_rebuild_passive_badges(passives_box, fighter)
+
+
+func _rebuild_passive_badges(container: VBoxContainer, fighter: CombatantState) -> void:
+	for child: Node in container.get_children():
+		child.queue_free()
+
+	if fighter == null or fighter.profile == null:
+		container.visible = false
+		return
+
+	var passive_parts: Array[DwarfPartDefinition] = fighter.profile.get_passive_parts()
+	if passive_parts.is_empty():
+		container.visible = false
+		return
+
+	container.visible = true
+	for part: DwarfPartDefinition in passive_parts:
+		var badge: Button = Button.new()
+		badge.focus_mode = Control.FOCUS_NONE
+		badge.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		badge.clip_text = true
+		badge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		badge.custom_minimum_size = Vector2(0.0, 22.0)
+		badge.text = "• %s: %s" % [part.passive_name, _compact_passive_hint(part.passive_id, part.passive_description)]
+		badge.add_theme_font_size_override("font_size", 12)
+		badge.add_theme_color_override("font_color", Color(0.95, 0.88, 0.66, 1.0))
+		badge.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.78, 1.0))
+		badge.add_theme_stylebox_override("normal", _make_passive_chip_box(Color(0.12, 0.10, 0.16, 0.88), Color(0.42, 0.36, 0.52, 1.0)))
+		badge.add_theme_stylebox_override("hover", _make_passive_chip_box(Color(0.18, 0.14, 0.24, 0.95), Color(0.96, 0.80, 0.34, 1.0)))
+		badge.add_theme_stylebox_override("pressed", _make_passive_chip_box(Color(0.22, 0.17, 0.28, 1.0), Color(0.96, 0.80, 0.34, 1.0)))
+		var captured_title: String = "%s (%s)" % [part.passive_name, part.display_name]
+		var captured_desc: String = part.passive_description
+		var _err: Error = badge.pressed.connect(func() -> void:
+			_set_outcome_banner(captured_title, captured_desc, Color(0.96, 0.80, 0.32, 1.0))
+		)
+		container.add_child(badge)
+
+
+func _on_ability_chip_pressed(is_player: bool) -> void:
+	if _last_state == null:
+		return
+	var fighter: CombatantState = _last_state.fighter_a if is_player else _last_state.fighter_b
+	if fighter == null or not fighter.has_ability():
+		return
+	var ab_def: AbilityDefinition = _resolve_ability_def(fighter)
+	if ab_def == null:
+		return
+	var cost_part: String = "%d SP" % ab_def.stamina_cost
+	var cd_part: String = (" · КД %d р." % ab_def.cooldown_rounds) if ab_def.cooldown_rounds > 0 else ""
+	_set_outcome_banner(
+		"%s (%d/%d)" % [ab_def.display_name, fighter.ability_charges, fighter.ability_max_charges],
+		"%s%s · %s" % [cost_part, cd_part, ab_def.short_description],
+		_ability_color(fighter.ability_id)
+	)
 
 
 func _update_timer_display(time_left_sec: float, duration_sec: float) -> void:
@@ -662,7 +886,7 @@ func _refresh_history(state: DuelState) -> void:
 	if state == null or state.history.is_empty():
 		var empty_lbl: Label = Label.new()
 		empty_lbl.text = "История раундов появится после 1-го хода"
-		empty_lbl.add_theme_font_size_override("font_size", 16)
+		empty_lbl.add_theme_font_size_override("font_size", 15)
 		empty_lbl.add_theme_color_override("font_color", Color(0.72, 0.69, 0.78, 1.0))
 		_history_list.add_child(empty_lbl)
 		return
@@ -725,7 +949,9 @@ func _update_action_button_descriptions() -> void:
 	if _strike_desc_label != null:
 		var strike_allowed: bool = _available_actions.has(CombatActions.STRIKE) or not _input_open
 		if not strike_allowed and _input_open:
-			_strike_desc_label.text = "Недостаточно выносливости (нужно %d SP)" % strike_cost
+			_strike_desc_label.text = "Нет выносливости (нужно %d SP)" % strike_cost
+		elif _is_variation_ui:
+			_strike_desc_label.text = "%d физ. · сбивает Насм./Эль" % player_str
 		else:
 			_strike_desc_label.text = "%d физ. урона · прерывает Насмешку · слаб к Защите" % player_str
 
@@ -734,26 +960,85 @@ func _update_action_button_descriptions() -> void:
 	if _guard_cost_label != null:
 		_guard_cost_label.text = "0 SP"
 	if _guard_desc_label != null:
-		_guard_desc_label.text = "Блок Удара: контр %d и +%d SP · уязвима к Насмешке" % [counter_dmg, total_block_sp]
+		if _is_variation_ui:
+			_guard_desc_label.text = "Блок Удара: контр %d, +%d SP" % [counter_dmg, total_block_sp]
+		else:
+			_guard_desc_label.text = "Блок Удара: контр %d и +%d SP · уязвима к Насмешке" % [counter_dmg, total_block_sp]
 
 	if _taunt_title_label != null:
 		_taunt_title_label.text = "[3] НАСМЕШКА"
 	if _taunt_cost_label != null:
 		_taunt_cost_label.text = "%d SP" % taunt_cost
 	if _taunt_desc_label != null:
-		_taunt_desc_label.text = "%d мент. урона · пробивает Защиту · слаба к Удару" % player_cha
+		if _is_variation_ui:
+			_taunt_desc_label.text = "%d мент. · пробивает Защиту" % player_cha
+		else:
+			_taunt_desc_label.text = "%d мент. урона · пробивает Защиту · слаба к Удару" % player_cha
+
+	_update_ability_button_texts()
+
+
+func _update_ability_button_texts() -> void:
+	if _ability_button == null or _last_state == null or _last_state.fighter_a == null:
+		return
+	var fighter: CombatantState = _last_state.fighter_a
+	if not fighter.has_ability():
+		_ability_button.visible = false
+		return
+
+	_ability_button.visible = true
+	var ab_def: AbilityDefinition = _resolve_ability_def(fighter)
+	var ab_name: String = ab_def.display_name if ab_def != null else _short_action_name(fighter.ability_id)
+	var ab_cost: int = ab_def.stamina_cost if ab_def != null else 0
+	var ab_desc: String = ab_def.short_description if ab_def != null else ""
+	var cd_rem: int = fighter.get_cooldown_remaining(_last_state.round_index)
+	var unavail_reason: StringName = _controller.get_player_ability_unavailable_reason() if _controller != null else RoundResult.ERR_NONE
+
+	if _ability_icon != null:
+		_ability_icon.set_kind_with_defaults(_action_to_icon(fighter.ability_id))
+	if _ability_title_label != null:
+		_ability_title_label.text = "[4] %s" % ab_name
+		_ability_title_label.add_theme_font_size_override("font_size", 16 if ab_name.length() > 13 else 18)
+	if _ability_cost_label != null:
+		if fighter.ability_charges <= 0:
+			_ability_cost_label.text = "0/%d" % fighter.ability_max_charges
+		elif cd_rem > 0:
+			_ability_cost_label.text = "КД: %d р." % cd_rem
+		elif ab_cost > 0:
+			_ability_cost_label.text = "%d SP · %d/%d" % [ab_cost, fighter.ability_charges, fighter.ability_max_charges]
+		else:
+			_ability_cost_label.text = "0 SP · %d/%d" % [fighter.ability_charges, fighter.ability_max_charges]
+	if _ability_desc_label != null:
+		match unavail_reason:
+			RoundResult.ERR_NO_ABILITY_CHARGES:
+				_ability_desc_label.text = "Заряды исчерпаны (0/%d)" % fighter.ability_max_charges
+			RoundResult.ERR_ABILITY_ON_COOLDOWN:
+				_ability_desc_label.text = "Перезарядка: ещё %d р." % cd_rem
+			RoundResult.ERR_INSUFFICIENT_STAMINA:
+				_ability_desc_label.text = "Нет выносливости (нужно %d SP)" % ab_cost
+			_:
+				_ability_desc_label.text = ab_desc
 
 
 func _update_action_buttons() -> void:
 	_apply_single_button_state(_strike_button, CombatActions.STRIKE, COLOR_STRIKE)
 	_apply_single_button_state(_guard_button, CombatActions.GUARD, COLOR_GUARD)
 	_apply_single_button_state(_taunt_button, CombatActions.TAUNT, COLOR_TAUNT)
+	if _ability_button != null and _player_ability_id != &"":
+		var ab_available: bool = _input_open and _available_actions.has(_player_ability_id)
+		if _controller != null and _controller.get_player_ability_unavailable_reason() != RoundResult.ERR_NONE:
+			ab_available = false
+		_apply_button_visual(_ability_button, _player_ability_id, _ability_color(_player_ability_id), ab_available)
 
 
 func _apply_single_button_state(btn: Button, action_id: StringName, base_color: Color) -> void:
+	var is_available: bool = _input_open and _available_actions.has(action_id)
+	_apply_button_visual(btn, action_id, base_color, is_available)
+
+
+func _apply_button_visual(btn: Button, action_id: StringName, base_color: Color, is_available: bool) -> void:
 	if btn == null:
 		return
-	var is_available: bool = _input_open and _available_actions.has(action_id)
 	var is_locked: bool = _locked_action == action_id
 	btn.disabled = not is_available
 
@@ -773,6 +1058,32 @@ func _apply_single_button_state(btn: Button, action_id: StringName, base_color: 
 	btn.add_theme_stylebox_override("disabled", disabled_style)
 
 	btn.modulate = Color.WHITE if (is_available or is_locked) else Color(0.75, 0.75, 0.80, 0.88)
+
+
+func _apply_mode_layout(is_variation: bool) -> void:
+	_is_variation_ui = is_variation
+	if _action_buttons_grid != null:
+		_action_buttons_grid.columns = 2 if is_variation else 1
+
+	var btn_h: float = 104.0 if is_variation else 92.0
+	var buttons: Array[Button] = [_strike_button, _guard_button, _taunt_button, _ability_button]
+	for btn: Button in buttons:
+		if btn != null:
+			btn.custom_minimum_size = Vector2(0.0, btn_h)
+
+	if _ability_button != null:
+		_ability_button.visible = is_variation and _player_ability_id != &""
+	if _header_reroll_button != null:
+		_header_reroll_button.visible = is_variation
+	if _new_dwarf_button != null:
+		_new_dwarf_button.visible = is_variation
+	if _legend_label != null:
+		if is_variation:
+			_legend_label.text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1–4"
+		else:
+			_legend_label.text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1 / 2 / 3"
+
+	call_deferred("_layout_arena_dwarves")
 
 
 func _show_finish_overlay(
@@ -816,7 +1127,7 @@ func _show_finish_overlay(
 
 	if _finish_summary_label != null and final_state != null and final_state.fighter_a != null and final_state.fighter_b != null:
 		var rounds_played: int = final_state.history.size()
-		_finish_summary_label.text = "%s: %d/%d HP   |   %s: %d/%d HP\nСыграно раундов: %d" % [
+		_finish_summary_label.text = "%s: %d/%d HP\n%s: %d/%d HP\nСыграно раундов: %d" % [
 			final_state.fighter_a.display_name,
 			final_state.fighter_a.hp,
 			final_state.fighter_a.stats.max_hp,
@@ -827,6 +1138,7 @@ func _show_finish_overlay(
 		]
 
 	if _rematch_button != null:
+		_rematch_button.text = "СЛЕДУЮЩИЙ БОЙ  [Enter]" if _is_variation_ui else "ЕЩЁ БОЙ  [Enter]"
 		_rematch_button.grab_focus()
 
 
@@ -850,13 +1162,16 @@ func _set_outcome_banner(title_text: String, detail_text: String, border_color: 
 
 func _setup_icons() -> void:
 	if _rage_icon_slot != null:
-		_rage_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_RAGE, Vector2(22.0, 22.0)))
+		_rage_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_RAGE, Vector2(20.0, 20.0)))
 	if _strike_icon_slot != null:
-		_strike_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_STRIKE, Vector2(46.0, 46.0)))
+		_strike_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_STRIKE, Vector2(36.0, 36.0)))
 	if _guard_icon_slot != null:
-		_guard_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_GUARD, Vector2(46.0, 46.0)))
+		_guard_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_GUARD, Vector2(36.0, 36.0)))
 	if _taunt_icon_slot != null:
-		_taunt_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_TAUNT, Vector2(46.0, 46.0)))
+		_taunt_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_TAUNT, Vector2(36.0, 36.0)))
+	if _ability_icon_slot != null:
+		_ability_icon = ActionIcon.create_for_kind(ActionIcon.ICON_THROWING_AXE, Vector2(36.0, 36.0))
+		_ability_icon_slot.add_child(_ability_icon)
 
 
 func _setup_dwarf_palettes() -> void:
@@ -888,6 +1203,10 @@ func _apply_visual_styles() -> void:
 			"panel",
 			_make_cartoon_box(Color(0.58, 0.16, 0.10, 0.96), Color(1.0, 0.58, 0.18, 1.0), 3, 10)
 		)
+	if _header_reroll_button != null:
+		_header_reroll_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.26, 0.20, 0.34, 0.96), COLOR_OUTLINE, 3, 10))
+		_header_reroll_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.34, 0.26, 0.46, 1.0), COLOR_LOCKED_BORDER, 3, 10))
+		_header_reroll_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.20, 0.15, 0.28, 1.0), COLOR_LOCKED_BORDER, 3, 10))
 	if _player_card != null:
 		_player_card.add_theme_stylebox_override(
 			"panel",
@@ -898,6 +1217,10 @@ func _apply_visual_styles() -> void:
 			"panel",
 			_make_cartoon_box(COLOR_CARD_BG, Color(0.88, 0.36, 0.38, 1.0), 3, 12)
 		)
+	if _player_ability_chip != null:
+		_style_ability_chip(_player_ability_chip, Color(0.22, 0.34, 0.46, 0.95))
+	if _opponent_ability_chip != null:
+		_style_ability_chip(_opponent_ability_chip, Color(0.42, 0.22, 0.28, 0.95))
 	if _history_panel != null:
 		_history_panel.add_theme_stylebox_override(
 			"panel",
@@ -909,22 +1232,15 @@ func _apply_visual_styles() -> void:
 			_make_cartoon_box(Color(0.16, 0.12, 0.21, 0.98), Color(1.0, 0.82, 0.30, 1.0), 5, 18)
 		)
 	if _rematch_button != null:
-		_rematch_button.add_theme_stylebox_override(
-			"normal",
-			_make_cartoon_box(Color(0.22, 0.66, 0.38, 1.0), COLOR_OUTLINE, 4, 14)
-		)
-		_rematch_button.add_theme_stylebox_override(
-			"hover",
-			_make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14)
-		)
-		_rematch_button.add_theme_stylebox_override(
-			"pressed",
-			_make_cartoon_box(Color(0.18, 0.54, 0.30, 1.0), COLOR_LOCKED_BORDER, 5, 14)
-		)
-		_rematch_button.add_theme_stylebox_override(
-			"focus",
-			_make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14)
-		)
+		_rematch_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.66, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
+		_rematch_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+		_rematch_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.18, 0.54, 0.30, 1.0), COLOR_LOCKED_BORDER, 5, 14))
+		_rematch_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+	if _new_dwarf_button != null:
+		_new_dwarf_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.32, 0.28, 0.52, 1.0), COLOR_OUTLINE, 4, 14))
+		_new_dwarf_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.42, 0.36, 0.66, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+		_new_dwarf_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.24, 0.20, 0.42, 1.0), COLOR_LOCKED_BORDER, 5, 14))
+		_new_dwarf_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.42, 0.36, 0.66, 1.0), COLOR_LOCKED_BORDER, 4, 14))
 
 	_style_progress_bar(_player_hp_bar, Color(0.26, 0.74, 0.38, 1.0))
 	_style_progress_bar(_opponent_hp_bar, Color(0.86, 0.28, 0.26, 1.0))
@@ -937,8 +1253,11 @@ func _apply_visual_styles() -> void:
 		_timer_bar.add_theme_stylebox_override("background", bg)
 		_timer_bar.add_theme_stylebox_override("fill", _timer_fill_style)
 
-	if _legend_label != null:
-		_legend_label.text = "Удар > Насмешка > Защита > Удар   ·   Клавиши 1 / 2 / 3"
+
+func _style_ability_chip(btn: Button, bg: Color) -> void:
+	btn.add_theme_stylebox_override("normal", _make_passive_chip_box(bg, COLOR_OUTLINE))
+	btn.add_theme_stylebox_override("hover", _make_passive_chip_box(bg.lightened(0.14), COLOR_LOCKED_BORDER))
+	btn.add_theme_stylebox_override("pressed", _make_passive_chip_box(bg.darkened(0.10), COLOR_LOCKED_BORDER))
 
 
 func _style_progress_bar(bar: ProgressBar, fill_color: Color) -> void:
@@ -963,8 +1282,21 @@ func _make_cartoon_box(
 	box.set_corner_radius_all(corner_radius)
 	box.content_margin_left = 10.0
 	box.content_margin_right = 10.0
-	box.content_margin_top = 6.0
-	box.content_margin_bottom = 6.0
+	box.content_margin_top = 5.0
+	box.content_margin_bottom = 5.0
+	return box
+
+
+func _make_passive_chip_box(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = bg_color
+	box.border_color = border_color
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	box.content_margin_left = 6.0
+	box.content_margin_right = 6.0
+	box.content_margin_top = 2.0
+	box.content_margin_bottom = 2.0
 	return box
 
 
@@ -975,10 +1307,20 @@ func _connect_ui_signals() -> void:
 		var _e2: Error = _guard_button.pressed.connect(_on_guard_pressed)
 	if _taunt_button != null:
 		var _e3: Error = _taunt_button.pressed.connect(_on_taunt_pressed)
+	if _ability_button != null:
+		var _e4: Error = _ability_button.pressed.connect(_on_ability_pressed)
 	if _rematch_button != null:
-		var _e4: Error = _rematch_button.pressed.connect(_on_rematch_pressed)
+		var _e5: Error = _rematch_button.pressed.connect(_on_rematch_pressed)
+	if _new_dwarf_button != null:
+		var _e6: Error = _new_dwarf_button.pressed.connect(_on_new_dwarf_pressed)
+	if _header_reroll_button != null:
+		var _e7: Error = _header_reroll_button.pressed.connect(_on_new_dwarf_pressed)
+	if _player_ability_chip != null:
+		var _e8: Error = _player_ability_chip.pressed.connect(func() -> void: _on_ability_chip_pressed(true))
+	if _opponent_ability_chip != null:
+		var _e9: Error = _opponent_ability_chip.pressed.connect(func() -> void: _on_ability_chip_pressed(false))
 	if _arena_section != null:
-		var _e5: Error = _arena_section.resized.connect(_layout_arena_dwarves)
+		var _e10: Error = _arena_section.resized.connect(_layout_arena_dwarves)
 
 
 func _apply_safe_area_margins() -> void:
@@ -1024,15 +1366,15 @@ func _layout_arena_dwarves() -> void:
 	if arena_size.x <= 1.0 or arena_size.y <= 1.0:
 		return
 
-	var ground_y: float = arena_size.y - 100.0
-	var dwarf_scale: float = clampf(minf(arena_size.x / 1060.0, (arena_size.y - 170.0) / 560.0), 0.42, 0.72)
+	var ground_y: float = arena_size.y - 88.0
+	var dwarf_scale: float = clampf(minf(arena_size.x / 1060.0, (arena_size.y - 160.0) / 520.0), 0.42, 0.72)
 
 	if _arena_floor != null:
-		var floor_top: float = ground_y - 34.0
+		var floor_top: float = ground_y - 32.0
 		_arena_floor.position = Vector2(0.0, floor_top)
 		_arena_floor.size = Vector2(arena_size.x, arena_size.y - floor_top)
 	if _arena_floor_line != null:
-		_arena_floor_line.position = Vector2(0.0, ground_y - 38.0)
+		_arena_floor_line.position = Vector2(0.0, ground_y - 36.0)
 		_arena_floor_line.size = Vector2(arena_size.x, 6.0)
 
 	var center_x: float = arena_size.x * 0.5
@@ -1044,6 +1386,46 @@ func _layout_arena_dwarves() -> void:
 	if _opponent_dwarf != null:
 		_opponent_dwarf.position = Vector2(center_x + spread_x, ground_y)
 		_opponent_dwarf.scale = Vector2(dwarf_scale, dwarf_scale)
+
+
+func _resolve_ability_def(fighter: CombatantState) -> AbilityDefinition:
+	if fighter == null:
+		return null
+	if fighter.profile != null and fighter.profile.ability != null:
+		return fighter.profile.ability
+	if _config != null and fighter.ability_id != &"":
+		return _config.get_ability_definition(fighter.ability_id)
+	return null
+
+
+func _ability_color(ability_id: StringName) -> Color:
+	match ability_id:
+		CombatActions.THROWING_AXE:
+			return COLOR_ABILITY_AXE
+		CombatActions.ALE_GULP:
+			return COLOR_ABILITY_ALE
+		CombatActions.STONE_STANCE:
+			return COLOR_ABILITY_STONE
+		_:
+			return Color(0.45, 0.45, 0.62, 1.0)
+
+
+func _compact_passive_hint(passive_id: StringName, fallback_desc: String) -> String:
+	match passive_id:
+		CombatPassives.THICK_SKULL:
+			return "-2 мент. ур."
+		CombatPassives.HECKLER_MOMENTUM:
+			return "+5 SP за насм."
+		CombatPassives.RAM_CLASH:
+			return "+3 в размене"
+		CombatPassives.IRON_STANCE:
+			return "+2 контр."
+		CombatPassives.SECOND_WIND:
+			return "+10 старт SP"
+		CombatPassives.STEADY_PEG:
+			return "+4 SP блок"
+		_:
+			return fallback_desc
 
 
 func _kill_presentation_tween() -> void:
@@ -1066,6 +1448,12 @@ func _short_action_name(action_id: StringName) -> String:
 			return "Защита"
 		CombatActions.TAUNT:
 			return "Насмешка"
+		CombatActions.THROWING_AXE:
+			return "Топор"
+		CombatActions.ALE_GULP:
+			return "Глоток эля"
+		CombatActions.STONE_STANCE:
+			return "Кам. стойка"
 		CombatActions.PASS:
 			return "Пропуск"
 		_:
@@ -1080,5 +1468,11 @@ func _action_to_icon(action_id: StringName) -> StringName:
 			return ActionIcon.ICON_GUARD
 		CombatActions.TAUNT:
 			return ActionIcon.ICON_TAUNT
+		CombatActions.THROWING_AXE:
+			return ActionIcon.ICON_THROWING_AXE
+		CombatActions.ALE_GULP:
+			return ActionIcon.ICON_ALE_GULP
+		CombatActions.STONE_STANCE:
+			return ActionIcon.ICON_STONE_STANCE
 		_:
 			return ActionIcon.ICON_PASS

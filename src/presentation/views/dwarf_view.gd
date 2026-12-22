@@ -1,9 +1,10 @@
 class_name DwarfView
 extends Node2D
-## 4-слойный модульный риг дварфа Core Lab (DEC-001, DEC-002).
-## Координаты суставов синхронизированы с art (#8) на холсте 512x512:
+## 4-слойный модульный риг дварфа (Core Lab + Stage 2 Variation, DEC-001, DEC-002, DEC-006).
+## Координаты суставов синхронизированы с art (#8/#13) на холсте 512x512:
 ##   feet=(256, 472), waist=(256, 376), neck=(256, 232), shoulder=(216, 268).
 ## Любой спрайт 512x512 подставляется в Sprite2D без ручной калибровки (centered=false, offset=-joint).
+## apply_profile(profile) загружает 4 слоя с послойным fallback на DwarfPartPlaceholder.
 ## VFXRoot находится вне BodyRig и никогда не зеркалится.
 
 const CANVAS_SIZE: Vector2 = Vector2(512.0, 512.0)
@@ -12,19 +13,26 @@ const JOINT_WAIST: Vector2 = Vector2(256.0, 376.0)
 const JOINT_NECK: Vector2 = Vector2(256.0, 232.0)
 const JOINT_SHOULDER: Vector2 = Vector2(216.0, 268.0)
 
-const TORSO_LOCAL_POS: Vector2 = JOINT_WAIST - JOINT_FEET       # (0, -96)
-const HEAD_LOCAL_POS: Vector2 = JOINT_NECK - JOINT_WAIST        # (0, -144)
+const TORSO_LOCAL_POS: Vector2 = JOINT_WAIST - JOINT_FEET         # (0, -96)
+const HEAD_LOCAL_POS: Vector2 = JOINT_NECK - JOINT_WAIST          # (0, -144)
 const FRONT_ARM_LOCAL_POS: Vector2 = JOINT_SHOULDER - JOINT_WAIST # (-40, -108)
 
 const ANIM_IDLE: StringName = &"idle"
 const ANIM_STRIKE: StringName = &"strike"
 const ANIM_GUARD: StringName = &"guard"
 const ANIM_TAUNT: StringName = &"taunt"
+const ANIM_THROWING_AXE: StringName = &"throwing_axe"
+const ANIM_ALE_GULP: StringName = &"ale_gulp"
+const ANIM_STONE_STANCE: StringName = &"stone_stance"
 const ANIM_HIT_PHYS: StringName = &"hit_phys"
 const ANIM_HIT_MENTAL: StringName = &"hit_mental"
 const ANIM_PASS: StringName = &"pass"
 const ANIM_VICTORY: StringName = &"victory"
 const ANIM_DEFEAT: StringName = &"defeat"
+
+const VFX_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
+
+static var _texture_cache: Dictionary = {}
 
 @onready var _ground_shadow: Polygon2D = $GroundShadow
 @onready var _body_rig: Node2D = $BodyRig
@@ -90,6 +98,17 @@ func configure_palette(
 		part.helmet_has_horns = helmet_has_horns
 
 
+func apply_profile(profile: DwarfProfile) -> void:
+	if profile == null:
+		set_part_textures(null, null, null, null)
+		return
+	var legs_tex: Texture2D = _resolve_part_texture(profile.legs, false)
+	var torso_tex: Texture2D = _resolve_part_texture(profile.torso, false)
+	var head_tex: Texture2D = _resolve_part_texture(profile.head, false)
+	var front_arm_tex: Texture2D = _resolve_part_texture(profile.torso, true)
+	set_part_textures(legs_tex, torso_tex, head_tex, front_arm_tex)
+
+
 func set_part_textures(
 	legs_tex: Texture2D,
 	torso_tex: Texture2D,
@@ -105,6 +124,20 @@ func set_part_textures(
 	if _front_arm_sprite != null:
 		_front_arm_sprite.texture = front_arm_tex
 	_refresh_placeholder_visibility()
+
+
+func has_loaded_sprite_for_slot(slot_name: StringName) -> bool:
+	match slot_name:
+		&"legs":
+			return _legs_sprite != null and _legs_sprite.texture != null
+		&"torso":
+			return _torso_sprite != null and _torso_sprite.texture != null
+		&"head":
+			return _head_sprite != null and _head_sprite.texture != null
+		&"front_arm":
+			return _front_arm_sprite != null and _front_arm_sprite.texture != null
+		_:
+			return false
 
 
 func clear_vfx() -> void:
@@ -151,6 +184,12 @@ func play_animation(anim_name: StringName) -> float:
 			return _play_guard()
 		ANIM_TAUNT:
 			return _play_taunt()
+		ANIM_THROWING_AXE:
+			return _play_throwing_axe()
+		ANIM_ALE_GULP:
+			return _play_ale_gulp()
+		ANIM_STONE_STANCE:
+			return _play_stone_stance()
 		ANIM_HIT_PHYS:
 			return _play_hit_phys()
 		ANIM_HIT_MENTAL:
@@ -176,13 +215,15 @@ func play_round_exchange(
 		return 0.0
 
 	if was_interrupted and took_phys:
-		# Короткая попытка насмешки, затем резкое прерывание физическим ударом.
+		# Короткая попытка насмешки / броска топора / глотка эля, затем резкое прерывание физ. ударом.
 		_kill_idle_tween()
 		_kill_action_tween()
 		_reset_pose()
 		_action_tween = create_tween()
-		var _a1: PropertyTweener = _action_tween.tween_property(_head_pivot, "rotation_degrees", -18.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		var _a2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -45.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var windup_arm: float = -58.0 if action_id == CombatActions.ALE_GULP else -48.0
+		var windup_head: float = -18.0 if (action_id == CombatActions.TAUNT or action_id == CombatActions.ALE_GULP) else -8.0
+		var _a1: PropertyTweener = _action_tween.tween_property(_head_pivot, "rotation_degrees", windup_head, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _a2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", windup_arm, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var _c1: CallbackTweener = _action_tween.tween_callback(func() -> void:
 			show_impact_flash(Color(1.0, 0.36, 0.28, 1.0))
 		)
@@ -198,13 +239,33 @@ func play_round_exchange(
 		var _c2: CallbackTweener = _action_tween.tween_callback(start_idle)
 		return 0.62
 
+	if action_id == CombatActions.GUARD and took_phys:
+		# Поднимает боксёрский блок, но метательный топор пробивает защиту!
+		_kill_idle_tween()
+		_kill_action_tween()
+		_reset_pose()
+		_action_tween = create_tween()
+		var _gp1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -44.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _gp2: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.08, 0.92), 0.14)
+		var _gpc1: CallbackTweener = _action_tween.tween_callback(func() -> void:
+			show_impact_flash(Color(1.0, 0.42, 0.24, 1.0))
+		)
+		var _gp3: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", -40.0 * _facing_sign, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var _gp4: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -18.0, 0.14)
+		var _gp5: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.28)
+		var _gp6: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28)
+		var _gp7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28)
+		var _gp8: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28)
+		var _gpc2: CallbackTweener = _action_tween.tween_callback(start_idle)
+		return 0.62
+
 	if action_id == CombatActions.GUARD and took_mental:
 		# Поднимает защиту, затем сжимается от ментальной насмешки.
 		_kill_idle_tween()
 		_kill_action_tween()
 		_reset_pose()
 		_action_tween = create_tween()
-		var _g1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -36.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _g1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -44.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var _g2: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.08, 0.92), 0.16)
 		var _gc1: CallbackTweener = _action_tween.tween_callback(func() -> void:
 			show_impact_flash(Color(0.84, 0.44, 1.0, 1.0))
@@ -226,7 +287,7 @@ func play_round_exchange(
 			return play_animation(ANIM_HIT_MENTAL)
 		return play_animation(ANIM_PASS)
 
-	if took_phys and action_id != CombatActions.STRIKE:
+	if took_phys and action_id != CombatActions.STRIKE and action_id != CombatActions.THROWING_AXE:
 		return play_animation(ANIM_HIT_PHYS)
 	if took_mental and action_id != CombatActions.TAUNT:
 		return play_animation(ANIM_HIT_MENTAL)
@@ -286,7 +347,7 @@ func show_action_badge(action_id: StringName) -> void:
 	row.add_child(label)
 
 	var holder: Node2D = Node2D.new()
-	var est_width: float = maxf(140.0, float(badge_text.length()) * 14.0 + 54.0)
+	var est_width: float = maxf(138.0, float(badge_text.length()) * 14.0 + 54.0)
 	holder.position = _overhead_anchor.position + Vector2(-est_width * 0.5, -24.0)
 	holder.add_child(container)
 	_vfx_root.add_child(holder)
@@ -326,7 +387,7 @@ func show_floating_popup(
 
 	var holder: Node2D = Node2D.new()
 	var y_stack: float = float(vertical_index) * -42.0
-	holder.position = _center_anchor.position + Vector2(-56.0, -54.0 + y_stack)
+	holder.position = _center_anchor.position + Vector2(-62.0, -48.0 + y_stack)
 	holder.add_child(row)
 	_vfx_root.add_child(holder)
 
@@ -340,37 +401,41 @@ func show_floating_popup(
 
 
 func _play_strike() -> float:
+	# Рукопашный хук / мощный выпад вперёд + дуга удара в VFXRoot (DEC-006)
 	_action_tween = create_tween()
-	# Замах назад
-	var _t1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -62.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -12.0, 0.14)
-	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", -18.0 * _facing_sign, 0.14)
-	# Резкий выпад и удар топором
-	var _t4: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 72.0 * _facing_sign, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var _t5: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 64.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 16.0, 0.13)
-	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.09, 0.93), 0.13)
-	# Возврат в стойку
-	var _t8: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.30)
-	var _t10: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.30)
-	var _t11: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.30)
+	var _t1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -56.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position:x", FRONT_ARM_LOCAL_POS.x - 16.0, 0.13)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -14.0, 0.13)
+	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", -20.0 * _facing_sign, 0.13)
+	var _c_arc: CallbackTweener = _action_tween.tween_callback(_spawn_strike_arc)
+	var _t5: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 76.0 * _facing_sign, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 42.0, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position:x", FRONT_ARM_LOCAL_POS.x + 28.0, 0.12)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 16.0, 0.12)
+	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.09, 0.93), 0.12)
+	var _t10: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	var _t11: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.30)
+	var _t12: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.30)
+	var _t13: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.30)
+	var _t14: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.30)
 	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
 	return 0.60
 
 
 func _play_guard() -> float:
+	# Боксёрский блок поднятой передней рукой + синий VFX-ореол блока (DEC-006)
+	_spawn_guard_aura(Color(0.32, 0.74, 1.0, 0.62), false)
 	_action_tween = create_tween()
-	var _t1: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.12, 0.88), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -42.0, 0.16)
-	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS + Vector2(26.0, -8.0), 0.16)
-	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -6.0, 0.16)
-	var _t5: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28).set_delay(0.20)
-	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.20)
-	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.20)
-	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.20)
+	var _t1: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.11, 0.89), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -48.0, 0.15)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS + Vector2(32.0, -14.0), 0.15)
+	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -7.0, 0.15)
+	var _t5: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28).set_delay(0.22)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.22)
+	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.22)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.22)
 	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
-	return 0.65
+	return 0.66
 
 
 func _play_taunt() -> float:
@@ -379,7 +444,6 @@ func _play_taunt() -> float:
 	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2(0.84, 0.84), 0.14)
 	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", -24.0, 0.14)
 	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -74.0, 0.14)
-	# Покачивание головой (насмешливый хохот)
 	var _t5: PropertyTweener = _action_tween.tween_property(_head_pivot, "rotation_degrees", -8.0, 0.10)
 	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:y", 0.0, 0.14).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2.ONE, 0.14)
@@ -388,6 +452,61 @@ func _play_taunt() -> float:
 	var _t10: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.22)
 	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
 	return 0.60
+
+
+func _play_throwing_axe() -> float:
+	# Замах + резкий бросок вращающегося 2D-топорика к оппоненту
+	_action_tween = create_tween()
+	var _t1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -78.0, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -16.0, 0.15)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", -22.0 * _facing_sign, 0.15)
+	var _c_throw: CallbackTweener = _action_tween.tween_callback(_spawn_throwing_axe_projectile)
+	var _t4: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", 56.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t5: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 14.0, 0.14)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", 28.0 * _facing_sign, 0.14)
+	var _t7: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.30).set_delay(0.08)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.30).set_delay(0.08)
+	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", 0.0, 0.30).set_delay(0.08)
+	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
+	return 0.68
+
+
+func _play_ale_gulp() -> float:
+	# Подъём кружки ко рту, запрокидывание головы + зелёно-золотая вспышка и брызги
+	_action_tween = create_tween()
+	var _t1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -76.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS + Vector2(22.0, -20.0), 0.16)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", -24.0, 0.16)
+	var _c_splash: CallbackTweener = _action_tween.tween_callback(func() -> void:
+		show_impact_flash(Color(0.72, 1.0, 0.56, 1.0))
+		_spawn_ale_splash()
+	)
+	var _t4: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.08, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t5: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28).set_delay(0.10)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.10)
+	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.10)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.10)
+	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
+	return 0.68
+
+
+func _play_stone_stance() -> float:
+	# Глубокая каменная стойка + мощный стальной щит-ореол
+	show_impact_flash(Color(0.76, 0.90, 1.0, 1.0))
+	_spawn_guard_aura(Color(0.76, 0.88, 0.98, 0.82), true)
+	_action_tween = create_tween()
+	var _t1: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.18, 0.82), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -54.0, 0.16)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS + Vector2(40.0, -18.0), 0.16)
+	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -10.0, 0.16)
+	var _t5: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2(1.22, 1.05), 0.16)
+	var _t6: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28).set_delay(0.24)
+	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.24)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.24)
+	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.24)
+	var _t10: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2.ONE, 0.28).set_delay(0.24)
+	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
+	return 0.70
 
 
 func _play_hit_phys() -> float:
@@ -451,6 +570,156 @@ func _play_defeat() -> float:
 	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "modulate", Color(0.68, 0.65, 0.72, 1.0), 0.34)
 	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2(1.35, 0.75), 0.34)
 	return 0.50
+
+
+func _spawn_strike_arc() -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var holder: Node2D = Node2D.new()
+	holder.position = Vector2(120.0 * _facing_sign, -225.0)
+	holder.scale = Vector2(_facing_sign, 1.0)
+
+	var arc: Polygon2D = Polygon2D.new()
+	arc.color = Color(1.0, 0.86, 0.36, 0.88)
+	arc.polygon = PackedVector2Array([
+		Vector2(-10, -76), Vector2(36, -54), Vector2(58, -8),
+		Vector2(44, 48), Vector2(4, 72), Vector2(22, 34),
+		Vector2(30, -8), Vector2(12, -44),
+	])
+	holder.add_child(arc)
+	_vfx_root.add_child(holder)
+
+	holder.scale = Vector2(_facing_sign * 0.5, 0.6)
+	var tw: Tween = create_tween()
+	var _t1: PropertyTweener = tw.tween_property(holder, "scale", Vector2(_facing_sign * 1.15, 1.15), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = tw.parallel().tween_property(holder, "position:x", holder.position.x + 56.0 * _facing_sign, 0.16)
+	var _t3: PropertyTweener = tw.tween_property(holder, "modulate:a", 0.0, 0.14)
+	var _c1: CallbackTweener = tw.tween_callback(holder.queue_free)
+
+
+func _spawn_guard_aura(aura_color: Color, heavy_stone: bool) -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var holder: Node2D = Node2D.new()
+	holder.position = Vector2(88.0 * _facing_sign, -210.0)
+
+	var shield_poly: Polygon2D = Polygon2D.new()
+	shield_poly.color = aura_color
+	if heavy_stone:
+		shield_poly.polygon = PackedVector2Array([
+			Vector2(0, -108), Vector2(68, -62), Vector2(68, 56),
+			Vector2(0, 106), Vector2(-68, 56), Vector2(-68, -62),
+		])
+	else:
+		shield_poly.polygon = PackedVector2Array([
+			Vector2(0, -90), Vector2(58, -56), Vector2(48, 36),
+			Vector2(0, 88), Vector2(-48, 36), Vector2(-58, -56),
+		])
+	holder.add_child(shield_poly)
+
+	var outline: Line2D = Line2D.new()
+	var pts: PackedVector2Array = shield_poly.polygon.duplicate()
+	pts.append(pts[0])
+	outline.points = pts
+	outline.width = 7.0 if heavy_stone else 5.0
+	outline.default_color = Color(0.92, 0.97, 1.0, 0.92) if heavy_stone else Color(0.68, 0.90, 1.0, 0.88)
+	holder.add_child(outline)
+
+	_vfx_root.add_child(holder)
+	holder.scale = Vector2(0.55, 0.55)
+	var tw: Tween = create_tween()
+	var _t1: PropertyTweener = tw.tween_property(holder, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = tw.tween_property(holder, "scale", Vector2.ONE, 0.12)
+	var _t3: PropertyTweener = tw.tween_property(holder, "modulate:a", 0.0, 0.22).set_delay(0.16)
+	var _c1: CallbackTweener = tw.tween_callback(holder.queue_free)
+
+
+func _spawn_throwing_axe_projectile() -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var proj: Node2D = Node2D.new()
+	proj.position = Vector2(54.0 * _facing_sign, -242.0)
+
+	var handle: Polygon2D = Polygon2D.new()
+	handle.color = Color(0.56, 0.34, 0.16, 1.0)
+	handle.polygon = PackedVector2Array([
+		Vector2(-10, -44), Vector2(10, -44), Vector2(10, 48), Vector2(-10, 48),
+	])
+	proj.add_child(handle)
+
+	var blade: Polygon2D = Polygon2D.new()
+	blade.color = Color(0.86, 0.90, 0.95, 1.0)
+	blade.polygon = PackedVector2Array([
+		Vector2(4, -36), Vector2(46, -48), Vector2(56, -8), Vector2(42, 22), Vector2(4, 12),
+	])
+	proj.add_child(blade)
+
+	var edge: Line2D = Line2D.new()
+	var edge_pts: PackedVector2Array = blade.polygon.duplicate()
+	edge_pts.append(edge_pts[0])
+	edge.points = edge_pts
+	edge.width = 6.0
+	edge.default_color = VFX_OUTLINE
+	proj.add_child(edge)
+
+	_vfx_root.add_child(proj)
+
+	var target_x: float = proj.position.x + 420.0 * _facing_sign
+	var tw: Tween = create_tween()
+	var _t1: PropertyTweener = tw.tween_property(proj, "position:x", target_x, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var _t2: PropertyTweener = tw.parallel().tween_property(proj, "position:y", proj.position.y - 34.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t3: PropertyTweener = tw.parallel().tween_property(proj, "rotation_degrees", 540.0 * _facing_sign, 0.28)
+	var _t4: PropertyTweener = tw.tween_property(proj, "modulate:a", 0.0, 0.08)
+	var _c1: CallbackTweener = tw.tween_callback(proj.queue_free)
+
+
+func _spawn_ale_splash() -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var offsets: Array[Vector2] = [
+		Vector2(-56.0, -300.0),
+		Vector2(0.0, -330.0),
+		Vector2(56.0, -296.0),
+		Vector2(-30.0, -264.0),
+		Vector2(34.0, -260.0),
+	]
+	for idx: int in range(offsets.size()):
+		var drop: Polygon2D = Polygon2D.new()
+		drop.color = Color(0.46, 0.94, 0.50, 0.92) if (idx % 2 == 0) else Color(1.0, 0.88, 0.36, 0.92)
+		drop.polygon = PackedVector2Array([
+			Vector2(0, -14), Vector2(12, 0), Vector2(0, 14), Vector2(-12, 0),
+		])
+		drop.position = offsets[idx]
+		_vfx_root.add_child(drop)
+		var tw: Tween = create_tween()
+		var _t1: PropertyTweener = tw.tween_property(drop, "position:y", drop.position.y - 54.0, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _t2: PropertyTweener = tw.parallel().tween_property(drop, "modulate:a", 0.0, 0.36)
+		var _c1: CallbackTweener = tw.tween_callback(drop.queue_free)
+
+
+func _resolve_part_texture(part: DwarfPartDefinition, is_front_arm: bool) -> Texture2D:
+	if part == null:
+		return null
+	var direct_tex: Texture2D = part.front_arm_texture if is_front_arm else part.sprite_texture
+	if direct_tex != null:
+		return direct_tex
+
+	var path: String = part.front_arm_sprite_path if is_front_arm else part.sprite_path
+	if path.is_empty():
+		return null
+	if _texture_cache.has(path):
+		var cached: Variant = _texture_cache.get(path)
+		if cached is Texture2D:
+			return cached as Texture2D
+		return null
+	if not ResourceLoader.exists(path):
+		return null
+	var loaded: Resource = ResourceLoader.load(path)
+	if loaded is Texture2D:
+		var tex: Texture2D = loaded as Texture2D
+		_texture_cache[path] = tex
+		return tex
+	return null
 
 
 func _sync_rig_geometry() -> void:
@@ -557,6 +826,12 @@ func _action_label(action_id: StringName) -> String:
 			return "ЗАЩИТА"
 		CombatActions.TAUNT:
 			return "НАСМЕШКА"
+		CombatActions.THROWING_AXE:
+			return "ТОПОР"
+		CombatActions.ALE_GULP:
+			return "ЭЛЬ"
+		CombatActions.STONE_STANCE:
+			return "СТОЙКА"
 		CombatActions.PASS:
 			return "ПРОПУСК"
 		_:
@@ -571,6 +846,12 @@ func _action_color(action_id: StringName) -> Color:
 			return Color(0.42, 0.76, 1.0, 1.0)
 		CombatActions.TAUNT:
 			return Color(0.86, 0.52, 1.0, 1.0)
+		CombatActions.THROWING_AXE:
+			return Color(1.0, 0.62, 0.24, 1.0)
+		CombatActions.ALE_GULP:
+			return Color(0.54, 0.94, 0.52, 1.0)
+		CombatActions.STONE_STANCE:
+			return Color(0.64, 0.86, 0.98, 1.0)
 		_:
 			return Color(0.75, 0.75, 0.80, 1.0)
 
@@ -583,5 +864,11 @@ func _action_icon_kind(action_id: StringName) -> StringName:
 			return ActionIcon.ICON_GUARD
 		CombatActions.TAUNT:
 			return ActionIcon.ICON_TAUNT
+		CombatActions.THROWING_AXE:
+			return ActionIcon.ICON_THROWING_AXE
+		CombatActions.ALE_GULP:
+			return ActionIcon.ICON_ALE_GULP
+		CombatActions.STONE_STANCE:
+			return ActionIcon.ICON_STONE_STANCE
 		_:
 			return ActionIcon.ICON_PASS

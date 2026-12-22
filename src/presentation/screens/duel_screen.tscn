@@ -28,18 +28,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TopHUD" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="RoundHeaderBar" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD"]
 layout_mode = 2
@@ -52,7 +52,7 @@ layout_mode = 2
 [node name="RoundLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RoundBadgePanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "РАУНД 1 / 15"
 
 [node name="RageBadgePanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
@@ -62,18 +62,18 @@ layout_mode = 2
 
 [node name="RageRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="RageIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel/RageRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(22, 22)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 
 [node name="RageLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel/RageRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.52, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "ЯРОСТЬ +5"
 
 [node name="HeaderSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
@@ -83,10 +83,20 @@ size_flags_horizontal = 3
 [node name="PhaseLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "ВАШ ХОД"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="HeaderRerollButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(118, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Новый дварф"
 
 [node name="TimerRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD"]
 layout_mode = 2
@@ -94,7 +104,7 @@ theme_override_constants/separation = 10
 
 [node name="TimerBar" type="ProgressBar" parent="SafeAreaMargin/MainVBox/TopHUD/TimerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 22)
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -104,16 +114,16 @@ show_percentage = false
 
 [node name="TimerLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/TimerRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(66, 0)
+custom_minimum_size = Vector2(60, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "4.0 с"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="FightersRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="PlayerCard" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow"]
 unique_name_in_owner = true
@@ -122,18 +132,31 @@ size_flags_horizontal = 3
 
 [node name="PlayerVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
-[node name="PlayerNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+[node name="PlayerNameRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PlayerNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerNameRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.76, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 20
-text = "Торвальд (ВЫ)"
+theme_override_font_sizes/font_size = 17
+text = "Торвальд"
+clip_text = true
 text_overrun_behavior = 3
 
+[node name="PlayerYouTag" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerNameRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.92, 0.68, 1)
+theme_override_font_sizes/font_size = 13
+text = "ВЫ"
+vertical_alignment = 1
+
 [node name="PlayerHPBox" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
 
 [node name="PlayerHPBar" type="ProgressBar" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerHPBox"]
@@ -158,13 +181,13 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "HP 75 / 75"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PlayerSPBox" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
 
 [node name="PlayerSPBar" type="ProgressBar" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerSPBox"]
@@ -189,7 +212,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "SP 40 / 60"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -198,9 +221,28 @@ vertical_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 15
-text = "СИЛ 20   ·   ХАР 15"
+theme_override_font_sizes/font_size = 14
+text = "СИЛ 20  ·  ХАР 15"
 horizontal_alignment = 1
+
+[node name="PlayerAbilityChip" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Метательный топор (1/1)"
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="PlayerPassivesBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
 
 [node name="OpponentCard" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow"]
 unique_name_in_owner = true
@@ -209,30 +251,32 @@ size_flags_horizontal = 3
 
 [node name="OpponentVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="OpponentNameRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
 layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="OpponentNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentNameRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.78, 0.78, 1)
-theme_override_font_sizes/font_size = 20
-text = "Брин (БОТ)"
+theme_override_font_sizes/font_size = 17
+text = "Брин"
+clip_text = true
 text_overrun_behavior = 3
 
 [node name="OpponentReadyLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentNameRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 12
 text = "ГОТОВ"
 vertical_alignment = 1
 
 [node name="OpponentHPBox" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
-custom_minimum_size = Vector2(0, 26)
+custom_minimum_size = Vector2(0, 23)
 layout_mode = 2
 
 [node name="OpponentHPBar" type="ProgressBar" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentHPBox"]
@@ -257,13 +301,13 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "HP 75 / 75"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="OpponentSPBox" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 21)
 layout_mode = 2
 
 [node name="OpponentSPBar" type="ProgressBar" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentSPBox"]
@@ -288,18 +332,49 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "SP 40 / 60"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="OpponentStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
+[node name="OpponentStatsRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="OpponentStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.84, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 15
-text = "СИЛ 20   ·   ХАР 15"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+text = "СИЛ 20  ·  ХАР 15"
+
+[node name="OpponentBotStyleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.52, 1)
+theme_override_font_sizes/font_size = 13
+text = "Агрессор"
+horizontal_alignment = 2
+
+[node name="OpponentAbilityChip" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.92, 0.92, 1)
+theme_override_font_sizes/font_size = 13
+text = "Глоток эля (2/2)"
+alignment = 0
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="OpponentPassivesBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
 
 [node name="ArenaSection" type="Control" parent="SafeAreaMargin/MainVBox"]
 unique_name_in_owner = true
@@ -320,7 +395,7 @@ color = Color(0.18, 0.14, 0.21, 1)
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 260.0
+offset_bottom = 240.0
 grow_horizontal = 2
 color = Color(0.28, 0.19, 0.24, 0.45)
 
@@ -328,7 +403,7 @@ color = Color(0.28, 0.19, 0.24, 0.45)
 unique_name_in_owner = true
 layout_mode = 0
 offset_top = 420.0
-offset_right = 692.0
+offset_right = 696.0
 offset_bottom = 640.0
 color = Color(0.27, 0.18, 0.13, 1)
 
@@ -336,7 +411,7 @@ color = Color(0.27, 0.18, 0.13, 1)
 unique_name_in_owner = true
 layout_mode = 0
 offset_top = 416.0
-offset_right = 692.0
+offset_right = 696.0
 offset_bottom = 422.0
 color = Color(0.08, 0.06, 0.1, 1)
 
@@ -358,9 +433,9 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 10.0
-offset_top = 10.0
+offset_top = 8.0
 offset_right = -10.0
-offset_bottom = 86.0
+offset_bottom = 78.0
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -373,7 +448,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Выберите действие!"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -382,7 +457,7 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Удар > Насмешка > Защита > Удар"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -395,9 +470,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 10.0
-offset_top = -54.0
+offset_top = -50.0
 offset_right = -10.0
-offset_bottom = -8.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -409,27 +484,31 @@ alignment = 1
 
 [node name="BottomControls" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="LegendLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.74, 0.84, 1)
-theme_override_font_sizes/font_size = 15
-text = "Удар > Насмешка > Защита > Удар   ·   Клавиши 1 / 2 / 3"
+theme_override_font_sizes/font_size = 14
+text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1–4"
 horizontal_alignment = 1
 
-[node name="ActionButtonsBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="StrikeButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox"]
+[node name="ActionButtonsGrid" type="GridContainer" parent="SafeAreaMargin/MainVBox/BottomControls"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="StrikeButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 
-[node name="StrikeMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton"]
+[node name="StrikeMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -437,67 +516,70 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 14
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 16
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="StrikeRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin"]
+[node name="StrikeVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 4
 
-[node name="StrikeIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin/StrikeRow"]
+[node name="StrikeTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin/StrikeVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="StrikeIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin/StrikeVBox/StrikeTopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="StrikeTextVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin/StrikeRow"]
+[node name="StrikeTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin/StrikeVBox/StrikeTopRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="StrikeTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin/StrikeRow/StrikeTextVBox"]
-unique_name_in_owner = true
-layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "[1] УДАР"
-
-[node name="StrikeDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin/StrikeRow/StrikeTextVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.98, 0.94, 0.9, 1)
-theme_override_font_sizes/font_size = 14
-text = "20 физ. урона · прерывает Насмешку · слаб к Защите"
+clip_text = true
 text_overrun_behavior = 3
 
-[node name="StrikeCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/StrikeButton/StrikeMargin/StrikeRow"]
+[node name="StrikeCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin/StrikeVBox/StrikeTopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 22
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
 text = "20 SP"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="GuardButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox"]
+[node name="StrikeDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/StrikeButton/StrikeMargin/StrikeVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "20 физ. · сбивает Насм./Эль"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="GuardButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 
-[node name="GuardMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton"]
+[node name="GuardMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -505,67 +587,70 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 14
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 16
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="GuardRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin"]
+[node name="GuardVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 4
 
-[node name="GuardIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin/GuardRow"]
+[node name="GuardTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin/GuardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="GuardIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin/GuardVBox/GuardTopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="GuardTextVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin/GuardRow"]
+[node name="GuardTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin/GuardVBox/GuardTopRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="GuardTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin/GuardRow/GuardTextVBox"]
-unique_name_in_owner = true
-layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "[2] ЗАЩИТА"
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="GuardDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin/GuardRow/GuardTextVBox"]
+[node name="GuardCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin/GuardVBox/GuardTopRow"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "0 SP"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="GuardDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/GuardButton/GuardMargin/GuardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "Блок Удара: контр 8 и +15 SP · уязвима к Насмешке"
-text_overrun_behavior = 3
-
-[node name="GuardCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/GuardButton/GuardMargin/GuardRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 0)
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.76, 0.96, 0.84, 1)
-theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 22
-text = "0 SP"
-horizontal_alignment = 2
+theme_override_font_sizes/font_size = 13
+text = "Блок Удара: контр 8, +15 SP"
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="TauntButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox"]
+[node name="TauntButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 92)
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 
-[node name="TauntMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton"]
+[node name="TauntMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -573,59 +658,133 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 14
+theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 16
+theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="TauntRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin"]
+[node name="TauntVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 4
 
-[node name="TauntIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin/TauntRow"]
+[node name="TauntTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin/TauntVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TauntIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin/TauntVBox/TauntTopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 48)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="TauntTextVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin/TauntRow"]
+[node name="TauntTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin/TauntVBox/TauntTopRow"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="TauntTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin/TauntRow/TauntTextVBox"]
-unique_name_in_owner = true
-layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "[3] НАСМЕШКА"
-
-[node name="TauntDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin/TauntRow/TauntTextVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "15 мент. урона · пробивает Защиту · слаба к Удару"
+clip_text = true
 text_overrun_behavior = 3
 
-[node name="TauntCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsBox/TauntButton/TauntMargin/TauntRow"]
+[node name="TauntCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin/TauntVBox/TauntTopRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.76, 0.96, 0.84, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 22
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
 text = "0 SP"
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[node name="TauntDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/TauntButton/TauntMargin/TauntVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "15 мент. · пробивает Защиту"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="AbilityButton" type="Button" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="AbilityMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="AbilityVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="AbilityTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin/AbilityVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AbilityIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin/AbilityVBox/AbilityTopRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AbilityTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin/AbilityVBox/AbilityTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "[4] Топор"
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="AbilityCostLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin/AbilityVBox/AbilityTopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "10 SP · 1/1"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="AbilityDescLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls/ActionButtonsGrid/AbilityButton/AbilityMargin/AbilityVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "12 урона, пробивает блок"
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="FinishOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
@@ -661,7 +820,7 @@ theme_override_constants/margin_bottom = 24
 
 [node name="FinishVBox" type="VBoxContainer" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="FinishTitleLabel" type="Label" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
 unique_name_in_owner = true
@@ -685,14 +844,24 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.8, 0.88, 1)
 theme_override_font_sizes/font_size = 19
-text = "Торвальд: 50/75 HP   |   Брин: 0/75 HP"
+text = "Торвальд: 50/75 HP"
 horizontal_alignment = 1
 
 [node name="RematchButton" type="Button" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
-text = "ЕЩЁ БОЙ  [Enter]"
+theme_override_font_sizes/font_size = 26
+text = "СЛЕДУЮЩИЙ БОЙ  [Enter]"
+
+[node name="NewDwarfButton" type="Button" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "НОВЫЙ ДВАРФ  [R]"

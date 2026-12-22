@@ -244,32 +244,33 @@ func _draw_head() -> void:
 
 func _draw_front_arm() -> void:
 	var sleeve_color: Color = tunic_color.lightened(0.08)
-	var handle_color: Color = Color(0.54, 0.32, 0.16, 1.0)
-	var blade_color: Color = metal_color.lightened(0.08)
+	var gauntlet_color: Color = metal_color.darkened(0.08)
+	var knuckle_color: Color = accent_color
 
 	# Округлённое плечо вокруг shoulder=(216, 268) для чистого поворота +/-45 deg
 	draw_circle(_p(216, 268), 32.0, metal_color)
 	draw_arc(_p(216, 268), 32.0, 0.0, TAU, 20, OUTLINE_COLOR, OUTLINE_WIDTH, true)
 
-	# Рука от плеча (216, 268) вперёд вправо к кисти (340, 316)
+	# Рукав предплечья от плеча вперёд-вправо (DEC-006: тавернская рукопашка без топора в idle)
 	_poly([
-		Vector2(212, 250), Vector2(248, 254), Vector2(336, 294), Vector2(316, 332), Vector2(202, 294),
+		Vector2(212, 250), Vector2(252, 254), Vector2(330, 290), Vector2(312, 330), Vector2(202, 294),
 	], sleeve_color)
 
-	# Рукоять топора в кисти (уходит вперёд +X в пределах x <= 504)
+	# Латный наруч перед кулаком
 	_poly([
-		Vector2(302, 360), Vector2(322, 368), Vector2(414, 178), Vector2(394, 170),
-	], handle_color)
+		Vector2(296, 282), Vector2(336, 292), Vector2(326, 334), Vector2(286, 322),
+	], gauntlet_color)
 
-	# Лезвие боевого топора
+	# Мощный сжатый кулак / боевая перчатка вперёд (+X)
 	_poly([
-		Vector2(372, 166), Vector2(424, 152), Vector2(478, 184),
-		Vector2(474, 246), Vector2(416, 252), Vector2(382, 218),
-	], blade_color)
-	_fill_only([
-		Vector2(426, 162), Vector2(468, 188), Vector2(464, 238), Vector2(436, 236),
-	], Color(0.95, 0.97, 1.0, 0.65))
+		Vector2(326, 284), Vector2(374, 286), Vector2(388, 314),
+		Vector2(374, 344), Vector2(326, 338), Vector2(316, 312),
+	], gauntlet_color.lightened(0.10))
 
-	# Кулак поверх рукояти
-	draw_circle(_p(334, 314), 24.0, skin_color)
-	draw_arc(_p(334, 314), 24.0, 0.0, TAU, 18, OUTLINE_COLOR, OUTLINE_WIDTH, true)
+	# Золотые заклёпки на костяшках кулака
+	draw_circle(_p(370, 298), 7.5, knuckle_color)
+	draw_arc(_p(370, 298), 7.5, 0.0, TAU, 12, OUTLINE_COLOR, 4.0, true)
+	draw_circle(_p(376, 314), 7.5, knuckle_color)
+	draw_arc(_p(376, 314), 7.5, 0.0, TAU, 12, OUTLINE_COLOR, 4.0, true)
+	draw_circle(_p(370, 330), 7.5, knuckle_color)
+	draw_arc(_p(370, 330), 7.5, 0.0, TAU, 12, OUTLINE_COLOR, 4.0, true)
