@@ -37,6 +37,7 @@ func _mount_career_main() -> Main:
 			instance.free()
 		return null
 	var main_node: Main = instance as Main
+	main_node.forced_mode = Main.AppMode.CAREER
 	add_child_auto_free(main_node)
 	return main_node
 

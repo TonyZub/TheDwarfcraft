@@ -12,6 +12,7 @@ const SCAN_ROOTS: Array[String] = [
 const REPORT_DIR: String = "reports"
 const REPORT_PATH: String = "reports/test_report.txt"
 const TEST_SAVE_PATH_OVERRIDE: String = "user://test_runner_career_save.json"
+const TEST_SETTINGS_PATH_OVERRIDE: String = "user://test_runner_settings.json"
 
 var _report_lines: Array[String] = []
 var _suites_run: int = 0
@@ -122,6 +123,12 @@ func _run_suite_file(file_path: String, filter_query: String) -> void:
 		return
 
 	var script: GDScript = loaded
+	if not script.can_instantiate():
+		_suites_run += 1
+		_tests_failed += 1
+		_log("[SUITE] %s" % file_path)
+		_log("  [FAIL] <compile> Script failed to parse/compile (can_instantiate == false)")
+		return
 	var instance_variant: Variant = script.new()
 	if not (instance_variant is TestCase):
 		_suites_run += 1
@@ -177,6 +184,7 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 	_tests_run += 1
 	suite._reset_test_state()
 	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
+	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
 	suite.before_each()
 	var _call_result: Variant = suite.call(method_name)
 	suite.after_each()
@@ -197,18 +205,22 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 
 func _setup_isolated_save_store() -> void:
 	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
+	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
 	_clear_isolated_save_files()
 
 
 func _cleanup_isolated_save_store() -> void:
 	_clear_isolated_save_files()
 	CareerSaveStore.test_save_path_override = ""
+	SettingsStore.test_settings_path_override = ""
 
 
 func _clear_isolated_save_files() -> void:
 	var isolated_store: CareerSaveStore = CareerSaveStore.new(TEST_SAVE_PATH_OVERRIDE)
 	var _rm_err: Error = isolated_store.delete_save()
 	var _bak_err: Error = isolated_store.delete_corrupt_backup()
+	var isolated_settings: SettingsStore = SettingsStore.new(TEST_SETTINGS_PATH_OVERRIDE)
+	var _set_err: Error = isolated_settings.delete_settings()
 
 
 func _log(line: String) -> void:
