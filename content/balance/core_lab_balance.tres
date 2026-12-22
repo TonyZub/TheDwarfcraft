@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BalanceConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://dtpe31c4wa86h" path="res://src/domain/combat/balance_config.gd" id="1_balance_config"]
+
+[resource]
+script = ExtResource("1_balance_config")
+ruleset_version = "0.2-core-lab"
+fixed_max_hp = 75
+fixed_strength = 20
+fixed_charisma = 15
+fixed_max_stamina = 60
+starting_stamina = 40
+strike_cost = 20
+taunt_cost = 0
+base_stamina_regen = 5
+guard_block_stamina_bonus = 10
+guard_counter_damage = 8
+rage_start_round = 8
+rage_damage_per_round = 5
+max_rounds = 15
+selection_duration_sec = 4.0
+presentation_timeout_sec = 1.5
