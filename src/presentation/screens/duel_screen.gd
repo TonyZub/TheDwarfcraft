@@ -10,7 +10,7 @@ signal retirement_requested
 
 const BASE_MARGIN_PX: int = 12
 const MAX_HISTORY_CHIPS: int = 5
-const PRESENTATION_DURATION_SEC: float = 0.78
+const PRESENTATION_DURATION_SEC: float = 0.84
 
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
 const COLOR_PANEL_BG: Color = Color(0.15, 0.12, 0.18, 0.94)
@@ -470,9 +470,11 @@ func _present_round_outcome(result: RoundResult) -> void:
 	var took_phys_a: bool = false
 	var took_mental_a: bool = false
 	var interrupted_a: bool = false
+	var blocked_a: bool = false
 	var took_phys_b: bool = false
 	var took_mental_b: bool = false
 	var interrupted_b: bool = false
+	var blocked_b: bool = false
 
 	var popups_a: int = 0
 	var popups_b: int = 0
@@ -554,6 +556,11 @@ func _present_round_outcome(result: RoundResult) -> void:
 					block_text = "КАМ. БЛОК!"
 					block_color = Color(0.76, 0.92, 1.0, 1.0)
 					block_icon = ActionIcon.ICON_STONE_STANCE
+					if ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE:
+						if ev.target_id == id_a:
+							blocked_a = true
+						elif ev.target_id == id_b:
+							blocked_b = true
 				if ev.actor_id == id_a and _player_dwarf != null:
 					_player_dwarf.show_floating_popup(block_text, block_color, block_icon, popups_a)
 					popups_a += 1
@@ -582,9 +589,9 @@ func _present_round_outcome(result: RoundResult) -> void:
 				pass
 
 	if _player_dwarf != null:
-		var _dur_a: float = _player_dwarf.play_round_exchange(act_a, took_phys_a, took_mental_a, interrupted_a)
+		var _dur_a: float = _player_dwarf.play_round_exchange(act_a, took_phys_a, took_mental_a, interrupted_a, blocked_a)
 	if _opponent_dwarf != null:
-		var _dur_b: float = _opponent_dwarf.play_round_exchange(act_b, took_phys_b, took_mental_b, interrupted_b)
+		var _dur_b: float = _opponent_dwarf.play_round_exchange(act_b, took_phys_b, took_mental_b, interrupted_b, blocked_b)
 
 	var banner_data: Dictionary = _build_outcome_banner_text(result, rage_in_round, extra_notes)
 	var title_text: String = str(banner_data.get("title", "Раунд завершён"))
@@ -1457,13 +1464,16 @@ func _layout_arena_dwarves() -> void:
 
 	var center_x: float = arena_size.x * 0.5
 	var spread_x: float = minf(arena_size.x * 0.25, 210.0)
+	var dist_local: float = (spread_x * 2.0) / maxf(0.1, dwarf_scale)
 
 	if _player_dwarf != null:
 		_player_dwarf.position = Vector2(center_x - spread_x, ground_y)
 		_player_dwarf.scale = Vector2(dwarf_scale, dwarf_scale)
+		_player_dwarf.set_target_distance(dist_local)
 	if _opponent_dwarf != null:
 		_opponent_dwarf.position = Vector2(center_x + spread_x, ground_y)
 		_opponent_dwarf.scale = Vector2(dwarf_scale, dwarf_scale)
+		_opponent_dwarf.set_target_distance(dist_local)
 
 
 func _resolve_ability_def(fighter: CombatantState) -> AbilityDefinition:
