@@ -1,0 +1,129 @@
+extends TestCase
+## Юнит-тесты слоя пользовательских настроек SettingsStore (src/persistence/settings_store.gd).
+## Контракт: docs/architecture/stage4-pve-mvp-contract.md (§2), DEC-004.
+## Все тесты используют PID-изолированные пути в user://test_settings_store и чистят их в after_each().
+
+const TEST_DIR: String = "user://test_settings_store"
+
+var _created_stores: Array[SettingsStore] = []
+var _saved_override: String = ""
+
+
+func before_each() -> void:
+	_saved_override = SettingsStore.test_settings_path_override
+	SettingsStore.test_settings_path_override = ""
+	_created_stores.clear()
+
+
+func after_each() -> void:
+	for store: SettingsStore in _created_stores:
+		var _rm: Error = store.delete_settings()
+	_created_stores.clear()
+	SettingsStore.test_settings_path_override = _saved_override
+
+
+func _make_isolated_store(tag: String) -> SettingsStore:
+	var path: String = "%s/p%d_%s.json" % [TEST_DIR, OS.get_process_id(), tag]
+	var store: SettingsStore = SettingsStore.new(path)
+	var _rm: Error = store.delete_settings()
+	_created_stores.append(store)
+	return store
+
+
+func _write_raw(path: String, text: String) -> void:
+	var _dir_err: Error = DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	assert_not_null(file, "Must be able to write test fixture at %s" % path)
+	if file != null:
+		file.store_string(text)
+		file.close()
+
+
+func test_load_returns_defaults_when_missing() -> void:
+	var store: SettingsStore = _make_isolated_store("missing")
+	assert_false(store.has_settings(), "Settings file must not exist before first save")
+
+	var loaded: SettingsStore.SettingsData = store.load_settings()
+	assert_not_null(loaded)
+	assert_eq(loaded.schema_version, SettingsStore.SCHEMA_VERSION)
+	assert_true(loaded.sound_enabled, "Default sound_enabled must be true")
+	assert_approx_eq(loaded.sfx_volume, 0.8, 0.0001, "Default sfx_volume must be 0.8")
+	assert_false(store.has_settings(), "load_settings must not create file when missing")
+
+
+func test_save_and_load_roundtrip_and_overwrite_cleanly() -> void:
+	var store: SettingsStore = _make_isolated_store("roundtrip")
+	var data: SettingsStore.SettingsData = SettingsStore.SettingsData.new()
+	data.sound_enabled = false
+	data.sfx_volume = 0.45
+
+	assert_eq(store.save_settings(data), OK, "save_settings must return OK")
+	assert_true(store.has_settings(), "Settings file must exist after save_settings")
+	assert_false(FileAccess.file_exists(store.get_settings_path() + ".tmp"), "Temp file must be cleaned up")
+
+	var reloaded: SettingsStore.SettingsData = store.load_settings()
+	assert_not_null(reloaded)
+	assert_eq(reloaded.schema_version, SettingsStore.SCHEMA_VERSION)
+	assert_false(reloaded.sound_enabled, "sound_enabled=false must survive roundtrip")
+	assert_approx_eq(reloaded.sfx_volume, 0.45, 0.0001, "sfx_volume must survive roundtrip")
+
+	# Перезапись с выходом громкости за пределы [0, 1] должна зажать значение.
+	var data2: SettingsStore.SettingsData = SettingsStore.SettingsData.new()
+	data2.sound_enabled = true
+	data2.sfx_volume = 1.75
+	assert_eq(store.save_settings(data2), OK, "Second save must overwrite cleanly")
+
+	var reloaded2: SettingsStore.SettingsData = store.load_settings()
+	assert_true(reloaded2.sound_enabled)
+	assert_approx_eq(reloaded2.sfx_volume, 1.0, 0.0001, "sfx_volume must clamp to 1.0")
+
+
+func test_corrupt_json_and_bad_schema_fallback_safely_to_defaults() -> void:
+	# 1. Битый JSON.
+	var corrupt_store: SettingsStore = _make_isolated_store("corrupt_json")
+	_write_raw(corrupt_store.get_settings_path(), "{not valid json!!!")
+	var res1: SettingsStore.SettingsData = corrupt_store.load_settings()
+	assert_not_null(res1)
+	assert_true(res1.sound_enabled, "Corrupt JSON must fallback to sound_enabled=true")
+	assert_approx_eq(res1.sfx_volume, 0.8, 0.0001, "Corrupt JSON must fallback to sfx_volume=0.8")
+
+	# 2. Неподдерживаемая версия схемы.
+	var bad_schema_store: SettingsStore = _make_isolated_store("bad_schema")
+	_write_raw(bad_schema_store.get_settings_path(), '{"schema_version": 99, "sound_enabled": false, "sfx_volume": 0.2}')
+	var res2: SettingsStore.SettingsData = bad_schema_store.load_settings()
+	assert_not_null(res2)
+	assert_true(res2.sound_enabled, "Unsupported schema must fallback to defaults")
+	assert_approx_eq(res2.sfx_volume, 0.8, 0.0001)
+
+	# 3. Некорректный корневой тип JSON (массив вместо словаря).
+	var array_store: SettingsStore = _make_isolated_store("json_array")
+	_write_raw(array_store.get_settings_path(), "[1, 2, 3]")
+	var res3: SettingsStore.SettingsData = array_store.load_settings()
+	assert_not_null(res3)
+	assert_true(res3.sound_enabled)
+	assert_approx_eq(res3.sfx_volume, 0.8, 0.0001)
+
+
+func test_override_priority_and_rejects_non_user_paths() -> void:
+	var pid: int = OS.get_process_id()
+	var override_path: String = "%s/p%d_override.json" % [TEST_DIR, pid]
+	SettingsStore.test_settings_path_override = override_path
+
+	var default_store: SettingsStore = SettingsStore.new()
+	_created_stores.append(default_store)
+	assert_eq(default_store.get_settings_path(), override_path, "test_settings_path_override must shadow default path")
+
+	var explicit_path: String = "%s/p%d_explicit.json" % [TEST_DIR, pid]
+	var explicit_store: SettingsStore = SettingsStore.new(explicit_path)
+	_created_stores.append(explicit_store)
+	assert_eq(explicit_store.get_settings_path(), explicit_path, "Explicit path must win over override")
+
+	var sample: SettingsStore.SettingsData = SettingsStore.SettingsData.new()
+	var bad_res_store: SettingsStore = SettingsStore.new("res://must_not_write_settings.json")
+	assert_eq(bad_res_store.save_settings(sample), ERR_INVALID_PARAMETER, "Non-user:// path must be rejected")
+	assert_false(bad_res_store.has_settings())
+	assert_true(bad_res_store.load_settings().sound_enabled)
+
+	var bad_traversal: SettingsStore = SettingsStore.new("user://../escape.json")
+	assert_eq(bad_traversal.save_settings(sample), ERR_INVALID_PARAMETER, "Path traversal must be rejected")
+	assert_eq(default_store.save_settings(null), ERR_INVALID_PARAMETER, "Null SettingsData must be rejected")

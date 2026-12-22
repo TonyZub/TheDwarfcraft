@@ -30,9 +30,19 @@ class SpyBotStrategy extends BotStrategy:
 var _config: BalanceConfig = null
 var _controller: DuelController = null
 var _temp_save_stores: Array[CareerSaveStore] = []
+var _temp_settings_stores: Array[SettingsStore] = []
+var _saved_settings_override: String = ""
 
 
 func before_each() -> void:
+	_saved_settings_override = SettingsStore.test_settings_path_override
+	var default_settings: String = "user://test_main_settings/p%d_default.json" % OS.get_process_id()
+	SettingsStore.test_settings_path_override = default_settings
+	var default_store: SettingsStore = SettingsStore.new(default_settings)
+	var _rm_def: Error = default_store.delete_settings()
+	_temp_settings_stores.clear()
+	_temp_settings_stores.append(default_store)
+
 	_config = BalanceConfig.new()
 	_controller = DuelController.new()
 	add_child_auto_free(_controller)
@@ -44,6 +54,10 @@ func after_each() -> void:
 		var _rm1: Error = store.delete_save()
 		var _rm2: Error = store.delete_corrupt_backup()
 	_temp_save_stores.clear()
+	for s_store: SettingsStore in _temp_settings_stores:
+		var _rm_s: Error = s_store.delete_settings()
+	_temp_settings_stores.clear()
+	SettingsStore.test_settings_path_override = _saved_settings_override
 
 
 func _connect_sig(sig: Signal, target: Callable) -> void:
@@ -970,3 +984,167 @@ func test_main_forced_variation_mode_does_not_touch_save_file() -> void:
 	assert_true(main_node.is_variation_enabled())
 	assert_eq(main_node.get_screen_state(), Main.ScreenState.DUEL)
 	assert_false(FileAccess.file_exists(unused_save), "Variation mode must not write save file")
+
+
+func _make_isolated_main_settings_path(tag: String) -> String:
+	var path: String = "user://test_main_settings/p%d_%s.json" % [OS.get_process_id(), tag]
+	var store: SettingsStore = SettingsStore.new(path)
+	var _rm: Error = store.delete_settings()
+	_temp_settings_stores.append(store)
+	return path
+
+
+func test_controller_pause_freezes_timer_and_blocks_input_then_resumes() -> void:
+	_start_fixed_duel(FixedActionBotStrategy.always_guard(), 11, "pause_test")
+	assert_false(_controller.is_paused())
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING)
+
+	_controller.step_time(2.0)
+	var left_before_pause: float = _controller.get_selection_time_left()
+	assert_approx_eq(left_before_pause, _config.selection_duration_sec - 2.0, 0.001)
+
+	# Пауза в SELECTING замораживает таймер и блокирует ввод.
+	_controller.set_paused(true)
+	assert_true(_controller.is_paused())
+	_controller.step_time(15.0)
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING, "Timer must not expire while paused")
+	assert_approx_eq(_controller.get_selection_time_left(), left_before_pause, 0.001)
+	assert_false(_controller.submit_player_action(CombatActions.STRIKE), "Input must be blocked while paused")
+
+	# Снятие паузы возвращает отсчёт и приём ввода.
+	_controller.set_paused(false)
+	assert_false(_controller.is_paused())
+	_controller.step_time(1.0)
+	assert_approx_eq(_controller.get_selection_time_left(), left_before_pause - 1.0, 0.001)
+	assert_true(_controller.submit_player_action(CombatActions.STRIKE))
+	assert_eq(_controller.get_phase(), DuelController.Phase.PRESENTING)
+
+	# Пауза в PRESENTING также замораживает таймер презентации.
+	_controller.set_paused(true)
+	_controller.step_time(_config.presentation_timeout_sec + 5.0)
+	assert_eq(_controller.get_phase(), DuelController.Phase.PRESENTING, "Presentation must freeze while paused")
+	_controller.set_paused(false)
+	_controller.step_time(_config.presentation_timeout_sec + 0.1)
+	assert_eq(_controller.get_phase(), DuelController.Phase.SELECTING)
+	assert_eq(_controller.get_state().round_index, 2)
+
+
+func test_controller_reset_to_idle_aborts_duel_cleanly() -> void:
+	_start_fixed_duel(FixedActionBotStrategy.always_guard(), 12, "reset_idle_test")
+	assert_true(_controller.submit_player_action(CombatActions.STRIKE))
+	_controller.set_paused(true)
+
+	_controller.reset_to_idle()
+	assert_eq(_controller.get_phase(), DuelController.Phase.IDLE)
+	assert_false(_controller.is_paused(), "reset_to_idle must clear paused flag")
+	assert_null(_controller.get_state())
+	assert_null(_controller.get_initial_state())
+	assert_true(_controller.get_round_results().is_empty())
+	assert_true(_controller.get_available_player_actions().is_empty())
+	assert_false(_controller.submit_player_action(CombatActions.GUARD))
+
+
+func test_main_stage4_navigation_menu_hall_rules_pause_and_settings_persistence() -> void:
+	var save_file: String = _make_isolated_main_save_path("stage4_nav")
+	var settings_file: String = _make_isolated_main_settings_path("stage4_nav")
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+
+	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.AUTO
+	main_node.save_path = save_file
+	main_node.settings_path = settings_file
+	main_node.persistence_enabled = true
+	add_child_auto_free(main_node)
+
+	assert_not_null(main_node.get_audio_sfx_manager())
+	assert_not_null(main_node.get_settings_store())
+	assert_true(main_node.is_sound_enabled(), "Fresh settings must default to sound_enabled=true")
+	assert_false(FileAccess.file_exists(settings_file), "Boot must not write settings.json until toggled")
+
+	var has_menu_scene: bool = ResourceLoader.exists(Main.MAIN_MENU_SCENE_PATH)
+	if has_menu_scene:
+		assert_eq(main_node.get_screen_state(), Main.ScreenState.MAIN_MENU, "AUTO with MainMenuScreen opens MAIN_MENU")
+		assert_false(FileAccess.file_exists(save_file), "Opening MAIN_MENU without save must not create career_save.json")
+
+	# Переключение звука сохраняется в settings.json и синхронизируется с AudioSfxManager.
+	main_node.set_sound_enabled(false)
+	assert_false(main_node.is_sound_enabled())
+	assert_false(main_node.get_audio_sfx_manager().is_enabled())
+	assert_true(FileAccess.file_exists(settings_file), "set_sound_enabled must persist settings.json")
+
+	# Продолжение без сейва создаёт свежую династию на BIRTH.
+	main_node.continue_dynasty()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH)
+	assert_true(FileAccess.file_exists(save_file), "Starting dynasty must persist career_save.json")
+
+	# Вход в дуэль и проверка паузы через RulesOverlay.
+	main_node.enter_tavern(101, 201)
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.DUEL)
+	var ctrl: DuelController = main_node.get_duel_controller()
+	assert_eq(ctrl.get_phase(), DuelController.Phase.SELECTING)
+	var time_before: float = ctrl.get_selection_time_left()
+
+	main_node.open_rules_overlay()
+	assert_true(main_node.is_rules_overlay_open())
+	assert_true(ctrl.is_paused(), "Opening RulesOverlay must pause DuelController")
+	ctrl.step_time(8.0)
+	assert_approx_eq(ctrl.get_selection_time_left(), time_before, 0.001)
+	assert_false(ctrl.submit_player_action(CombatActions.GUARD))
+
+	main_node.close_rules_overlay()
+	assert_false(main_node.is_rules_overlay_open())
+	assert_false(ctrl.is_paused(), "Closing RulesOverlay must unpause DuelController")
+
+	# Выход в Главное меню во время незавершённой дуэли сбрасывает контроллер в IDLE.
+	main_node.open_main_menu()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.MAIN_MENU)
+	assert_eq(ctrl.get_phase(), DuelController.Phase.IDLE)
+
+	# Переход в Зал предков и сброс династии (сброс династии не должен сбрасывать настройки звука!).
+	main_node.open_hall_of_ancestors()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.HALL_OF_ANCESTORS)
+	main_node.start_new_dynasty(777)
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH)
+	assert_false(main_node.is_sound_enabled(), "Resetting dynasty must NOT reset sound settings")
+
+	# Перезапуск Main восстанавливает sound_enabled=false из settings.json.
+	var restarted: Main = packed.instantiate() as Main
+	restarted.forced_mode = Main.AppMode.AUTO
+	restarted.save_path = save_file
+	restarted.settings_path = settings_file
+	restarted.persistence_enabled = true
+	add_child_auto_free(restarted)
+	assert_false(restarted.is_sound_enabled(), "Restarted Main must restore sound_enabled=false")
+	assert_false(restarted.get_audio_sfx_manager().is_enabled())
+
+
+func test_export_presets_web_config_is_single_threaded_without_coop_coep() -> void:
+	assert_true(FileAccess.file_exists("res://export_presets.cfg"), "export_presets.cfg must exist in project root")
+	var cfg: ConfigFile = ConfigFile.new()
+	var err: Error = cfg.load("res://export_presets.cfg")
+	assert_eq(err, OK, "export_presets.cfg must parse cleanly as ConfigFile")
+	if err != OK:
+		return
+
+	assert_eq(String(cfg.get_value("preset.0", "name", "")), "Web")
+	assert_eq(String(cfg.get_value("preset.0", "platform", "")), "Web")
+	assert_true(bool(cfg.get_value("preset.0", "runnable", false)))
+	assert_eq(String(cfg.get_value("preset.0", "export_filter", "")), "all_resources")
+	assert_eq(String(cfg.get_value("preset.0", "export_path", "")), "exports/web/index.html")
+
+	var exclude_str: String = String(cfg.get_value("preset.0", "exclude_filter", ""))
+	assert_true(exclude_str.contains("sandbox/*"), "exclude_filter must exclude sandbox/*")
+	assert_true(exclude_str.contains("tests/*"), "exclude_filter must exclude tests/*")
+	assert_true(exclude_str.contains("tools/*"), "exclude_filter must exclude tools/*")
+	assert_true(exclude_str.contains("docs/*"), "exclude_filter must exclude docs/*")
+
+	assert_false(
+		bool(cfg.get_value("preset.0.options", "variant/thread_support", true)),
+		"Web preset must disable thread_support (no COOP/COEP required)"
+	)
+	assert_false(bool(cfg.get_value("preset.0.options", "variant/extensions_support", true)))
+	assert_eq(int(cfg.get_value("preset.0.options", "html/canvas_resize_policy", -1)), 2)
+	assert_eq(int(cfg.get_value("preset.0.options", "progressive_web_app/orientation", -1)), 2)

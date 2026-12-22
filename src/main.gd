@@ -1,15 +1,18 @@
 class_name Main
 extends Control
-## Корневая сцена-композитор и навигатор приложения (Core Lab v0.2 + Variation v0.3 + Career v0.4).
-## Контракты: docs/architecture/stage2-variation-contract.md (§5), docs/architecture/stage3-career-contract.md (§5).
-## Авто-режим:
-##   - CAREER: когда присутствуют dwarf_part_catalog.tres, birth_screen.tscn и retirement_screen.tscn;
-##   - VARIATION: когда присутствует dwarf_part_catalog.tres (без карьерных экранов);
-##   - CORE_LAB: безопасный fallback на фиксированных бойцов.
+## Корневая сцена-композитор и навигатор приложения
+## (Core Lab v0.2 + Variation v0.3 + Career v0.4 + PvE MVP v0.5).
+## Контракты:
+##   - docs/architecture/stage2-variation-contract.md (§5)
+##   - docs/architecture/stage3-career-contract.md (§5)
+##   - docs/architecture/stage4-pve-mvp-contract.md (§4)
 
 const DUEL_SCREEN_SCENE_PATH: String = "res://src/presentation/screens/duel_screen.tscn"
 const BIRTH_SCREEN_SCENE_PATH: String = "res://src/presentation/screens/birth_screen.tscn"
 const RETIREMENT_SCREEN_SCENE_PATH: String = "res://src/presentation/screens/retirement_screen.tscn"
+const MAIN_MENU_SCENE_PATH: String = "res://src/presentation/screens/main_menu_screen.tscn"
+const HALL_OF_ANCESTORS_SCENE_PATH: String = "res://src/presentation/screens/hall_of_ancestors_screen.tscn"
+const RULES_OVERLAY_SCENE_PATH: String = "res://src/presentation/screens/rules_overlay.tscn"
 
 const CORE_LAB_BALANCE_PATH: String = "res://content/balance/core_lab_balance.tres"
 const VARIATION_BALANCE_PATH: String = "res://content/balance/variation_balance.tres"
@@ -25,6 +28,7 @@ const OPPONENT_ACTOR_ID: StringName = &"opponent"
 const DEFAULT_PLAYER_NAME: String = "Торвальд"
 const DEFAULT_OPPONENT_NAME: String = "Брин"
 const MAX_REROLL_ATTEMPTS: int = 8
+const SHOWCASE_DWARF_SEED: int = 42
 
 enum AppMode {
 	AUTO,
@@ -35,20 +39,25 @@ enum AppMode {
 
 enum ScreenState {
 	FALLBACK,
+	MAIN_MENU,
 	BIRTH,
 	DUEL,
 	RETIREMENT,
+	HALL_OF_ANCESTORS,
 }
 
 ## Настройки для тестов (можно выставлять до add_child):
 var forced_mode: AppMode = AppMode.AUTO
 var persistence_enabled: bool = true
 var save_path: String = ""
+var settings_path: String = ""
+var skip_main_menu: bool = false
 
 @onready var _fallback_container: CenterContainer = $CenterContainer
 @onready var _status_label: Label = %StatusLabel
 
 var _controller: DuelController = null
+var _sfx: AudioSfxManager = null
 var _balance_config: BalanceConfig = null
 var _part_catalog: DwarfPartCatalog = null
 var _bot_profiles: Array[BotProfile] = []
@@ -56,12 +65,18 @@ var _current_player_profile: DwarfProfile = null
 var _selected_bot_profile_id: StringName = &""
 var _active_mode: AppMode = AppMode.CORE_LAB
 var _screen_state: ScreenState = ScreenState.FALLBACK
+var _rules_open: bool = false
 
 var _duel_screen: Control = null
 var _birth_screen: Control = null
 var _retirement_screen: Control = null
+var _main_menu_screen: Control = null
+var _hall_screen: Control = null
+var _rules_overlay: Control = null
 
 var _save_store: CareerSaveStore = null
+var _settings_store: SettingsStore = null
+var _settings: SettingsStore.SettingsData = null
 var _dynasty: DynastyState = null
 
 var _match_counter: int = 0
@@ -71,6 +86,15 @@ var _seed_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_seed_rng.randomize()
 
+	_settings_store = SettingsStore.new(settings_path)
+	_settings = _settings_store.load_settings()
+
+	_sfx = AudioSfxManager.new()
+	_sfx.name = "AudioSfxManager"
+	add_child(_sfx)
+	_sfx.set_enabled(_settings.sound_enabled)
+	_sfx.set_volume_linear(_settings.sfx_volume)
+
 	_controller = DuelController.new()
 	_controller.name = "DuelController"
 	add_child(_controller)
@@ -79,6 +103,12 @@ func _ready() -> void:
 	var fin_err: Error = _controller.duel_finished.connect(_on_controller_duel_finished)
 	if fin_err != OK:
 		push_error("Main: failed to connect DuelController.duel_finished (error %d)" % fin_err)
+	var lock_err: Error = _controller.player_action_locked.connect(_on_controller_player_action_locked)
+	if lock_err != OK:
+		push_error("Main: failed to connect DuelController.player_action_locked (error %d)" % lock_err)
+	var res_err: Error = _controller.round_resolved.connect(_on_controller_round_resolved)
+	if res_err != OK:
+		push_error("Main: failed to connect DuelController.round_resolved (error %d)" % res_err)
 
 	_part_catalog = _load_part_catalog()
 	_bot_profiles = _load_bot_profiles()
@@ -88,7 +118,15 @@ func _ready() -> void:
 	var duel_mounted: bool = _try_mount_duel_screen()
 	if _active_mode == AppMode.CAREER:
 		_mount_career_screens()
-		_boot_career_mode()
+		_mount_stage4_screens()
+	_mount_rules_overlay()
+	_sync_sound_ui_state()
+
+	if _active_mode == AppMode.CAREER:
+		if forced_mode == AppMode.AUTO and not skip_main_menu and _main_menu_screen != null:
+			_boot_main_menu_mode()
+		else:
+			_boot_career_mode()
 	elif duel_mounted:
 		_set_screen_state(ScreenState.DUEL)
 		_sync_duel_screen_career_context()
@@ -102,6 +140,14 @@ func _ready() -> void:
 
 func get_duel_controller() -> DuelController:
 	return _controller
+
+
+func get_audio_sfx_manager() -> AudioSfxManager:
+	return _sfx
+
+
+func get_settings_store() -> SettingsStore:
+	return _settings_store
 
 
 func get_balance_config() -> BalanceConfig:
@@ -122,6 +168,14 @@ func is_variation_enabled() -> bool:
 		and _part_catalog != null
 		and _part_catalog.is_complete()
 	)
+
+
+func is_sound_enabled() -> bool:
+	return _settings.sound_enabled if _settings != null else true
+
+
+func is_rules_overlay_open() -> bool:
+	return _rules_open
 
 
 func get_screen_state() -> ScreenState:
@@ -152,7 +206,25 @@ func get_save_store() -> CareerSaveStore:
 	return _save_store
 
 
+func set_sound_enabled(enabled: bool) -> void:
+	if _settings == null:
+		_settings = SettingsStore.SettingsData.new()
+	_settings.sound_enabled = enabled
+	if _sfx != null:
+		_sfx.set_enabled(enabled)
+	if persistence_enabled:
+		if _settings_store == null:
+			_settings_store = SettingsStore.new(settings_path)
+		var save_err: Error = _settings_store.save_settings(_settings)
+		if save_err != OK:
+			push_warning("Main: failed to save settings to '%s' (err=%d)" % [_settings_store.get_settings_path(), save_err])
+	_sync_sound_ui_state()
+	if enabled and _sfx != null:
+		var _played: bool = _sfx.play_sfx(AudioSfxManager.SFX_UI_TAP)
+
+
 func set_core_lab_mode(enabled: bool = true) -> void:
+	close_rules_overlay()
 	if enabled:
 		forced_mode = AppMode.CORE_LAB
 		_active_mode = AppMode.CORE_LAB
@@ -168,7 +240,12 @@ func set_core_lab_mode(enabled: bool = true) -> void:
 		_balance_config = _load_balance_config(_active_mode != AppMode.CORE_LAB)
 		if _active_mode == AppMode.CAREER:
 			_mount_career_screens()
-			_boot_career_mode()
+			_mount_stage4_screens()
+			_mount_rules_overlay()
+			if not skip_main_menu and _main_menu_screen != null:
+				_boot_main_menu_mode()
+			else:
+				_boot_career_mode()
 		elif _controller != null and _duel_screen != null:
 			_set_screen_state(ScreenState.DUEL)
 			_sync_duel_screen_career_context()
@@ -176,6 +253,7 @@ func set_core_lab_mode(enabled: bool = true) -> void:
 
 
 func set_variation_mode(enabled: bool = true) -> void:
+	close_rules_overlay()
 	if enabled:
 		forced_mode = AppMode.VARIATION
 		_active_mode = AppMode.VARIATION if (_part_catalog != null and _part_catalog.is_complete()) else AppMode.CORE_LAB
@@ -194,6 +272,7 @@ func configure_variation_runtime(
 	config: BalanceConfig = null,
 	bot_profiles: Array[BotProfile] = []
 ) -> void:
+	close_rules_overlay()
 	forced_mode = AppMode.VARIATION
 	_part_catalog = catalog
 	_active_mode = AppMode.VARIATION if (_part_catalog != null and _part_catalog.is_complete()) else AppMode.CORE_LAB
@@ -215,7 +294,74 @@ func select_bot_profile(profile_id: StringName) -> void:
 	_selected_bot_profile_id = profile_id
 
 
+func open_main_menu() -> void:
+	close_rules_overlay()
+	if _controller != null:
+		var phase: DuelController.Phase = _controller.get_phase()
+		if phase != DuelController.Phase.IDLE and phase != DuelController.Phase.FINISHED:
+			_controller.reset_to_idle()
+	_set_screen_state(ScreenState.MAIN_MENU)
+	if _main_menu_screen != null and _main_menu_screen.has_method(&"show_menu"):
+		var dynasty_copy: DynastyState = _dynasty.clone() if _dynasty != null else null
+		var showcase: DwarfProfile = _get_showcase_profile()
+		var _res: Variant = _main_menu_screen.call(&"show_menu", dynasty_copy, showcase, is_sound_enabled())
+
+
+func continue_dynasty() -> void:
+	_play_ui_tap()
+	if _dynasty == null or _dynasty.active_career == null:
+		start_new_dynasty()
+		return
+	if _dynasty.active_career.is_finished():
+		open_retirement_screen()
+	elif _dynasty.active_career.stats.duels_played == 0:
+		_show_birth_screen()
+	else:
+		_start_career_duel()
+
+
+func open_hall_of_ancestors() -> void:
+	close_rules_overlay()
+	_play_ui_tap()
+	var ancestors_copy: Array[AncestorRecord] = []
+	if _dynasty != null:
+		for rec: AncestorRecord in _dynasty.ancestors:
+			if rec != null:
+				ancestors_copy.append(rec.clone())
+	_set_screen_state(ScreenState.HALL_OF_ANCESTORS)
+	if _hall_screen != null and _hall_screen.has_method(&"show_hall"):
+		var _res: Variant = _hall_screen.call(&"show_hall", ancestors_copy, _part_catalog, _balance_config)
+
+
+func open_rules_overlay() -> void:
+	if _rules_open:
+		return
+	_rules_open = true
+	_play_ui_tap()
+	if _controller != null:
+		_controller.set_paused(true)
+	if _rules_overlay != null:
+		if _rules_overlay.has_method(&"open_overlay"):
+			var _res: Variant = _rules_overlay.call(&"open_overlay")
+		else:
+			_rules_overlay.visible = true
+
+
+func close_rules_overlay() -> void:
+	if not _rules_open:
+		return
+	_rules_open = false
+	if _controller != null:
+		_controller.set_paused(false)
+	if _rules_overlay != null:
+		if _rules_overlay.has_method(&"close_overlay"):
+			var _res: Variant = _rules_overlay.call(&"close_overlay")
+		else:
+			_rules_overlay.visible = false
+
+
 func start_new_dynasty(initial_seed: int = -1) -> void:
+	close_rules_overlay()
 	if _part_catalog == null or not _part_catalog.is_complete():
 		push_error("Main.start_new_dynasty: complete DwarfPartCatalog is required")
 		return
@@ -238,6 +384,7 @@ func start_new_dynasty(initial_seed: int = -1) -> void:
 
 
 func enter_tavern(bot_seed: int = -1, opponent_seed: int = -1) -> void:
+	close_rules_overlay()
 	if not is_career_enabled():
 		start_new_duel(bot_seed, opponent_seed)
 		return
@@ -252,6 +399,7 @@ func enter_tavern(bot_seed: int = -1, opponent_seed: int = -1) -> void:
 
 
 func open_retirement_screen() -> void:
+	close_rules_overlay()
 	if not is_career_enabled() or _dynasty == null or _dynasty.active_career == null:
 		return
 	CareerService.refresh_summary(_dynasty.active_career)
@@ -261,6 +409,7 @@ func open_retirement_screen() -> void:
 
 
 func confirm_inheritance(inherited_slot: StringName, successor_seed: int = -1) -> bool:
+	close_rules_overlay()
 	if not is_career_enabled() or _dynasty == null or _dynasty.active_career == null:
 		return false
 	if not _dynasty.active_career.is_finished():
@@ -286,6 +435,7 @@ func confirm_inheritance(inherited_slot: StringName, successor_seed: int = -1) -
 
 
 func start_new_duel(bot_seed: int = -1, opponent_seed: int = -1) -> void:
+	close_rules_overlay()
 	if _controller == null:
 		return
 	if _balance_config == null:
@@ -357,6 +507,7 @@ func reroll_player_and_start_duel(
 
 
 func start_fixed_duel(bot_seed: int = -1) -> void:
+	close_rules_overlay()
 	if _controller == null:
 		return
 	_balance_config = _load_balance_config(false)
@@ -403,22 +554,35 @@ func _has_career_screens() -> bool:
 	return ResourceLoader.exists(BIRTH_SCREEN_SCENE_PATH) and ResourceLoader.exists(RETIREMENT_SCREEN_SCENE_PATH)
 
 
-func _boot_career_mode() -> void:
+func _load_existing_dynasty() -> DynastyState:
 	_save_store = CareerSaveStore.new(save_path)
-	var loaded_dynasty: DynastyState = null
+	if not persistence_enabled or not _save_store.has_save():
+		return null
+	var load_res: CareerSaveStore.LoadResult = _save_store.load_dynasty(_part_catalog, _balance_config)
+	if load_res.status == CareerSaveStore.LoadStatus.OK and load_res.dynasty != null:
+		return load_res.dynasty
+	if load_res.status != CareerSaveStore.LoadStatus.NOT_FOUND:
+		push_warning(
+			"Main: failed to load career save (%s), backup='%s'; starting fresh dynasty" % [
+				load_res.error_message,
+				load_res.backup_path,
+			]
+		)
+	return null
 
-	if persistence_enabled and _save_store.has_save():
-		var load_res: CareerSaveStore.LoadResult = _save_store.load_dynasty(_part_catalog, _balance_config)
-		if load_res.status == CareerSaveStore.LoadStatus.OK and load_res.dynasty != null:
-			loaded_dynasty = load_res.dynasty
-		elif load_res.status != CareerSaveStore.LoadStatus.NOT_FOUND:
-			push_warning(
-				"Main: failed to load career save (%s), backup='%s'; starting fresh dynasty" % [
-					load_res.error_message,
-					load_res.backup_path,
-				]
-			)
 
+func _boot_main_menu_mode() -> void:
+	var loaded_dynasty: DynastyState = _load_existing_dynasty()
+	_dynasty = loaded_dynasty
+	if _dynasty != null:
+		_match_counter = maxi(_match_counter, _dynasty.duel_counter)
+		if _dynasty.active_career != null and _dynasty.active_career.profile != null:
+			_current_player_profile = _dynasty.active_career.profile.clone()
+	open_main_menu()
+
+
+func _boot_career_mode() -> void:
+	var loaded_dynasty: DynastyState = _load_existing_dynasty()
 	if loaded_dynasty == null:
 		start_new_dynasty()
 		return
@@ -478,11 +642,31 @@ func _show_birth_screen() -> void:
 		var _res: Variant = _birth_screen.call(&"show_hero", _dynasty.active_career.clone(), _balance_config)
 
 
+func _get_showcase_profile() -> DwarfProfile:
+	if _dynasty != null and _dynasty.active_career != null and _dynasty.active_career.profile != null:
+		return _dynasty.active_career.profile.clone()
+	if _part_catalog != null and _part_catalog.is_complete():
+		return DwarfGenerator.generate(_part_catalog, _balance_config, SHOWCASE_DWARF_SEED, "showcase_dwarf")
+	return null
+
+
+func _on_controller_player_action_locked(_action_id: StringName) -> void:
+	_play_ui_tap()
+
+
+func _on_controller_round_resolved(result: RoundResult) -> void:
+	if _sfx != null:
+		var _played_id: StringName = _sfx.play_for_round_result(result)
+
+
 func _on_controller_duel_finished(
 	final_state: DuelState,
-	_outcome: DuelState.Outcome,
+	outcome: DuelState.Outcome,
 	_end_reason: DuelState.EndReason
 ) -> void:
+	if _sfx != null:
+		var _outcome_sfx: StringName = _sfx.play_for_duel_outcome(outcome)
+
 	if not is_career_enabled() or _dynasty == null or _dynasty.active_career == null:
 		return
 	if final_state == null:
@@ -528,18 +712,24 @@ func _consume_dynasty_seed() -> int:
 
 func _set_screen_state(next_state: ScreenState) -> void:
 	_screen_state = next_state
+	var show_menu: bool = next_state == ScreenState.MAIN_MENU and _main_menu_screen != null
 	var show_birth: bool = next_state == ScreenState.BIRTH and _birth_screen != null
 	var show_duel: bool = next_state == ScreenState.DUEL and _duel_screen != null
 	var show_retirement: bool = next_state == ScreenState.RETIREMENT and _retirement_screen != null
+	var show_hall: bool = next_state == ScreenState.HALL_OF_ANCESTORS and _hall_screen != null
 
+	if _main_menu_screen != null:
+		_main_menu_screen.visible = show_menu
 	if _birth_screen != null:
 		_birth_screen.visible = show_birth
 	if _duel_screen != null:
 		_duel_screen.visible = show_duel
 	if _retirement_screen != null:
 		_retirement_screen.visible = show_retirement
+	if _hall_screen != null:
+		_hall_screen.visible = show_hall
 
-	var show_fallback: bool = not (show_birth or show_duel or show_retirement)
+	var show_fallback: bool = not (show_menu or show_birth or show_duel or show_retirement or show_hall)
 	if _fallback_container != null:
 		_fallback_container.visible = show_fallback
 	if show_fallback:
@@ -553,6 +743,19 @@ func _sync_duel_screen_career_context() -> void:
 	if is_career_enabled() and _dynasty != null and _dynasty.active_career != null:
 		context = _dynasty.active_career.clone()
 	var _res: Variant = _duel_screen.call(&"set_career_context", context)
+
+
+func _sync_sound_ui_state() -> void:
+	var enabled: bool = is_sound_enabled()
+	if _main_menu_screen != null and _main_menu_screen.has_method(&"set_sound_enabled"):
+		var _r1: Variant = _main_menu_screen.call(&"set_sound_enabled", enabled)
+	if _duel_screen != null and _duel_screen.has_method(&"set_sound_enabled"):
+		var _r2: Variant = _duel_screen.call(&"set_sound_enabled", enabled)
+
+
+func _play_ui_tap() -> void:
+	if _sfx != null:
+		var _played: bool = _sfx.play_sfx(AudioSfxManager.SFX_UI_TAP)
 
 
 func _load_part_catalog() -> DwarfPartCatalog:
@@ -661,22 +864,12 @@ func _try_mount_duel_screen() -> bool:
 	else:
 		push_error("Main: DuelScreen is missing required method bind_controller(controller)")
 
-	if screen.has_signal(&"rematch_requested"):
-		var err: Error = screen.connect(&"rematch_requested", _on_rematch_requested)
-		if err != OK:
-			push_error("Main: failed to connect rematch_requested (error %d)" % err)
-	else:
-		push_warning("Main: DuelScreen does not declare signal rematch_requested")
-
-	if screen.has_signal(&"new_dwarf_requested"):
-		var reroll_err: Error = screen.connect(&"new_dwarf_requested", _on_new_dwarf_requested)
-		if reroll_err != OK:
-			push_error("Main: failed to connect new_dwarf_requested (error %d)" % reroll_err)
-
-	if screen.has_signal(&"retirement_requested"):
-		var ret_err: Error = screen.connect(&"retirement_requested", _on_retirement_requested)
-		if ret_err != OK:
-			push_error("Main: failed to connect retirement_requested (error %d)" % ret_err)
+	_connect_if_signal(screen, &"rematch_requested", _on_rematch_requested, true)
+	_connect_if_signal(screen, &"new_dwarf_requested", _on_new_dwarf_requested, false)
+	_connect_if_signal(screen, &"retirement_requested", _on_retirement_requested, false)
+	_connect_if_signal(screen, &"rules_requested", _on_rules_requested, false)
+	_connect_if_signal(screen, &"menu_requested", _on_menu_requested, false)
+	_connect_if_signal(screen, &"sound_toggled", _on_sound_toggled, false)
 
 	return true
 
@@ -687,20 +880,59 @@ func _mount_career_screens() -> void:
 		if birth != null:
 			birth.visible = false
 			_birth_screen = birth
-			if birth.has_signal(&"enter_tavern_requested"):
-				var err: Error = birth.connect(&"enter_tavern_requested", _on_enter_tavern_requested)
-				if err != OK:
-					push_error("Main: failed to connect enter_tavern_requested (error %d)" % err)
+			_connect_if_signal(birth, &"enter_tavern_requested", _on_enter_tavern_requested, false)
+			_connect_if_signal(birth, &"menu_requested", _on_menu_requested, false)
+			_connect_if_signal(birth, &"rules_requested", _on_rules_requested, false)
 
 	if _retirement_screen == null and ResourceLoader.exists(RETIREMENT_SCREEN_SCENE_PATH):
 		var retirement: Control = _instantiate_control_scene(RETIREMENT_SCREEN_SCENE_PATH, "RetirementScreen")
 		if retirement != null:
 			retirement.visible = false
 			_retirement_screen = retirement
-			if retirement.has_signal(&"inheritance_confirmed"):
-				var err: Error = retirement.connect(&"inheritance_confirmed", _on_inheritance_confirmed)
-				if err != OK:
-					push_error("Main: failed to connect inheritance_confirmed (error %d)" % err)
+			_connect_if_signal(retirement, &"inheritance_confirmed", _on_inheritance_confirmed, false)
+			_connect_if_signal(retirement, &"menu_requested", _on_menu_requested, false)
+
+
+func _mount_stage4_screens() -> void:
+	if _main_menu_screen == null and ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
+		var menu: Control = _instantiate_control_scene(MAIN_MENU_SCENE_PATH, "MainMenuScreen")
+		if menu != null:
+			menu.visible = false
+			_main_menu_screen = menu
+			_connect_if_signal(menu, &"continue_requested", _on_continue_requested, false)
+			_connect_if_signal(menu, &"new_dynasty_requested", _on_new_dynasty_requested, false)
+			_connect_if_signal(menu, &"hall_requested", _on_hall_requested, false)
+			_connect_if_signal(menu, &"rules_requested", _on_rules_requested, false)
+			_connect_if_signal(menu, &"sound_toggled", _on_sound_toggled, false)
+
+	if _hall_screen == null and ResourceLoader.exists(HALL_OF_ANCESTORS_SCENE_PATH):
+		var hall: Control = _instantiate_control_scene(HALL_OF_ANCESTORS_SCENE_PATH, "HallOfAncestorsScreen")
+		if hall != null:
+			hall.visible = false
+			_hall_screen = hall
+			_connect_if_signal(hall, &"back_requested", _on_menu_requested, false)
+
+
+func _mount_rules_overlay() -> void:
+	if _rules_overlay == null and ResourceLoader.exists(RULES_OVERLAY_SCENE_PATH):
+		var overlay: Control = _instantiate_control_scene(RULES_OVERLAY_SCENE_PATH, "RulesOverlay")
+		if overlay != null:
+			overlay.visible = false
+			_rules_overlay = overlay
+			_connect_if_signal(overlay, &"closed", _on_rules_overlay_closed, false)
+	if _rules_overlay != null:
+		move_child(_rules_overlay, get_child_count() - 1)
+
+
+func _connect_if_signal(node: Node, sig_name: StringName, handler: Callable, warn_if_missing: bool) -> void:
+	if node == null:
+		return
+	if node.has_signal(sig_name):
+		var err: Error = node.connect(sig_name, handler)
+		if err != OK:
+			push_error("Main: failed to connect %s.%s (error %d)" % [node.name, String(sig_name), err])
+	elif warn_if_missing:
+		push_warning("Main: %s does not declare signal %s" % [node.name, String(sig_name)])
 
 
 func _instantiate_control_scene(scene_path: String, node_name: String) -> Control:
@@ -729,23 +961,61 @@ func _instantiate_control_scene(scene_path: String, node_name: String) -> Contro
 	return control
 
 
+func _on_continue_requested() -> void:
+	continue_dynasty()
+
+
+func _on_new_dynasty_requested() -> void:
+	_play_ui_tap()
+	start_new_dynasty()
+
+
+func _on_hall_requested() -> void:
+	open_hall_of_ancestors()
+
+
+func _on_menu_requested() -> void:
+	_play_ui_tap()
+	open_main_menu()
+
+
+func _on_rules_requested() -> void:
+	open_rules_overlay()
+
+
+func _on_rules_overlay_closed() -> void:
+	_rules_open = false
+	if _controller != null:
+		_controller.set_paused(false)
+	_play_ui_tap()
+
+
+func _on_sound_toggled(enabled: bool) -> void:
+	set_sound_enabled(enabled)
+
+
 func _on_enter_tavern_requested() -> void:
+	_play_ui_tap()
 	enter_tavern()
 
 
 func _on_rematch_requested() -> void:
+	_play_ui_tap()
 	start_new_duel()
 
 
 func _on_new_dwarf_requested() -> void:
+	_play_ui_tap()
 	reroll_player_and_start_duel()
 
 
 func _on_retirement_requested() -> void:
+	_play_ui_tap()
 	open_retirement_screen()
 
 
 func _on_inheritance_confirmed(inherited_slot: StringName) -> void:
+	_play_ui_tap()
 	var _ok: bool = confirm_inheritance(inherited_slot)
 
 
@@ -755,7 +1025,7 @@ func _update_fallback_status() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
 	var mode_label: String = "Core Lab (v0.2)"
 	if _active_mode == AppMode.CAREER:
-		mode_label = "Career (v0.4) — %s" % _screen_state_name(_screen_state)
+		mode_label = "PvE MVP (v0.5) — %s" % _screen_state_name(_screen_state)
 	elif _active_mode == AppMode.VARIATION:
 		mode_label = "Variation (v0.3)"
 	_status_label.text = "%s Ready (Fallback)\nGodot %s | GL Compatibility\nViewport: %dx%d" % [
@@ -768,11 +1038,15 @@ func _update_fallback_status() -> void:
 
 func _screen_state_name(state: ScreenState) -> String:
 	match state:
+		ScreenState.MAIN_MENU:
+			return "MAIN_MENU"
 		ScreenState.BIRTH:
 			return "BIRTH"
 		ScreenState.DUEL:
 			return "DUEL"
 		ScreenState.RETIREMENT:
 			return "RETIREMENT"
+		ScreenState.HALL_OF_ANCESTORS:
+			return "HALL_OF_ANCESTORS"
 		_:
 			return "FALLBACK"

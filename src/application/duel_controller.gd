@@ -44,10 +44,11 @@ var _presentation_time_left_sec: float = 0.0
 
 var _duel_counter: int = 0
 var _finished_emitted: bool = false
+var _paused: bool = false
 
 
 func _ready() -> void:
-	set_process(_phase == Phase.SELECTING or _phase == Phase.PRESENTING)
+	_sync_process_state()
 
 
 func _process(delta: float) -> void:
@@ -108,6 +109,7 @@ func start_duel(
 	_presentation_timeout_sec = maxf(0.0, _config.presentation_timeout_sec)
 	_presentation_time_left_sec = 0.0
 	_finished_emitted = false
+	_paused = false
 
 	_set_phase(Phase.SETUP)
 
@@ -130,6 +132,8 @@ func start_duel(
 
 
 func submit_player_action(action_id: StringName) -> bool:
+	if _paused:
+		return false
 	if _phase != Phase.SELECTING:
 		return false
 	if _state == null or _config == null:
@@ -161,7 +165,7 @@ func notify_presentation_finished() -> void:
 
 
 func step_time(delta: float) -> void:
-	if delta <= 0.0:
+	if _paused or delta <= 0.0:
 		return
 
 	match _phase:
@@ -176,6 +180,30 @@ func step_time(delta: float) -> void:
 				notify_presentation_finished()
 		_:
 			pass
+
+
+func set_paused(paused: bool) -> void:
+	if _paused == paused:
+		return
+	_paused = paused
+	_sync_process_state()
+
+
+func is_paused() -> bool:
+	return _paused
+
+
+func reset_to_idle() -> void:
+	_paused = false
+	_pending_player_action = null
+	_pending_bot_action = null
+	_selection_time_left_sec = 0.0
+	_presentation_time_left_sec = 0.0
+	_round_results.clear()
+	_initial_state = null
+	_state = null
+	_finished_emitted = false
+	_set_phase(Phase.IDLE)
 
 
 func get_phase() -> Phase:
@@ -333,5 +361,9 @@ func _set_phase(next_phase: Phase) -> void:
 		return
 	var previous_phase: Phase = _phase
 	_phase = next_phase
-	set_process(_phase == Phase.SELECTING or _phase == Phase.PRESENTING)
+	_sync_process_state()
 	phase_changed.emit(_phase, previous_phase)
+
+
+func _sync_process_state() -> void:
+	set_process(not _paused and (_phase == Phase.SELECTING or _phase == Phase.PRESENTING))
