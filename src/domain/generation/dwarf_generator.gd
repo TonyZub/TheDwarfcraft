@@ -1,6 +1,6 @@
 class_name DwarfGenerator
 extends RefCounted
-## Чистый детерминированный генератор дварфа из 3 модульных слотов (DEC-002, v0.3-variation).
+## Чистый детерминированный генератор дварфа из 3 модульных слотов (DEC-002, DEC-003, DEC-007).
 
 
 static func generate(
@@ -31,6 +31,70 @@ static func generate(
 	return build_profile(head, torso, legs, cfg, name_str, generation_seed, resolved_id)
 
 
+static func generate_successor(
+	catalog: DwarfPartCatalog,
+	config: BalanceConfig,
+	parent: DwarfProfile,
+	inherited_slot: StringName,
+	generation_seed: int,
+	dwarf_id: String = ""
+) -> DwarfProfile:
+	if catalog == null or not catalog.is_complete() or parent == null:
+		return null
+	if not DwarfSlots.is_valid_slot(inherited_slot):
+		return null
+
+	var parent_raw_part: DwarfPartDefinition = parent.get_part_for_slot(inherited_slot)
+	if parent_raw_part == null:
+		return null
+	var inherited_part: DwarfPartDefinition = catalog.find_part(parent_raw_part.part_id)
+	if inherited_part == null or inherited_part.slot != inherited_slot:
+		return null
+
+	var cfg: BalanceConfig = config if config != null else BalanceConfig.new()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = generation_seed
+
+	# Обход в фиксированном порядке head -> torso -> legs (пропуская inherited_slot).
+	var head: DwarfPartDefinition = inherited_part if inherited_slot == DwarfSlots.HEAD else _pick_fresh_part(
+		catalog.heads,
+		parent.head,
+		rng
+	)
+	var torso: DwarfPartDefinition = inherited_part if inherited_slot == DwarfSlots.TORSO else _pick_fresh_part(
+		catalog.torsos,
+		parent.torso,
+		rng
+	)
+	var legs: DwarfPartDefinition = inherited_part if inherited_slot == DwarfSlots.LEGS else _pick_fresh_part(
+		catalog.legs,
+		parent.legs,
+		rng
+	)
+	if head == null or torso == null or legs == null:
+		return null
+
+	var excluded_first_name: String = _extract_first_word(parent.display_name)
+	var display_name: String = _generate_name_excluding(head, torso, legs, catalog, rng, excluded_first_name)
+
+	var resolved_id: String = dwarf_id
+	if resolved_id.is_empty():
+		resolved_id = "dwarf_%d_%s_%s_%s" % [
+			generation_seed,
+			String(head.part_id),
+			String(torso.part_id),
+			String(legs.part_id),
+		]
+
+	var successor: DwarfProfile = build_profile(head, torso, legs, cfg, display_name, generation_seed, resolved_id)
+	successor.generation = maxi(1, parent.generation) + 1
+	successor.inherited_slot = inherited_slot
+	successor.inherited_part_id = inherited_part.part_id
+	successor.parent_dwarf_id = parent.dwarf_id
+	successor.parent_display_name = parent.display_name
+	return successor
+
+
 static func build_profile(
 	head: DwarfPartDefinition,
 	torso: DwarfPartDefinition,
@@ -40,42 +104,7 @@ static func build_profile(
 	generation_seed: int = 0,
 	dwarf_id: String = ""
 ) -> DwarfProfile:
-	var cfg: BalanceConfig = config if config != null else BalanceConfig.new()
-	var hp_delta: int = _delta_hp(head) + _delta_hp(torso) + _delta_hp(legs)
-	var str_delta: int = _delta_str(head) + _delta_str(torso) + _delta_str(legs)
-	var cha_delta: int = _delta_cha(head) + _delta_cha(torso) + _delta_cha(legs)
-	var sp_delta: int = _delta_sp(head) + _delta_sp(torso) + _delta_sp(legs)
-
-	var max_hp: int = maxi(1, cfg.fixed_max_hp + hp_delta)
-	var strength: int = maxi(1, cfg.fixed_strength + str_delta)
-	var charisma: int = maxi(1, cfg.fixed_charisma + cha_delta)
-	var max_stamina: int = maxi(0, cfg.fixed_max_stamina + sp_delta)
-
-	var profile: DwarfProfile = DwarfProfile.new()
-	profile.dwarf_id = dwarf_id if not dwarf_id.is_empty() else _make_combo_id(head, torso, legs, generation_seed)
-	profile.display_name = display_name
-	profile.head = head
-	profile.torso = torso
-	profile.legs = legs
-	profile.stats = DwarfStats.new(max_hp, strength, max_stamina, charisma)
-
-	if torso != null and torso.ability != null:
-		profile.ability = torso.ability
-		profile.ability_id = torso.ability.ability_id
-	else:
-		profile.ability = null
-		profile.ability_id = &""
-
-	var passives: Array[StringName] = []
-	if head != null and head.passive_id != &"":
-		passives.append(head.passive_id)
-	if legs != null and legs.passive_id != &"" and not passives.has(legs.passive_id):
-		passives.append(legs.passive_id)
-	profile.passive_ids = passives
-
-	profile.generation_seed = generation_seed
-	profile.ruleset_version = cfg.ruleset_version
-	return profile
+	return DwarfProfile.from_parts(head, torso, legs, config, display_name, generation_seed, dwarf_id)
 
 
 static func generate_name(
@@ -85,21 +114,7 @@ static func generate_name(
 	catalog: DwarfPartCatalog,
 	rng: RandomNumberGenerator
 ) -> String:
-	var base_name: String = "Дварф"
-	if catalog != null and not catalog.base_names.is_empty():
-		var name_idx: int = rng.randi_range(0, catalog.base_names.size() - 1) if rng != null else 0
-		base_name = catalog.base_names[name_idx]
-
-	var nick_parts: Array[DwarfPartDefinition] = [torso, head, legs]
-	var slot_idx: int = rng.randi_range(0, 2) if rng != null else 0
-	var chosen_part: DwarfPartDefinition = nick_parts[slot_idx]
-	if chosen_part == null or chosen_part.nicknames.is_empty():
-		return base_name
-	var nick_idx: int = rng.randi_range(0, chosen_part.nicknames.size() - 1) if rng != null else 0
-	var nickname: String = chosen_part.nicknames[nick_idx]
-	if nickname.is_empty():
-		return base_name
-	return "%s %s" % [base_name, nickname]
+	return _generate_name_excluding(head, torso, legs, catalog, rng, "")
 
 
 static func generate_all_combinations(
@@ -125,29 +140,58 @@ static func generate_all_combinations(
 	return profiles
 
 
-static func _delta_hp(part: DwarfPartDefinition) -> int:
-	return part.hp_delta if part != null else 0
+static func _pick_fresh_part(
+	pool: Array[DwarfPartDefinition],
+	parent_part: DwarfPartDefinition,
+	rng: RandomNumberGenerator
+) -> DwarfPartDefinition:
+	if pool.is_empty():
+		return null
+	var candidates: Array[DwarfPartDefinition] = []
+	var parent_id: StringName = parent_part.part_id if parent_part != null else &""
+	for part: DwarfPartDefinition in pool:
+		if part != null and part.part_id != parent_id:
+			candidates.append(part)
+	if candidates.is_empty():
+		candidates = pool
+	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 
-static func _delta_str(part: DwarfPartDefinition) -> int:
-	return part.strength_delta if part != null else 0
-
-
-static func _delta_cha(part: DwarfPartDefinition) -> int:
-	return part.charisma_delta if part != null else 0
-
-
-static func _delta_sp(part: DwarfPartDefinition) -> int:
-	return part.stamina_delta if part != null else 0
-
-
-static func _make_combo_id(
+static func _generate_name_excluding(
 	head: DwarfPartDefinition,
 	torso: DwarfPartDefinition,
 	legs: DwarfPartDefinition,
-	generation_seed: int
+	catalog: DwarfPartCatalog,
+	rng: RandomNumberGenerator,
+	excluded_base_name: String
 ) -> String:
-	var h: String = String(head.part_id) if head != null else "none"
-	var t: String = String(torso.part_id) if torso != null else "none"
-	var l: String = String(legs.part_id) if legs != null else "none"
-	return "dwarf_%d_%s_%s_%s" % [generation_seed, h, t, l]
+	var base_name: String = "Дварф"
+	if catalog != null and not catalog.base_names.is_empty():
+		var name_candidates: PackedStringArray = PackedStringArray()
+		if not excluded_base_name.is_empty():
+			for candidate: String in catalog.base_names:
+				if candidate != excluded_base_name:
+					name_candidates.append(candidate)
+		if name_candidates.is_empty():
+			name_candidates = catalog.base_names
+		var name_idx: int = rng.randi_range(0, name_candidates.size() - 1) if rng != null else 0
+		base_name = name_candidates[name_idx]
+
+	var nick_parts: Array[DwarfPartDefinition] = [torso, head, legs]
+	var slot_idx: int = rng.randi_range(0, 2) if rng != null else 0
+	var chosen_part: DwarfPartDefinition = nick_parts[slot_idx]
+	if chosen_part == null or chosen_part.nicknames.is_empty():
+		return base_name
+	var nick_idx: int = rng.randi_range(0, chosen_part.nicknames.size() - 1) if rng != null else 0
+	var nickname: String = chosen_part.nicknames[nick_idx]
+	if nickname.is_empty():
+		return base_name
+	return "%s %s" % [base_name, nickname]
+
+
+static func _extract_first_word(full_name: String) -> String:
+	var trimmed: String = full_name.strip_edges()
+	if trimmed.is_empty():
+		return ""
+	var parts: PackedStringArray = trimmed.split(" ", false)
+	return parts[0] if not parts.is_empty() else ""
