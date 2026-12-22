@@ -5,6 +5,8 @@ extends Control
 ## Не содержит игровой и карьерной логики — отображает переданный CareerState.
 
 signal enter_tavern_requested
+signal menu_requested
+signal rules_requested
 
 const BASE_MARGIN_PX: int = 16
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
@@ -13,6 +15,8 @@ const COLOR_INHERITED_BG: Color = Color(0.24, 0.19, 0.12, 0.98)
 const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
+@onready var _menu_button: Button = %MenuButton
+@onready var _rules_button: Button = %RulesButton
 @onready var _generation_badge: PanelContainer = %GenerationBadge
 @onready var _generation_label: Label = %GenerationLabel
 @onready var _hero_name_label: Label = %HeroNameLabel
@@ -54,6 +58,10 @@ func _ready() -> void:
 	_apply_visual_styles()
 	if _enter_tavern_button != null:
 		var _e1: Error = _enter_tavern_button.pressed.connect(_on_enter_tavern_pressed)
+	if _menu_button != null:
+		var _e1b: Error = _menu_button.pressed.connect(_on_menu_pressed)
+	if _rules_button != null:
+		var _e1c: Error = _rules_button.pressed.connect(_on_rules_pressed)
 	if _portrait_stage != null:
 		var _e2: Error = _portrait_stage.resized.connect(_layout_portrait_dwarf)
 	if _hero_dwarf_view != null:
@@ -92,6 +100,14 @@ func show_hero(career: CareerState, config: BalanceConfig) -> void:
 
 func _on_enter_tavern_pressed() -> void:
 	enter_tavern_requested.emit()
+
+
+func _on_menu_pressed() -> void:
+	menu_requested.emit()
+
+
+func _on_rules_pressed() -> void:
+	rules_requested.emit()
 
 
 func _refresh_view() -> void:
@@ -246,6 +262,12 @@ func _apply_visual_styles() -> void:
 			"panel",
 			_make_cartoon_box(Color(0.20, 0.15, 0.28, 0.96), COLOR_GOLD, 3, 10)
 		)
+	if _menu_button != null:
+		_menu_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.18, 0.30, 0.96), COLOR_OUTLINE, 3, 10))
+		_menu_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.30, 0.24, 0.42, 1.0), COLOR_GOLD, 3, 10))
+	if _rules_button != null:
+		_rules_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE, 3, 10))
+		_rules_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.44, 0.64, 1.0), COLOR_GOLD, 3, 10))
 	if _inheritance_banner != null:
 		_inheritance_banner.add_theme_stylebox_override(
 			"panel",

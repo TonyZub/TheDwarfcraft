@@ -1,0 +1,224 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/screens/rules_overlay.gd" id="1_rules"]
+
+[node name="RulesOverlay" type="Control"]
+visible = false
+z_index = 120
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_rules")
+
+[node name="Backdrop" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+flat = true
+
+[node name="CenterMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 24
+
+[node name="CardCenter" type="CenterContainer" parent="CenterMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RulesCard" type="PanelContainer" parent="CenterMargin/CardCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(660, 0)
+layout_mode = 2
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "Правила тавернской драки"
+horizontal_alignment = 1
+
+[node name="RuleBlock1" type="PanelContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row1" type="HBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RuleIcon1" type="CenterContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="Text1" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title1" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1/Text1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.66, 0.56, 1)
+theme_override_font_sizes/font_size = 19
+text = "1. Три хода за 4 секунды"
+
+[node name="Body1" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1/Text1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "Оба дварфа выбирают ход одновременно в 1 тап: Удар > Насмешка > Защита > Удар. Одинаковые атаки сталкиваются вполсилы (1/2 урона)."
+autowrap_mode = 3
+
+[node name="RuleBlock2" type="PanelContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row2" type="HBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RuleIcon2" type="CenterContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="Text2" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title2" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2/Text2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "2. Выносливость (SP) и блок"
+
+[node name="Body2" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2/Text2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "Удар стоит 20 SP (реген +5 SP каждый раунд). Защита бесплатна: блокирует Удар, бьёт в ответ на 8 HP и даёт +10 SP. При SP < 20 доступны Защита и Насмешка."
+autowrap_mode = 3
+
+[node name="RuleBlock3" type="PanelContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row3" type="HBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RuleIcon3" type="CenterContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="Text3" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title3" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3/Text3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.42, 1)
+theme_override_font_sizes/font_size = 19
+text = "3. Ярость с 8-го раунда"
+
+[node name="Body3" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3/Text3"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "С 8-го раунда любой урон растёт на +5 HP каждый раунд (+5, +10, +15…). Затягивать бой опасно!"
+autowrap_mode = 3
+
+[node name="RuleBlock4" type="PanelContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row4" type="HBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RuleIcon4" type="CenterContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="Text4" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title4" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4/Text4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.48, 1)
+theme_override_font_sizes/font_size = 19
+text = "4. Три части: активка + 2 пассива"
+
+[node name="Body4" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4/Text4"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "Торс даёт 4-ю кнопку: Топор > Эль > Стойка > Топор. Голова и Ноги дают пассивы — смотри их бейджи в карточках обоих бойцов."
+autowrap_mode = 3
+
+[node name="RuleBlock5" type="PanelContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row5" type="HBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RuleIcon5" type="CenterContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+
+[node name="Text5" type="VBoxContainer" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title5" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5/Text5"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.44, 1)
+theme_override_font_sizes/font_size = 19
+text = "5. Карьера и династия"
+
+[node name="Body5" type="Label" parent="CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5/Text5"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 16
+text = "3 победы — Зал Доблести, 3 поражения — Пенсия (ничьи не считаются). На Пенсии ты выбираешь 1 из 3 частей предка, и она переходит потомку!"
+autowrap_mode = 3
+
+[node name="CloseButton" type="Button" parent="CenterMargin/CardCenter/RulesCard/CardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "Понятно!  [Esc]"

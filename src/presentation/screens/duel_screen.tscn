@@ -21,6 +21,19 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.11, 0.085, 0.135, 1)
 
+[node name="ArenaBackground" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
 [node name="SafeAreaMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -43,7 +56,7 @@ theme_override_constants/separation = 6
 
 [node name="RoundHeaderBar" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="RoundBadgePanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
@@ -52,7 +65,7 @@ layout_mode = 2
 [node name="RoundLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RoundBadgePanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 15
 text = "РАУНД 1 / 15"
 
 [node name="CareerBadgePanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
@@ -64,7 +77,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.48, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 text = "Пок. #1 · 0В–0П"
 
 [node name="RageBadgePanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
@@ -74,18 +87,18 @@ layout_mode = 2
 
 [node name="RageRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 4
 
 [node name="RageIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel/RageRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(18, 18)
 layout_mode = 2
 
 [node name="RageLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar/RageBadgePanel/RageRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.52, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
 text = "ЯРОСТЬ +5"
 
 [node name="HeaderSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
@@ -95,19 +108,49 @@ size_flags_horizontal = 3
 [node name="PhaseLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
 text = "ВАШ ХОД"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="HeaderRerollButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+[node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "?"
+
+[node name="SoundButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.94, 0.98, 0.94, 1)
+theme_override_font_sizes/font_size = 13
+text = "Звук"
+
+[node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(118, 34)
+custom_minimum_size = Vector2(58, 32)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
+text = "Меню"
+
+[node name="HeaderRerollButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(106, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
 text = "Новый дварф"
 
 [node name="TimerRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD"]
@@ -395,6 +438,7 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="ArenaWall" type="ColorRect" parent="SafeAreaMargin/MainVBox/ArenaSection"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -404,6 +448,7 @@ grow_vertical = 2
 color = Color(0.18, 0.14, 0.21, 1)
 
 [node name="ArenaGlow" type="ColorRect" parent="SafeAreaMargin/MainVBox/ArenaSection"]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -501,7 +546,9 @@ theme_override_constants/separation = 6
 [node name="LegendLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.74, 0.84, 1)
+theme_override_colors/font_color = Color(0.94, 0.9, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
 text = "Удар > Насмешка > Защита > Удар  ·  Клавиши 1–4"
 horizontal_alignment = 1

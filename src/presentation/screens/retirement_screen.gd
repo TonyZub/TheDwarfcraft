@@ -5,6 +5,7 @@ extends Control
 ## Не содержит карьерной математики — отображает вычисленные поля CareerState.
 
 signal inheritance_confirmed(inherited_slot: StringName)
+signal menu_requested
 
 const BASE_MARGIN_PX: int = 14
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
@@ -16,6 +17,7 @@ const COLOR_OPTION_BG: Color = Color(0.18, 0.14, 0.22, 0.96)
 const COLOR_OPTION_SELECTED_BG: Color = Color(0.25, 0.20, 0.12, 0.98)
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
+@onready var _menu_button: Button = %MenuButton
 @onready var _hero_card_panel: PanelContainer = %HeroCardPanel
 @onready var _outcome_banner_label: Label = %OutcomeBannerLabel
 @onready var _generation_label: Label = %GenerationLabel
@@ -67,6 +69,8 @@ func _ready() -> void:
 		var _e3: Error = _select_legs_button.pressed.connect(func() -> void: _select_slot(DwarfSlots.LEGS))
 	if _confirm_inheritance_button != null:
 		var _e4: Error = _confirm_inheritance_button.pressed.connect(_on_confirm_pressed)
+	if _menu_button != null:
+		var _e4b: Error = _menu_button.pressed.connect(_on_menu_pressed)
 	if _portrait_stage != null:
 		var _e5: Error = _portrait_stage.resized.connect(_layout_card_dwarf)
 	if _hero_dwarf_view != null:
@@ -135,6 +139,10 @@ func _on_confirm_pressed() -> void:
 	if not DwarfSlots.is_valid_slot(_selected_slot):
 		_selected_slot = DwarfSlots.TORSO
 	inheritance_confirmed.emit(_selected_slot)
+
+
+func _on_menu_pressed() -> void:
+	menu_requested.emit()
 
 
 func _refresh_view() -> void:
@@ -322,6 +330,9 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 
 
 func _apply_static_styles() -> void:
+	if _menu_button != null:
+		_menu_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.18, 0.30, 0.96), COLOR_OUTLINE, 3, 10))
+		_menu_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.30, 0.24, 0.42, 1.0), COLOR_GOLD, 3, 10))
 	if _confirm_inheritance_button != null:
 		_confirm_inheritance_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.66, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
 		_confirm_inheritance_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_GOLD, 4, 14))

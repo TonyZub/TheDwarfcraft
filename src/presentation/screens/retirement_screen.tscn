@@ -35,7 +35,33 @@ theme_override_constants/margin_bottom = 14
 
 [node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
+
+[node name="TopNavRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/TopNavRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "← Меню"
+
+[node name="TopNavLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopNavRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 16
+text = "ИТОГИ КАРЬЕРЫ"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TopNavSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopNavRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
 
 [node name="HeroCardPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox"]
 unique_name_in_owner = true

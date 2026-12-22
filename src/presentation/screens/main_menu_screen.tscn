@@ -1,0 +1,272 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/screens/main_menu_screen.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://src/presentation/views/dwarf_view.tscn" id="2_dwarf"]
+
+[node name="MainMenuScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.085, 0.135, 1)
+
+[node name="MenuBackground" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.06, 0.04, 0.08, 0.42)
+
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TopSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TitleVBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+text = "DWARFCRAFT"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TitleVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 21
+text = "«Три хода, борода и честь таверны»"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ShowcaseStage" type="Control" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ShowcaseDwarfView" parent="SafeAreaMargin/MainVBox/ShowcaseStage" instance=ExtResource("2_dwarf")]
+unique_name_in_owner = true
+position = Vector2(340, 420)
+scale = Vector2(0.86, 0.86)
+
+[node name="ButtonsVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ContinueButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 94)
+layout_mode = 2
+
+[node name="ContinueMargin" type="MarginContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox/ContinueButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="ContinueVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox/ContinueButton/ContinueMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="ContinueTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/ButtonsVBox/ContinueButton/ContinueMargin/ContinueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "Начать династию"
+horizontal_alignment = 1
+
+[node name="ContinueSubLabel" type="Label" parent="SafeAreaMargin/MainVBox/ButtonsVBox/ContinueButton/ContinueMargin/ContinueVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94, 0.98, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
+text = "Новый герой · Пок. #1"
+horizontal_alignment = 1
+
+[node name="NewDynastyButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "Новая династия"
+
+[node name="HallButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.64, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 23
+text = "Зал предков (0)"
+
+[node name="BottomRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 21
+text = "Правила"
+
+[node name="SoundToggleButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 21
+text = "Звук: ВКЛ"
+
+[node name="NewDynastyConfirmOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 100
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.03, 0.06, 0.78)
+
+[node name="ConfirmCenter" type="CenterContainer" parent="NewDynastyConfirmOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ConfirmCard" type="PanelContainer" parent="NewDynastyConfirmOverlay/ConfirmCenter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+
+[node name="ConfirmMargin" type="MarginContainer" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="ConfirmVBox" type="VBoxContainer" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ConfirmTitle" type="Label" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "Начать новую династию?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ConfirmBody" type="Label" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.96, 1)
+theme_override_font_sizes/font_size = 19
+text = "Текущий дварф и весь Зал предков будут сброшены. Начать с 1-го поколения?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ConfirmButtonsRow" type="HBoxContainer" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CancelNewDynastyButton" type="Button" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox/ConfirmButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 21
+text = "Отмена"
+
+[node name="ConfirmNewDynastyButton" type="Button" parent="NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox/ConfirmButtonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
+text = "Сбросить и начать"

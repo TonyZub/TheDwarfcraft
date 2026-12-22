@@ -43,14 +43,24 @@ theme_override_constants/separation = 6
 
 [node name="TopTitleRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+
+[node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 40)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "← Меню"
 
 [node name="ScreenSubtitle" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.84, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 18
-text = "НОВЫЙ ГЕРОЙ ДИНАСТИИ"
+theme_override_font_sizes/font_size = 16
+text = "НОВЫЙ ГЕРОЙ"
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="GenerationBadge" type="PanelContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
@@ -61,8 +71,17 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.38, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "ПОКОЛЕНИЕ #1"
+
+[node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 40)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "?"
 
 [node name="HeroNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox"]
 unique_name_in_owner = true

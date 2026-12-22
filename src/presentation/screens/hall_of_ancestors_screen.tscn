@@ -1,0 +1,267 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/presentation/screens/hall_of_ancestors_screen.gd" id="1_hall"]
+[ext_resource type="PackedScene" path="res://src/presentation/views/dwarf_view.tscn" id="2_dwarf"]
+
+[node name="HallOfAncestorsScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_hall")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.08, 0.13, 1)
+
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="SafeAreaMargin/MainVBox/HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "← Меню"
+
+[node name="HeaderTitle" type="Label" parent="SafeAreaMargin/MainVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "ЗАЛ ПРЕДКОВ"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HeaderBalanceSpacer" type="Control" parent="SafeAreaMargin/MainVBox/HeaderRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+
+[node name="SummaryPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SummaryLabel" type="Label" parent="SafeAreaMargin/MainVBox/SummaryPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 18
+text = "Поколений: 0 · Чемпионов: 0 · На пенсии: 0"
+horizontal_alignment = 1
+
+[node name="EmptyStatePanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EmptyCenter" type="CenterContainer" parent="SafeAreaMargin/MainVBox/EmptyStatePanel"]
+layout_mode = 2
+
+[node name="EmptyVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="EmptyTitle" type="Label" parent="SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter/EmptyVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.38, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 34
+text = "Зал пока пуст"
+horizontal_alignment = 1
+
+[node name="EmptyDesc" type="Label" parent="SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter/EmptyVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.86, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+text = "Сыграй первую карьеру до 3 побед или 3 поражений — здесь появится твой первый легендарный предок."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="EmptyBackButton" type="Button" parent="SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter/EmptyVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Вернуться в меню"
+
+[node name="ContentContainer" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="SelectedCardPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/ContentContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SelectedVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SelectedTopRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PortraitStage" type="Control" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(216, 254)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="PortraitBg" type="ColorRect" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/PortraitStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.13, 0.1, 0.17, 0.92)
+
+[node name="PortraitFloor" type="ColorRect" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/PortraitStage"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.28, 0.19, 0.14, 1)
+
+[node name="SelectedDwarfView" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/PortraitStage" instance=ExtResource("2_dwarf")]
+unique_name_in_owner = true
+position = Vector2(108, 234)
+scale = Vector2(0.56, 0.56)
+
+[node name="SelectedInfoVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+
+[node name="SelectedNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 26
+text = "Торвальд Ведроголовый"
+autowrap_mode = 3
+
+[node name="MetaRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SelectedGenerationLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 15
+text = "Поколение #1"
+
+[node name="SelectedOutcomeLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox/MetaRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.86, 0.3, 1)
+theme_override_font_sizes/font_size = 16
+text = "★ Чемпион · 3–1"
+horizontal_alignment = 2
+
+[node name="SelectedTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Несдвигаемая Стена"
+autowrap_mode = 3
+
+[node name="SelectedEpitaphLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox/SelectedTopRow/SelectedInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.86, 0.94, 1)
+theme_override_font_sizes/font_size = 15
+text = "«Переждал все удары и забрал три кружки победителя.»"
+autowrap_mode = 3
+
+[node name="SelectedStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "Раундов: 34 · Любимый ход: Защита"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SelectedPassedPartLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.56, 1)
+theme_override_font_sizes/font_size = 16
+text = "Передал потомку: Пивовар (Торс)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SelectedInheritedLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer/SelectedCardPanel/SelectedVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.9, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Унаследовал от предка: ..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ListHeaderLabel" type="Label" parent="SafeAreaMargin/MainVBox/ContentContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 17
+text = "История династии (от свежего к первому):"
+
+[node name="AncestorsScroll" type="ScrollContainer" parent="SafeAreaMargin/MainVBox/ContentContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="AncestorsList" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/ContentContainer/AncestorsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

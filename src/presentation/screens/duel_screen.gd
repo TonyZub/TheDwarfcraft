@@ -7,7 +7,11 @@ extends Control
 signal rematch_requested
 signal new_dwarf_requested
 signal retirement_requested
+signal rules_requested
+signal menu_requested
+signal sound_toggled(enabled: bool)
 
+const ARENA_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
 const BASE_MARGIN_PX: int = 12
 const MAX_HISTORY_CHIPS: int = 5
 const PRESENTATION_DURATION_SEC: float = 0.84
@@ -28,6 +32,7 @@ const COLOR_MENTAL_DMG: Color = Color(0.88, 0.54, 1.0, 1.0)
 const COLOR_HEAL: Color = Color(0.42, 0.94, 0.52, 1.0)
 const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 
+@onready var _arena_background: TextureRect = %ArenaBackground
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _round_badge_panel: PanelContainer = %RoundBadgePanel
 @onready var _round_label: Label = %RoundLabel
@@ -37,6 +42,9 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _rage_icon_slot: CenterContainer = %RageIconSlot
 @onready var _rage_label: Label = %RageLabel
 @onready var _phase_label: Label = %PhaseLabel
+@onready var _rules_button: Button = %RulesButton
+@onready var _sound_button: Button = %SoundButton
+@onready var _menu_button: Button = %MenuButton
 @onready var _header_reroll_button: Button = %HeaderRerollButton
 
 @onready var _timer_bar: ProgressBar = %TimerBar
@@ -65,6 +73,8 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _opponent_passives_box: VBoxContainer = %OpponentPassivesBox
 
 @onready var _arena_section: Control = %ArenaSection
+@onready var _arena_wall: ColorRect = %ArenaWall
+@onready var _arena_glow: ColorRect = %ArenaGlow
 @onready var _arena_floor: ColorRect = %ArenaFloor
 @onready var _arena_floor_line: ColorRect = %ArenaFloorLine
 @onready var _player_dwarf: DwarfView = %PlayerDwarf
@@ -121,6 +131,7 @@ var _available_actions: Array[StringName] = []
 var _locked_action: StringName = &""
 var _player_ability_id: StringName = &""
 var _is_variation_ui: bool = false
+var _sound_enabled: bool = true
 var _input_open: bool = false
 var _presentation_tween: Tween = null
 var _banner_tween: Tween = null
@@ -129,6 +140,7 @@ var _ability_icon: ActionIcon = null
 
 
 func _ready() -> void:
+	_load_arena_background()
 	_setup_icons()
 	_setup_dwarf_palettes()
 	_apply_visual_styles()
@@ -140,6 +152,7 @@ func _ready() -> void:
 	if _rage_badge_panel != null:
 		_rage_badge_panel.visible = false
 	_apply_mode_layout(false)
+	_refresh_sound_button()
 	_update_action_buttons()
 
 
@@ -199,6 +212,12 @@ func set_career_context(career: CareerState) -> void:
 	_career_context = career.clone() if career != null else null
 	if is_node_ready():
 		_refresh_career_ui()
+
+
+func set_sound_enabled(enabled: bool) -> void:
+	_sound_enabled = enabled
+	if is_node_ready():
+		_refresh_sound_button()
 
 
 func bind_controller(controller: DuelController) -> void:
@@ -458,6 +477,65 @@ func _on_retirement_pressed() -> void:
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
 	retirement_requested.emit()
+
+
+func _on_rules_pressed() -> void:
+	rules_requested.emit()
+
+
+func _on_menu_pressed() -> void:
+	menu_requested.emit()
+
+
+func _on_sound_pressed() -> void:
+	_sound_enabled = not _sound_enabled
+	_refresh_sound_button()
+	sound_toggled.emit(_sound_enabled)
+
+
+func _load_arena_background() -> void:
+	var loaded_ok: bool = false
+	if _arena_background != null and ResourceLoader.exists(ARENA_BG_PATH):
+		var loaded: Resource = ResourceLoader.load(ARENA_BG_PATH)
+		if loaded is Texture2D:
+			_arena_background.texture = loaded as Texture2D
+			_arena_background.visible = true
+			loaded_ok = true
+	if not loaded_ok and _arena_background != null:
+		_arena_background.visible = false
+	# Если цельный фон таверны загружен, скрываем цветные заглушки арены.
+	if _arena_wall != null:
+		_arena_wall.visible = not loaded_ok
+	if _arena_glow != null:
+		_arena_glow.visible = not loaded_ok
+	if _arena_floor != null:
+		_arena_floor.visible = not loaded_ok
+	if _arena_floor_line != null:
+		_arena_floor_line.visible = not loaded_ok
+
+
+func _refresh_sound_button() -> void:
+	if _sound_button == null:
+		return
+	_sound_button.text = "Звук" if _sound_enabled else "Тихо"
+	var bg: Color = Color(0.20, 0.44, 0.34, 0.96) if _sound_enabled else Color(0.24, 0.20, 0.28, 0.96)
+	var border: Color = Color(0.46, 0.88, 0.62, 1.0) if _sound_enabled else Color(0.46, 0.42, 0.54, 1.0)
+	_sound_button.add_theme_stylebox_override("normal", _make_compact_header_box(bg, border))
+	_sound_button.add_theme_stylebox_override("hover", _make_compact_header_box(bg.lightened(0.10), COLOR_LOCKED_BORDER))
+	_sound_button.add_theme_stylebox_override("pressed", _make_compact_header_box(bg.darkened(0.08), COLOR_LOCKED_BORDER))
+
+
+func _make_compact_header_box(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = bg_color
+	box.border_color = border_color
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(8)
+	box.content_margin_left = 7.0
+	box.content_margin_right = 7.0
+	box.content_margin_top = 3.0
+	box.content_margin_bottom = 3.0
+	return box
 
 
 func _present_round_outcome(result: RoundResult) -> void:
@@ -1184,6 +1262,8 @@ func _refresh_career_ui() -> void:
 
 	if _header_reroll_button != null:
 		_header_reroll_button.visible = _is_variation_ui and not has_career
+	if _menu_button != null:
+		_menu_button.visible = has_career
 	if _new_dwarf_button != null:
 		_new_dwarf_button.visible = _is_variation_ui and not has_career
 
@@ -1285,6 +1365,14 @@ func _apply_visual_styles() -> void:
 		_header_reroll_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.26, 0.20, 0.34, 0.96), COLOR_OUTLINE, 3, 10))
 		_header_reroll_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.34, 0.26, 0.46, 1.0), COLOR_LOCKED_BORDER, 3, 10))
 		_header_reroll_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.20, 0.15, 0.28, 1.0), COLOR_LOCKED_BORDER, 3, 10))
+	if _rules_button != null:
+		_rules_button.add_theme_stylebox_override("normal", _make_compact_header_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE))
+		_rules_button.add_theme_stylebox_override("hover", _make_compact_header_box(Color(0.28, 0.44, 0.64, 1.0), COLOR_LOCKED_BORDER))
+		_rules_button.add_theme_stylebox_override("pressed", _make_compact_header_box(Color(0.16, 0.26, 0.40, 1.0), COLOR_LOCKED_BORDER))
+	if _menu_button != null:
+		_menu_button.add_theme_stylebox_override("normal", _make_compact_header_box(Color(0.26, 0.20, 0.34, 0.96), COLOR_OUTLINE))
+		_menu_button.add_theme_stylebox_override("hover", _make_compact_header_box(Color(0.36, 0.28, 0.48, 1.0), COLOR_LOCKED_BORDER))
+		_menu_button.add_theme_stylebox_override("pressed", _make_compact_header_box(Color(0.20, 0.15, 0.28, 1.0), COLOR_LOCKED_BORDER))
 	if _player_card != null:
 		_player_card.add_theme_stylebox_override(
 			"panel",
@@ -1400,6 +1488,12 @@ func _connect_ui_signals() -> void:
 		var _e6: Error = _new_dwarf_button.pressed.connect(_on_new_dwarf_pressed)
 	if _header_reroll_button != null:
 		var _e7: Error = _header_reroll_button.pressed.connect(_on_new_dwarf_pressed)
+	if _rules_button != null:
+		var _e7b: Error = _rules_button.pressed.connect(_on_rules_pressed)
+	if _sound_button != null:
+		var _e7c: Error = _sound_button.pressed.connect(_on_sound_pressed)
+	if _menu_button != null:
+		var _e7d: Error = _menu_button.pressed.connect(_on_menu_pressed)
 	if _player_ability_chip != null:
 		var _e8: Error = _player_ability_chip.pressed.connect(func() -> void: _on_ability_chip_pressed(true))
 	if _opponent_ability_chip != null:
