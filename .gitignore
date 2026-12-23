@@ -33,3 +33,7 @@ __pycache__/
 
 # office (coffice): раскладка офиса этой машины
 .claude/office.json
+
+# рабочие черновики ролей и локальные письма между ролями
+/sandbox/
+/docs/inbox/
