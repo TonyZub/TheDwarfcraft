@@ -1,6 +1,6 @@
 # Dwarfcraft — Арт-пайплайн и реестр ассетов (`DEC-001` / `DEC-002` / `DEC-004` / `DEC-006`)
 
-**Версия:** `0.7-expansion` (Этап 1 эталон `ref_dwarf` + модульный каталог `5×5×5 = 125` комбинаций = 20 спрайтов + фон тавернской арены `720×1280`)  
+**Версия:** `0.8-arenas` (Этап 1 эталон `ref_dwarf` + модульный каталог `5×5×5 = 125` комбинаций = 20 спрайтов + 4 фона арен `720×1280`)  
 **Владелец:** `art`  
 **Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`, `DEC-006`), `docs/GDD.md` (§4.3, §13), `docs/gdd/stage2-parts-catalog.md`, `docs/gdd/stage5b-content-expansion.md`, `docs/inbox/art/dwarf-rig-spec.md`
 
@@ -80,6 +80,8 @@ python tools/art/validate_sprites.py --parts-dir assets/dwarves/parts
 python tools/art/assemble_preview.py --dwarf-dir assets/dwarves/ref_dwarf --output sandbox/art/ref_preview_sheet.jpg --tile-size 192 --quality 75
 python tools/art/assemble_preview.py --stage2-combos assets/dwarves/parts --output sandbox/art/preview_combos.jpg --tile-size 192 --quality 75
 python tools/art/assemble_preview.py --stage5b-combos assets/dwarves/parts --arena assets/arenas/tavern_arena.png --output sandbox/art/preview_stage5b_arena.jpg --tile-size 192 --quality 75
+python tools/art/process_arena.py process <raw_arena.jpg> assets/arenas/<name>_arena.png --max-kb 490
+python tools/art/process_arena.py preview assets/arenas/tavern_arena.png assets/arenas/courtyard_arena.png assets/arenas/mountain_bridge_arena.png assets/arenas/brewery_arena.png --output sandbox/art/arenas_preview.jpg --tile-w 192 --quality 75
 
 # 5. Импорт ресурсов в Godot 4.8 (создаёт *.png.import)
 godot --headless --path . --import
@@ -217,18 +219,25 @@ godot --headless --path . --import
 
 ---
 
-## 7. Фоны арен (`assets/arenas/`, Этап 4 `PvE MVP`)
+## 7. Фоны арен (`assets/arenas/`, Этап 4 `PvE MVP` + Этап 5B `4 арены`)
 
 ### 7.1. Метрики принятых фонов
 
 | Файл | Инструмент | Размеры / формат | Вес | Зоны композиции (`720×1280`) | Статус |
 |---|---|---|---:|---|---|
 | `assets/arenas/tavern_arena.png` | Nano Banana (`image-generator`) + Pillow (`ImageOps.fit`, RGB step=8, `PSNR=40.74 dB`) | `720×1280` PNG RGB (без альфы) | `446.2 КБ` | `y=0..320` тёмный потолок под TopHUD; `y=320..740` спокойная каменная стена с бочками/фонарями по краям; `y=740` ровная линия плинтуса; `y=740..960` чистый деревянный ринг под дварфов; `y=960..1280` тёплая тень пола под 4 кнопками | PASS |
+| `assets/arenas/courtyard_arena.png` | Nano Banana (`image-generator`) + `tools/art/process_arena.py` (`--bottom-darken 0.48`, RGB step=12, `PSNR=37.24 dB`) | `720×1280` PNG RGB (без альфы) | `481.4 КБ` | Открытый воздух (двор таверны): `y=0..320` тёмный навес с флажками (`luma=42.0`); `y=320..740` спокойная каменная стена/ворота и далёкие крыши, бочки/ящики/фонари по краям; `y=740..960` ровная тёплая брусчатка; `y=960..1280` затемнённый низ (`luma=76.7`) | PASS |
+| `assets/arenas/mountain_bridge_arena.png` | Nano Banana (`image-generator`) + `tools/art/process_arena.py` (`--top-darken 0.18`, RGB step=10, `PSNR=38.84 dB`) | `720×1280` PNG RGB (без альфы) | `455.8 КБ` | Открытый воздух (горный мост у кузницы): `y=0..320` тёмная каменно-железная арка (`luma=48.5`); `y=320..740` спокойные далёкие горы и закатное небо, столбы/факелы/цепи по краям; `y=740..960` ровные каменные плиты моста; `y=960..1280` затемнённый низ (`luma=59.8`) | PASS |
+| `assets/arenas/brewery_arena.png` | Nano Banana (`image-generator`) + `tools/art/process_arena.py` (RGB step=10, `PSNR=38.88 dB`) | `720×1280` PNG RGB (без альфы) | `459.1 КБ` | Подземная пивоварня: `y=0..320` тёмный свод с медными трубами (`luma=38.9`); `y=320..740` спокойная каменная кладка, медные чаны/бочки/факелы по краям; `y=740..960` ровный каменный пол; `y=960..1280` затемнённый низ (`luma=59.9`) | PASS |
 
-- **Лицензия:** оригинальный ассет проекта Dwarfcraft, сгенерированный специально для репозитория (`Nano Banana` / `image-generator` + постобработка Python/Pillow). Сторонних несвободных ресурсов нет.
-- **Промпт (`tavern_arena`, референс стиля: `style_ref_barrel.jpg` `11 КБ`):**
-  > `Vertical portrait 9:16 2D cartoon medieval dwarven tavern brawl arena background in Castle Crashers / Kingdom Rush style (clean dark-ink outlines, flat cel shading, warm oak wood and riveted iron palette). STRICTLY NO characters, dwarves, people, creatures, text, or UI. Top 25%: deeply shadowed timber ceiling rafters under HUD; Middle wall (25%–58%): calm warm muted stone masonry & oak wainscoting with iron-hooped ale barrels, wall sconces, and mug shelves pushed to left/right edges so foreground fighters pop; straight horizontal floor line at ~58%; Lower-middle ring (58%–78%): wide clean unobstructed warm-lit oak plank floor; Bottom 22%: smooth dark-brown vignette shadow under action buttons.`
-- **Визуальная проверка:** проведена на компактном JPEG-превью `720×640` (`66.6 КБ`) с направляющими и реалистичным мокапом `DuelScreen` (TopHUD, 4 кнопки и два собранных дварфа из `assets/dwarves/parts/` на `y=865` с `GroundShadow`); `godot --headless --path . --import` — exit 0 (`assets/arenas/tavern_arena.png.import`).
+- **Суммарный вес 4 фонов арен:** **`1842.5 КБ`** (~`1.80 МБ`, каждый файл `< 485 КБ` в Web-бюджете `DEC-004`).
+- **Лицензия:** оригинальные ассеты проекта Dwarfcraft, сгенерированные специально для репозитория (`Nano Banana` / `image-generator` + постобработка `tools/art/process_arena.py`). Сторонних несвободных ресурсов нет.
+- **Промпты (единый референс стиля и композиции: `tavern_arena.png` `360×640` JPEG `37 КБ`, строго без персонажей/UI):**
+  - `tavern_arena` (референс стиля: `style_ref_barrel.jpg` `11 КБ`): вертикальный 9:16 2D-картун таверны в стиле Castle Crashers / Kingdom Rush, затемнённый деревянный потолок сверху (`0..25%`), спокойная каменная стена с бочками и фонарями по краям (`25..58%`), чистый деревянный пол (`58..78%`) и тёмная виньетка снизу (`78..100%`).
+  - `courtyard_arena`: открытый воздух — двор таверны / ярмарочная площадь; затемнённый деревянный навес с флажками сверху, спокойная каменная ограда с закрытыми воротами и далёкими крышами по центру, столбы/фонари/бочки/ящики по краям, ровная солнечная брусчатка `y~740..960` и плавная тень снизу.
+  - `mountain_bridge_arena`: открытый воздух — горный мост у кузницы; тёмная каменно-железная балка/арка сверху, спокойные далёкие горы на тёплом янтарном закате по центру, каменные колонны с жаровнями/факелами и цепями по краям, ровные каменные плиты моста `y~740..960` и тёмная виньетка снизу.
+  - `brewery_arena`: подземная пивоварня / пиршественный зал; затемнённый каменный свод с медными трубами сверху, спокойная каменная стена по центру, медные чаны с трубами, бочки и настенные факелы по краям, ровный каменный пол `y~740..960` и тёмная виньетка снизу.
+- **Визуальная проверка:** проведена на компактных JPEG-превью (`768×341`, `51.5 КБ`, суммарный медиа-бюджет сессии `< 0.14 МБ`) со сравнением всех 4 арен рядом и наложением двух собранных дварфов из `assets/dwarves/parts/` (`feet_y=865`, `scale=0.62`) + направляющих `y=740/865/960`; на всех 4 аренах персонажи отсутствуют, дварфы стоят ровно на полу и контрастно читаются. `godot --headless --path . --import` — exit 0 (все 4 `*.png.import`).
 
 ---
 
