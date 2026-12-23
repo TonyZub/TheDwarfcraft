@@ -7,6 +7,8 @@ extends RefCounted
 const SCHEMA_VERSION: int = 1
 const DEFAULT_SETTINGS_PATH: String = "user://settings.json"
 const DEFAULT_LOCALE: String = "auto"
+const DEFAULT_MUSIC_ENABLED: bool = true
+const DEFAULT_MUSIC_VOLUME: float = 0.45
 const VALID_LOCALES: Array[String] = ["auto", "ru", "en"]
 
 ## Перекрывает DEFAULT_SETTINGS_PATH во время автотестов, чтобы не задевать реальные настройки игрока.
@@ -24,6 +26,8 @@ class SettingsData extends RefCounted:
 	var schema_version: int = SCHEMA_VERSION
 	var sound_enabled: bool = true
 	var sfx_volume: float = 0.8
+	var music_enabled: bool = DEFAULT_MUSIC_ENABLED
+	var music_volume: float = DEFAULT_MUSIC_VOLUME
 	var locale: String = DEFAULT_LOCALE
 
 	func clone() -> SettingsData:
@@ -31,6 +35,8 @@ class SettingsData extends RefCounted:
 		copy.schema_version = schema_version
 		copy.sound_enabled = sound_enabled
 		copy.sfx_volume = clampf(sfx_volume, 0.0, 1.0)
+		copy.music_enabled = music_enabled
+		copy.music_volume = clampf(music_volume, 0.0, 1.0)
 		copy.locale = SettingsStore.normalize_locale(locale)
 		return copy
 
@@ -39,6 +45,8 @@ class SettingsData extends RefCounted:
 			"schema_version": SCHEMA_VERSION,
 			"sound_enabled": sound_enabled,
 			"sfx_volume": clampf(sfx_volume, 0.0, 1.0),
+			"music_enabled": music_enabled,
+			"music_volume": clampf(music_volume, 0.0, 1.0),
 			"locale": SettingsStore.normalize_locale(locale),
 		}
 
@@ -59,6 +67,15 @@ class SettingsData extends RefCounted:
 		var vol_type: int = typeof(vol_raw)
 		if vol_type == TYPE_FLOAT or vol_type == TYPE_INT:
 			result.sfx_volume = clampf(float(vol_raw), 0.0, 1.0)
+
+		var music_en_raw: Variant = data.get("music_enabled", DEFAULT_MUSIC_ENABLED)
+		if music_en_raw is bool:
+			result.music_enabled = music_en_raw as bool
+
+		var music_vol_raw: Variant = data.get("music_volume", DEFAULT_MUSIC_VOLUME)
+		var music_vol_type: int = typeof(music_vol_raw)
+		if music_vol_type == TYPE_FLOAT or music_vol_type == TYPE_INT:
+			result.music_volume = clampf(float(music_vol_raw), 0.0, 1.0)
 
 		var locale_raw: Variant = data.get("locale", DEFAULT_LOCALE)
 		if locale_raw is String:

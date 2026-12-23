@@ -5,14 +5,53 @@ extends TestCase
 var _sfx: AudioSfxManager = null
 var _config: BalanceConfig = null
 var _catalog: DwarfPartCatalog = null
+var _saved_web_autoplay: bool = false
+var _saved_settings_override: String = ""
+var _temp_save_stores: Array[CareerSaveStore] = []
+var _temp_settings_stores: Array[SettingsStore] = []
 
 
 func before_each() -> void:
+	_saved_web_autoplay = AudioSfxManager.test_simulate_web_autoplay
+	AudioSfxManager.test_simulate_web_autoplay = false
+	_saved_settings_override = SettingsStore.test_settings_path_override
+	_temp_save_stores.clear()
+	_temp_settings_stores.clear()
+
 	_sfx = AudioSfxManager.new()
 	add_child_auto_free(_sfx)
 	_config = BalanceConfig.new()
 	_config.ruleset_version = "0.7-expansion"
 	_catalog = DwarfPartCatalog.create_default_5x5x5_catalog(_config)
+
+
+func after_each() -> void:
+	AudioSfxManager.test_simulate_web_autoplay = _saved_web_autoplay
+	SettingsStore.test_settings_path_override = _saved_settings_override
+	for c_store: CareerSaveStore in _temp_save_stores:
+		var _e1: Error = c_store.delete_save()
+		var _e2: Error = c_store.delete_corrupt_backup()
+	_temp_save_stores.clear()
+	for s_store: SettingsStore in _temp_settings_stores:
+		var _e3: Error = s_store.delete_settings()
+	_temp_settings_stores.clear()
+
+
+func _make_isolated_save_path(tag: String) -> String:
+	var path: String = "user://test_audio_bgm/p%d_%s_career.json" % [OS.get_process_id(), tag]
+	var store: CareerSaveStore = CareerSaveStore.new(path)
+	var _e1: Error = store.delete_save()
+	var _e2: Error = store.delete_corrupt_backup()
+	_temp_save_stores.append(store)
+	return path
+
+
+func _make_isolated_settings_path(tag: String) -> String:
+	var path: String = "user://test_audio_bgm/p%d_%s_settings.json" % [OS.get_process_id(), tag]
+	var store: SettingsStore = SettingsStore.new(path)
+	var _e1: Error = store.delete_settings()
+	_temp_settings_stores.append(store)
+	return path
 
 
 func _make_stage2_duel_state(torso_a: StringName, torso_b: StringName) -> DuelState:
@@ -248,3 +287,206 @@ func test_stage5b_headbutt_and_ancestral_roast_sfx_anti_mash_priority() -> void:
 	assert_eq(_sfx.get_last_played_sfx(), AudioSfxManager.SFX_HEADBUTT)
 	assert_eq(_sfx.play_for_round_result(r_roast_stone), AudioSfxManager.SFX_ANCESTRAL_ROAST)
 	assert_eq(_sfx.get_last_played_sfx(), AudioSfxManager.SFX_ANCESTRAL_ROAST)
+
+
+func test_bgm_registry_silent_fallback_no_restart_and_arena_mapping() -> void:
+	# 1. Явный реестр из 3 BGM-треков без DirAccess по res://.
+	assert_eq(AudioSfxManager.ALL_BGM_IDS.size(), 3, "Must define exactly 3 BGM tracks")
+	assert_eq(AudioSfxManager.BGM_TRACK_PATHS.size(), 3)
+	for track_id: StringName in AudioSfxManager.ALL_BGM_IDS:
+		assert_true(AudioSfxManager.BGM_TRACK_PATHS.has(track_id))
+		var path: String = str(AudioSfxManager.BGM_TRACK_PATHS[track_id])
+		assert_true(path.begins_with("res://assets/audio/music/"), "BGM path must be under res://assets/audio/music/")
+		assert_true(path.ends_with(".ogg"), "BGM path must use .ogg format")
+
+	# 2. Маппинг 4 арен на 2 боевых трека (Tavern/Brewery -> tavern, Courtyard/Bridge -> stone).
+	assert_eq(
+		AudioSfxManager.resolve_duel_music_track("res://assets/arenas/tavern_arena.png"),
+		AudioSfxManager.BGM_BRAWL_TAVERN
+	)
+	assert_eq(
+		AudioSfxManager.resolve_duel_music_track("res://assets/arenas/brewery_arena.png"),
+		AudioSfxManager.BGM_BRAWL_TAVERN
+	)
+	assert_eq(
+		AudioSfxManager.resolve_duel_music_track("res://assets/arenas/courtyard_arena.png"),
+		AudioSfxManager.BGM_BRAWL_STONE
+	)
+	assert_eq(
+		AudioSfxManager.resolve_duel_music_track("res://assets/arenas/mountain_bridge_arena.png"),
+		AudioSfxManager.BGM_BRAWL_STONE
+	)
+	assert_eq(
+		AudioSfxManager.resolve_duel_music_track(""),
+		AudioSfxManager.BGM_BRAWL_TAVERN,
+		"Empty/fallback arena path must resolve safely to BGM_BRAWL_TAVERN"
+	)
+
+	# 3. Безопасный silent fallback без ошибок, даже если .ogg ещё нет на диске, и запрет перезапуска петли.
+	assert_true(_sfx.is_music_enabled(), "Music must be enabled by default")
+	assert_approx_eq(_sfx.get_music_volume(), SettingsStore.DEFAULT_MUSIC_VOLUME, 0.0001)
+	assert_eq(_sfx.get_current_music_track(), &"")
+	assert_eq(_sfx.get_music_start_count(), 0)
+
+	assert_true(_sfx.play_music(AudioSfxManager.BGM_MENU))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(_sfx.get_music_start_count(), 1)
+
+	# Повторный вызов того же трека НЕ перезапускает петлю.
+	assert_true(_sfx.play_music(AudioSfxManager.BGM_MENU))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(_sfx.get_music_start_count(), 1, "Re-requesting active BGM track must NOT restart loop")
+
+	# Переключение между треками увеличивает счётчик запусков.
+	assert_true(_sfx.play_music(AudioSfxManager.BGM_BRAWL_TAVERN))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_BRAWL_TAVERN)
+	assert_eq(_sfx.get_music_start_count(), 2)
+
+	assert_true(_sfx.play_music(AudioSfxManager.BGM_BRAWL_STONE))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_BRAWL_STONE)
+	assert_eq(_sfx.get_music_start_count(), 3)
+
+	# Неизвестный ID отклоняется без сброса текущего трека.
+	assert_false(_sfx.play_music(&"bgm_unknown"))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_BRAWL_STONE)
+
+	_sfx.stop_music()
+	assert_eq(_sfx.get_current_music_track(), &"")
+	assert_eq(_sfx.get_pending_music_track(), &"")
+
+
+func test_bgm_web_autoplay_pending_track_unlock_and_mute_toggle() -> void:
+	AudioSfxManager.test_simulate_web_autoplay = true
+
+	# Регистрируем in-memory AudioStream (синтезированный WAV) для проверки кэша без .ogg на диске.
+	var mock_stream: AudioStreamWAV = _sfx.get_or_build_stream(AudioSfxManager.SFX_UI_TAP)
+	assert_not_null(mock_stream)
+	_sfx.register_music_stream(AudioSfxManager.BGM_MENU, mock_stream)
+	assert_true(_sfx.has_music_asset(AudioSfxManager.BGM_MENU))
+	assert_eq(_sfx.get_or_load_music_stream(AudioSfxManager.BGM_MENU), mock_stream)
+
+	# До первого пользовательского ввода в Web музыка откладывается в pending и не стартует.
+	assert_false(_sfx.is_audio_unlocked())
+	assert_false(_sfx.play_music(AudioSfxManager.BGM_MENU))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(_sfx.get_pending_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(_sfx.get_music_start_count(), 0, "BGM must wait for Web Autoplay unlock before starting")
+
+	# Первый ввод (unlock_audio) автоматически запускает отложенный трек.
+	_sfx.unlock_audio()
+	assert_true(_sfx.is_audio_unlocked())
+	assert_eq(_sfx.get_pending_music_track(), &"")
+	assert_eq(_sfx.get_music_start_count(), 1, "unlock_audio must start pending BGM track")
+
+	# Выключение музыки глушит её (не трогая SFX), повторное включение возобновляет текущий трек.
+	_sfx.set_music_enabled(false)
+	assert_false(_sfx.is_music_enabled())
+	assert_true(_sfx.is_enabled(), "Disabling music must NOT disable SFX")
+	assert_false(_sfx.play_music(AudioSfxManager.BGM_BRAWL_TAVERN))
+	assert_eq(_sfx.get_current_music_track(), AudioSfxManager.BGM_BRAWL_TAVERN)
+	assert_eq(_sfx.get_music_start_count(), 1, "Muted music must record active track without starting playback")
+
+	_sfx.set_music_enabled(true)
+	assert_true(_sfx.is_music_enabled())
+	assert_eq(_sfx.get_music_start_count(), 2, "Re-enabling music must resume current track")
+
+	# Зажим громкости музыки в [0.0, 1.0].
+	_sfx.set_music_volume(2.0)
+	assert_approx_eq(_sfx.get_music_volume(), 1.0, 0.0001)
+	_sfx.set_music_volume(-0.5)
+	assert_approx_eq(_sfx.get_music_volume(), 0.0, 0.0001)
+
+
+func test_main_bgm_screen_transitions_arena_switch_and_music_persistence() -> void:
+	var save_file: String = _make_isolated_save_path("bgm_main")
+	var settings_file: String = _make_isolated_settings_path("bgm_main")
+	var packed: PackedScene = ResourceLoader.load("res://src/main.tscn") as PackedScene
+	assert_not_null(packed)
+	if packed == null:
+		return
+
+	var main_node: Main = packed.instantiate() as Main
+	main_node.forced_mode = Main.AppMode.AUTO
+	main_node.save_path = save_file
+	main_node.settings_path = settings_file
+	main_node.persistence_enabled = true
+	add_child_auto_free(main_node)
+
+	var sfx: AudioSfxManager = main_node.get_audio_sfx_manager()
+	assert_not_null(sfx)
+	if sfx == null:
+		return
+
+	# 1. На главном меню играет BGM_MENU.
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.MAIN_MENU)
+	assert_eq(sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	var menu_starts: int = sfx.get_music_start_count()
+	assert_eq(menu_starts, 1)
+
+	# 2. Переходы MAIN_MENU -> BIRTH -> HALL_OF_ANCESTORS не перезапускают BGM_MENU.
+	main_node.start_new_dynasty(555)
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH)
+	assert_eq(sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(sfx.get_music_start_count(), menu_starts, "BIRTH must keep BGM_MENU without restart")
+
+	main_node.open_hall_of_ancestors()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.HALL_OF_ANCESTORS)
+	assert_eq(sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+	assert_eq(sfx.get_music_start_count(), menu_starts, "HALL_OF_ANCESTORS must keep BGM_MENU without restart")
+
+	# 3. Вход в дуэль переключает BGM в соответствии с выбранной ареной DuelScreen (Tavern vs Stone).
+	var duel_screen: Node = main_node.get_node_or_null("DuelScreen")
+	assert_not_null(duel_screen)
+	var saw_tavern: bool = false
+	var saw_stone: bool = false
+	for idx: int in range(4):
+		main_node.enter_tavern(101 + idx, 201 + idx)
+		assert_eq(main_node.get_screen_state(), Main.ScreenState.DUEL)
+		var arena_path: String = str(duel_screen.call(&"get_current_arena_path")) if duel_screen != null else ""
+		var expected_track: StringName = AudioSfxManager.resolve_duel_music_track(arena_path)
+		assert_eq(
+			sfx.get_current_music_track(),
+			expected_track,
+			"Duel BGM must match arena '%s'" % arena_path
+		)
+		if expected_track == AudioSfxManager.BGM_BRAWL_TAVERN:
+			saw_tavern = true
+		elif expected_track == AudioSfxManager.BGM_BRAWL_STONE:
+			saw_stone = true
+	assert_true(saw_tavern, "4-arena rotation must trigger BGM_BRAWL_TAVERN at least once")
+	assert_true(saw_stone, "4-arena rotation must trigger BGM_BRAWL_STONE at least once")
+
+	# 4. Возврат в меню возвращает BGM_MENU.
+	main_node.open_main_menu()
+	assert_eq(main_node.get_screen_state(), Main.ScreenState.MAIN_MENU)
+	assert_eq(sfx.get_current_music_track(), AudioSfxManager.BGM_MENU)
+
+	# 5. Настройки музыки сохраняются в settings.json, не затрагивают SFX и переживают сброс династии и рестарт.
+	main_node.set_music_enabled(false)
+	main_node.set_music_volume(0.25)
+	assert_false(main_node.is_music_enabled())
+	assert_approx_eq(main_node.get_music_volume(), 0.25, 0.0001)
+	assert_true(main_node.is_sound_enabled(), "Toggling music must not affect SFX setting")
+	assert_false(sfx.is_music_enabled())
+	assert_approx_eq(sfx.get_music_volume(), 0.25, 0.0001)
+	assert_true(FileAccess.file_exists(settings_file))
+
+	main_node.start_new_dynasty(777)
+	assert_false(main_node.is_music_enabled(), "New dynasty must not reset music_enabled")
+	assert_approx_eq(main_node.get_music_volume(), 0.25, 0.0001, "New dynasty must not reset music_volume")
+
+	var restarted: Main = packed.instantiate() as Main
+	restarted.forced_mode = Main.AppMode.AUTO
+	restarted.save_path = save_file
+	restarted.settings_path = settings_file
+	restarted.persistence_enabled = true
+	add_child_auto_free(restarted)
+
+	assert_false(restarted.is_music_enabled(), "Restarted Main must restore music_enabled=false")
+	assert_approx_eq(restarted.get_music_volume(), 0.25, 0.0001, "Restarted Main must restore music_volume=0.25")
+	assert_true(restarted.is_sound_enabled(), "Restarted Main must preserve independent sound_enabled=true")
+	var restarted_sfx: AudioSfxManager = restarted.get_audio_sfx_manager()
+	assert_not_null(restarted_sfx)
+	if restarted_sfx != null:
+		assert_false(restarted_sfx.is_music_enabled())
+		assert_approx_eq(restarted_sfx.get_music_volume(), 0.25, 0.0001)

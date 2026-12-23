@@ -37,6 +37,28 @@ const ALL_SFX_IDS: Array[StringName] = [
 const MIX_RATE: int = 22050
 const PLAYER_POOL_SIZE: int = 4
 
+const BGM_MENU: StringName = &"bgm_menu"
+const BGM_BRAWL_TAVERN: StringName = &"bgm_brawl_tavern"
+const BGM_BRAWL_STONE: StringName = &"bgm_brawl_stone"
+
+const ALL_BGM_IDS: Array[StringName] = [
+	BGM_MENU,
+	BGM_BRAWL_TAVERN,
+	BGM_BRAWL_STONE,
+]
+
+const BGM_TRACK_PATHS: Dictionary = {
+	BGM_MENU: "res://assets/audio/music/bgm_menu.ogg",
+	BGM_BRAWL_TAVERN: "res://assets/audio/music/bgm_brawl_tavern.ogg",
+	BGM_BRAWL_STONE: "res://assets/audio/music/bgm_brawl_stone.ogg",
+}
+
+const MUSIC_CROSSFADE_SEC: float = 0.6
+const MUSIC_SILENT_DB: float = -80.0
+
+## Позволяет юнит-тестам детерминированно проверять ветку Web Autoplay policy в headless.
+static var test_simulate_web_autoplay: bool = false
+
 var _enabled: bool = true
 var _volume_linear: float = 0.8
 var _audio_unlocked: bool = false
@@ -45,9 +67,20 @@ var _players: Array[AudioStreamPlayer] = []
 var _next_player_index: int = 0
 var _last_played_sfx: StringName = &""
 
+var _music_enabled: bool = SettingsStore.DEFAULT_MUSIC_ENABLED
+var _music_volume_linear: float = SettingsStore.DEFAULT_MUSIC_VOLUME
+var _music_players: Array[AudioStreamPlayer] = []
+var _active_music_player_idx: int = 0
+var _music_tween: Tween = null
+var _music_streams: Dictionary = {}
+var _current_music_track: StringName = &""
+var _pending_music_track: StringName = &""
+var _music_start_count: int = 0
+
 
 func _ready() -> void:
 	_init_player_pool()
+	_init_music_players()
 
 
 func _input(event: InputEvent) -> void:
@@ -87,7 +120,12 @@ func get_volume_linear() -> float:
 
 
 func unlock_audio() -> void:
+	var was_unlocked: bool = _audio_unlocked
 	_audio_unlocked = true
+	if not was_unlocked and _music_enabled and _pending_music_track != &"":
+		var pending: StringName = _pending_music_track
+		_pending_music_track = &""
+		_start_music_crossfade(pending, MUSIC_CROSSFADE_SEC)
 
 
 func is_audio_unlocked() -> bool:
@@ -98,12 +136,148 @@ func get_last_played_sfx() -> StringName:
 	return _last_played_sfx
 
 
+func set_music_enabled(enabled: bool) -> void:
+	if _music_enabled == enabled:
+		return
+	_music_enabled = enabled
+	if not _music_enabled:
+		_pending_music_track = &""
+		_stop_music_players_immediately()
+		return
+	if _current_music_track != &"":
+		if _is_web_autoplay_locked():
+			_pending_music_track = _current_music_track
+		else:
+			_start_music_crossfade(_current_music_track, MUSIC_CROSSFADE_SEC)
+
+
+func is_music_enabled() -> bool:
+	return _music_enabled
+
+
+func set_music_volume(volume: float) -> void:
+	_music_volume_linear = clampf(volume, 0.0, 1.0)
+	_apply_music_volume()
+
+
+func get_music_volume() -> float:
+	return _music_volume_linear
+
+
+func get_current_music_track() -> StringName:
+	return _current_music_track
+
+
+func get_pending_music_track() -> StringName:
+	return _pending_music_track
+
+
+func get_music_start_count() -> int:
+	return _music_start_count
+
+
+func has_music_asset(track_id: StringName) -> bool:
+	if not ALL_BGM_IDS.has(track_id):
+		return false
+	if _music_streams.has(track_id) and _music_streams[track_id] != null:
+		return true
+	var path: String = str(BGM_TRACK_PATHS.get(track_id, ""))
+	return not path.is_empty() and ResourceLoader.exists(path)
+
+
+func register_music_stream(track_id: StringName, stream: AudioStream) -> void:
+	if not ALL_BGM_IDS.has(track_id):
+		return
+	if stream == null:
+		var _erased: bool = _music_streams.erase(track_id)
+		return
+	_configure_stream_loop(stream)
+	_music_streams[track_id] = stream
+
+
+func get_or_load_music_stream(track_id: StringName) -> AudioStream:
+	if not ALL_BGM_IDS.has(track_id):
+		return null
+	if _music_streams.has(track_id):
+		return _music_streams[track_id] as AudioStream
+	var path: String = str(BGM_TRACK_PATHS.get(track_id, ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var loaded: Resource = ResourceLoader.load(path)
+	if not (loaded is AudioStream):
+		return null
+	var stream: AudioStream = loaded as AudioStream
+	_configure_stream_loop(stream)
+	_music_streams[track_id] = stream
+	return stream
+
+
+func play_music(track_id: StringName, fade_sec: float = MUSIC_CROSSFADE_SEC) -> bool:
+	if not ALL_BGM_IDS.has(track_id):
+		return false
+
+	# Не перезапускаем петлю, если этот же трек уже активен и играет (или не ждёт разблокировки).
+	if _current_music_track == track_id:
+		if not _music_enabled:
+			return false
+		if _is_web_autoplay_locked():
+			_pending_music_track = track_id
+			return false
+		if _pending_music_track == &"" and _music_start_count > 0:
+			return true
+
+	_current_music_track = track_id
+	if not _music_enabled:
+		_pending_music_track = &""
+		return false
+
+	if _is_web_autoplay_locked():
+		_pending_music_track = track_id
+		return false
+
+	_pending_music_track = &""
+	_start_music_crossfade(track_id, maxf(0.0, fade_sec))
+	return true
+
+
+func stop_music(fade_sec: float = 0.35) -> void:
+	_current_music_track = &""
+	_pending_music_track = &""
+	if _is_headless() or not is_inside_tree():
+		return
+	_kill_music_tween()
+	var dur: float = maxf(0.0, fade_sec)
+	if dur <= 0.0:
+		_stop_music_players_immediately()
+		return
+	var any_playing: bool = false
+	for player: AudioStreamPlayer in _music_players:
+		if is_instance_valid(player) and player.playing:
+			any_playing = true
+			break
+	if not any_playing:
+		return
+	_music_tween = create_tween()
+	var _par: Tween = _music_tween.set_parallel(true)
+	for player: AudioStreamPlayer in _music_players:
+		if is_instance_valid(player) and player.playing:
+			var _tw: PropertyTweener = _music_tween.tween_property(player, "volume_db", MUSIC_SILENT_DB, dur)
+	var _fin: Error = _music_tween.finished.connect(_stop_music_players_immediately, CONNECT_ONE_SHOT)
+
+
+static func resolve_duel_music_track(arena_path: String) -> StringName:
+	var lower: String = arena_path.to_lower()
+	if lower.contains("courtyard") or lower.contains("mountain_bridge"):
+		return BGM_BRAWL_STONE
+	return BGM_BRAWL_TAVERN
+
+
 func play_sfx(sfx_id: StringName) -> bool:
 	if not _enabled:
 		return false
 	if not ALL_SFX_IDS.has(sfx_id):
 		return false
-	if OS.has_feature("web") and not _audio_unlocked:
+	if _is_web_autoplay_locked():
 		return false
 
 	var stream: AudioStreamWAV = get_or_build_stream(sfx_id)
@@ -283,6 +457,104 @@ func _init_player_pool() -> void:
 		player.volume_db = _compute_volume_db()
 		add_child(player)
 		_players.append(player)
+
+
+func _init_music_players() -> void:
+	if not _music_players.is_empty():
+		return
+	for idx: int in range(2):
+		var player: AudioStreamPlayer = AudioStreamPlayer.new()
+		player.name = "MusicPlayer_%d" % idx
+		player.volume_db = MUSIC_SILENT_DB
+		add_child(player)
+		_music_players.append(player)
+
+
+func _start_music_crossfade(track_id: StringName, fade_sec: float) -> void:
+	_music_start_count += 1
+	var stream: AudioStream = get_or_load_music_stream(track_id)
+	if _is_headless() or not is_inside_tree():
+		return
+	if stream == null:
+		# Безопасный silent fallback, если .ogg трек ещё не добавлен в assets/audio/music/.
+		_stop_music_players_immediately()
+		return
+
+	if _music_players.is_empty():
+		_init_music_players()
+	if _music_players.size() < 2:
+		return
+
+	_kill_music_tween()
+
+	var old_player: AudioStreamPlayer = _music_players[_active_music_player_idx]
+	var next_idx: int = 1 - _active_music_player_idx
+	var new_player: AudioStreamPlayer = _music_players[next_idx]
+	_active_music_player_idx = next_idx
+
+	var target_db: float = _compute_music_volume_db()
+	var dur: float = maxf(0.0, fade_sec)
+
+	if is_instance_valid(new_player):
+		new_player.stream = stream
+		new_player.volume_db = MUSIC_SILENT_DB if dur > 0.0 else target_db
+		new_player.play()
+
+	if dur <= 0.0:
+		if is_instance_valid(old_player) and old_player.playing:
+			old_player.stop()
+		return
+
+	_music_tween = create_tween()
+	var _par: Tween = _music_tween.set_parallel(true)
+	if is_instance_valid(new_player):
+		var _tw_in: PropertyTweener = _music_tween.tween_property(new_player, "volume_db", target_db, dur)
+	if is_instance_valid(old_player) and old_player.playing:
+		var _tw_out: PropertyTweener = _music_tween.tween_property(old_player, "volume_db", MUSIC_SILENT_DB, dur)
+		var captured_old: AudioStreamPlayer = old_player
+		var _fin: Error = _music_tween.finished.connect(func() -> void:
+			if is_instance_valid(captured_old) and captured_old != _music_players[_active_music_player_idx]:
+				captured_old.stop()
+		, CONNECT_ONE_SHOT)
+
+
+func _stop_music_players_immediately() -> void:
+	_kill_music_tween()
+	for player: AudioStreamPlayer in _music_players:
+		if is_instance_valid(player) and player.playing:
+			player.stop()
+			player.volume_db = MUSIC_SILENT_DB
+
+
+func _kill_music_tween() -> void:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	_music_tween = null
+
+
+func _apply_music_volume() -> void:
+	if _music_players.is_empty():
+		return
+	var active: AudioStreamPlayer = _music_players[_active_music_player_idx]
+	if is_instance_valid(active) and active.playing:
+		active.volume_db = _compute_music_volume_db()
+
+
+func _compute_music_volume_db() -> float:
+	if _music_volume_linear <= 0.0001:
+		return MUSIC_SILENT_DB
+	return linear_to_db(_music_volume_linear)
+
+
+func _configure_stream_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+
+
+func _is_web_autoplay_locked() -> bool:
+	return (OS.has_feature("web") or test_simulate_web_autoplay) and not _audio_unlocked
 
 
 func _apply_volume_to_pool() -> void:

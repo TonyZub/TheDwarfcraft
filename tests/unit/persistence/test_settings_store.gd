@@ -48,6 +48,8 @@ func test_load_returns_defaults_when_missing() -> void:
 	assert_eq(loaded.schema_version, SettingsStore.SCHEMA_VERSION)
 	assert_true(loaded.sound_enabled, "Default sound_enabled must be true")
 	assert_approx_eq(loaded.sfx_volume, 0.8, 0.0001, "Default sfx_volume must be 0.8")
+	assert_true(loaded.music_enabled, "Default music_enabled must be true")
+	assert_approx_eq(loaded.music_volume, SettingsStore.DEFAULT_MUSIC_VOLUME, 0.0001, "Default music_volume must be 0.45")
 	assert_eq(loaded.locale, SettingsStore.DEFAULT_LOCALE, "Default locale must be 'auto'")
 	assert_false(store.has_settings(), "load_settings must not create file when missing")
 
@@ -154,3 +156,51 @@ func test_locale_roundtrip_normalization_and_backward_compatibility() -> void:
 	data.locale = "fr_FR"
 	assert_eq(store.save_settings(data), OK)
 	assert_eq(store.load_settings().locale, "auto", "Unsupported locale must normalize safely to 'auto'")
+
+
+func test_music_settings_roundtrip_clamp_and_legacy_backward_compatibility() -> void:
+	# 1. Старый settings.json (Stage 4/5A, schema_version=1 без music_enabled/music_volume) загружается с дефолтами.
+	var legacy_store: SettingsStore = _make_isolated_store("legacy_v1_no_music")
+	_write_raw(
+		legacy_store.get_settings_path(),
+		'{"schema_version": 1, "sound_enabled": false, "sfx_volume": 0.65, "locale": "en"}'
+	)
+	var legacy: SettingsStore.SettingsData = legacy_store.load_settings()
+	assert_not_null(legacy)
+	assert_false(legacy.sound_enabled, "Legacy sound_enabled must be preserved")
+	assert_approx_eq(legacy.sfx_volume, 0.65, 0.0001, "Legacy sfx_volume must be preserved")
+	assert_eq(legacy.locale, "en", "Legacy locale must be preserved")
+	assert_true(legacy.music_enabled, "Missing music_enabled in v1 JSON must default to true")
+	assert_approx_eq(
+		legacy.music_volume,
+		SettingsStore.DEFAULT_MUSIC_VOLUME,
+		0.0001,
+		"Missing music_volume in v1 JSON must default to 0.45"
+	)
+
+	# 2. Круговой цикл сохранения/загрузки и независимость sound_enabled от music_enabled.
+	var store: SettingsStore = _make_isolated_store("music_roundtrip")
+	var data: SettingsStore.SettingsData = SettingsStore.SettingsData.new()
+	data.sound_enabled = true
+	data.sfx_volume = 0.8
+	data.music_enabled = false
+	data.music_volume = 0.35
+	assert_eq(store.save_settings(data), OK)
+
+	var reloaded: SettingsStore.SettingsData = store.load_settings()
+	assert_true(reloaded.sound_enabled, "sound_enabled must remain independent of music_enabled")
+	assert_false(reloaded.music_enabled, "music_enabled=false must survive roundtrip")
+	assert_approx_eq(reloaded.music_volume, 0.35, 0.0001, "music_volume=0.35 must survive roundtrip")
+
+	# 3. Зажим громкости музыки в [0.0, 1.0].
+	data.music_enabled = true
+	data.music_volume = 2.0
+	assert_eq(store.save_settings(data), OK)
+	var hi: SettingsStore.SettingsData = store.load_settings()
+	assert_true(hi.music_enabled)
+	assert_approx_eq(hi.music_volume, 1.0, 0.0001, "music_volume > 1.0 must clamp to 1.0")
+
+	data.music_volume = -0.5
+	assert_eq(store.save_settings(data), OK)
+	var lo: SettingsStore.SettingsData = store.load_settings()
+	assert_approx_eq(lo.music_volume, 0.0, 0.0001, "music_volume < 0.0 must clamp to 0.0")

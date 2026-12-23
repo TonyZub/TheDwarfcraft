@@ -99,6 +99,8 @@ func _ready() -> void:
 	add_child(_sfx)
 	_sfx.set_enabled(_settings.sound_enabled)
 	_sfx.set_volume_linear(_settings.sfx_volume)
+	_sfx.set_music_enabled(_settings.music_enabled)
+	_sfx.set_music_volume(_settings.music_volume)
 
 	_controller = DuelController.new()
 	_controller.name = "DuelController"
@@ -121,11 +123,16 @@ func _ready() -> void:
 	_balance_config = _load_balance_config(_active_mode != AppMode.CORE_LAB)
 
 	var duel_mounted: bool = _try_mount_duel_screen()
+	# Подписываемся на duel_started ПОСЛЕ DuelScreen, чтобы _duel_screen уже выбрал арену для BGM.
+	var start_err: Error = _controller.duel_started.connect(_on_controller_duel_started)
+	if start_err != OK:
+		push_error("Main: failed to connect DuelController.duel_started (error %d)" % start_err)
 	if _active_mode == AppMode.CAREER:
 		_mount_career_screens()
 		_mount_stage4_screens()
 	_mount_rules_overlay()
 	_sync_sound_ui_state()
+	_sync_music_ui_state()
 	_sync_locale_ui_state()
 
 	if _active_mode == AppMode.CAREER:
@@ -178,6 +185,14 @@ func is_variation_enabled() -> bool:
 
 func is_sound_enabled() -> bool:
 	return _settings.sound_enabled if _settings != null else true
+
+
+func is_music_enabled() -> bool:
+	return _settings.music_enabled if _settings != null else SettingsStore.DEFAULT_MUSIC_ENABLED
+
+
+func get_music_volume() -> float:
+	return _settings.music_volume if _settings != null else SettingsStore.DEFAULT_MUSIC_VOLUME
 
 
 func get_locale_setting() -> String:
@@ -328,6 +343,37 @@ func set_sound_enabled(enabled: bool) -> void:
 		var _played: bool = _sfx.play_sfx(AudioSfxManager.SFX_UI_TAP)
 
 
+func set_music_enabled(enabled: bool) -> void:
+	if _settings == null:
+		_settings = SettingsStore.SettingsData.new()
+	_settings.music_enabled = enabled
+	if _sfx != null:
+		_sfx.set_music_enabled(enabled)
+	if persistence_enabled:
+		if _settings_store == null:
+			_settings_store = SettingsStore.new(settings_path)
+		var save_err: Error = _settings_store.save_settings(_settings)
+		if save_err != OK:
+			push_warning("Main: failed to save music setting to '%s' (err=%d)" % [_settings_store.get_settings_path(), save_err])
+	_sync_music_ui_state()
+	_play_ui_tap()
+
+
+func set_music_volume(volume: float) -> void:
+	if _settings == null:
+		_settings = SettingsStore.SettingsData.new()
+	var clamped: float = clampf(volume, 0.0, 1.0)
+	_settings.music_volume = clamped
+	if _sfx != null:
+		_sfx.set_music_volume(clamped)
+	if persistence_enabled:
+		if _settings_store == null:
+			_settings_store = SettingsStore.new(settings_path)
+		var save_err: Error = _settings_store.save_settings(_settings)
+		if save_err != OK:
+			push_warning("Main: failed to save music volume to '%s' (err=%d)" % [_settings_store.get_settings_path(), save_err])
+
+
 func set_locale(locale_code: String) -> String:
 	if _settings == null:
 		_settings = SettingsStore.SettingsData.new()
@@ -435,6 +481,7 @@ func open_main_menu() -> void:
 		var dynasty_copy: DynastyState = _dynasty.clone() if _dynasty != null else null
 		var showcase: DwarfProfile = _get_showcase_profile()
 		var _res: Variant = _main_menu_screen.call(&"show_menu", dynasty_copy, showcase, is_sound_enabled())
+	_sync_music_ui_state()
 
 
 func continue_dynasty() -> void:
@@ -798,6 +845,10 @@ func _get_showcase_profile() -> DwarfProfile:
 	return null
 
 
+func _on_controller_duel_started(_state: DuelState, _config: BalanceConfig) -> void:
+	_play_music_for_current_duel_arena()
+
+
 func _on_controller_player_action_locked(_action_id: StringName) -> void:
 	_play_ui_tap()
 
@@ -887,6 +938,24 @@ func _set_screen_state(next_state: ScreenState) -> void:
 	if show_fallback:
 		_update_fallback_status()
 
+	if _sfx != null and next_state in [
+		ScreenState.MAIN_MENU,
+		ScreenState.BIRTH,
+		ScreenState.HALL_OF_ANCESTORS,
+		ScreenState.RETIREMENT,
+	]:
+		var _bgm_ok: bool = _sfx.play_music(AudioSfxManager.BGM_MENU)
+
+
+func _play_music_for_current_duel_arena() -> void:
+	if _sfx == null:
+		return
+	var arena_path: String = ""
+	if _duel_screen != null and _duel_screen.has_method(&"get_current_arena_path"):
+		arena_path = str(_duel_screen.call(&"get_current_arena_path"))
+	var track_id: StringName = AudioSfxManager.resolve_duel_music_track(arena_path)
+	var _bgm_ok: bool = _sfx.play_music(track_id)
+
 
 func _sync_duel_screen_career_context() -> void:
 	if _duel_screen == null or not _duel_screen.has_method(&"set_career_context"):
@@ -935,6 +1004,14 @@ func _sync_sound_ui_state() -> void:
 		var _r1: Variant = _main_menu_screen.call(&"set_sound_enabled", enabled)
 	if _duel_screen != null and _duel_screen.has_method(&"set_sound_enabled"):
 		var _r2: Variant = _duel_screen.call(&"set_sound_enabled", enabled)
+
+
+func _sync_music_ui_state() -> void:
+	var enabled: bool = is_music_enabled()
+	if _main_menu_screen != null and _main_menu_screen.has_method(&"set_music_enabled"):
+		var _r1: Variant = _main_menu_screen.call(&"set_music_enabled", enabled)
+	if _duel_screen != null and _duel_screen.has_method(&"set_music_enabled"):
+		var _r2: Variant = _duel_screen.call(&"set_music_enabled", enabled)
 
 
 func _sync_locale_ui_state() -> void:
@@ -1076,6 +1153,7 @@ func _try_mount_duel_screen() -> bool:
 	_connect_if_signal(screen, &"rules_requested", _on_rules_requested, false)
 	_connect_if_signal(screen, &"menu_requested", _on_menu_requested, false)
 	_connect_if_signal(screen, &"sound_toggled", _on_sound_toggled, false)
+	_connect_if_signal(screen, &"music_toggled", _on_music_toggled, false)
 	_connect_if_signal(screen, &"locale_toggled", _on_locale_toggled, false)
 	_connect_if_signal(screen, &"locale_selected", _on_locale_selected, false)
 
@@ -1118,6 +1196,7 @@ func _mount_stage4_screens() -> void:
 			_connect_if_signal(menu, &"hall_requested", _on_hall_requested, false)
 			_connect_if_signal(menu, &"rules_requested", _on_rules_requested, false)
 			_connect_if_signal(menu, &"sound_toggled", _on_sound_toggled, false)
+			_connect_if_signal(menu, &"music_toggled", _on_music_toggled, false)
 			_connect_if_signal(menu, &"locale_toggled", _on_locale_toggled, false)
 			_connect_if_signal(menu, &"locale_selected", _on_locale_selected, false)
 			_connect_if_signal(menu, &"ghost_duel_requested", _on_ghost_duel_requested, false)
@@ -1212,6 +1291,10 @@ func _on_rules_overlay_closed() -> void:
 
 func _on_sound_toggled(enabled: bool) -> void:
 	set_sound_enabled(enabled)
+
+
+func _on_music_toggled(enabled: bool) -> void:
+	set_music_enabled(enabled)
 
 
 func _on_locale_toggled() -> void:
