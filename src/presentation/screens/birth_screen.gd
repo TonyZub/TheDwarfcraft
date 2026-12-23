@@ -10,10 +10,11 @@ signal rules_requested
 
 const BASE_MARGIN_PX: int = 16
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
-const COLOR_CARD_BG: Color = Color(0.18, 0.14, 0.22, 0.96)
-const COLOR_INHERITED_BG: Color = Color(0.24, 0.19, 0.12, 0.98)
+const COLOR_CARD_BG: Color = Color(0.14, 0.11, 0.19, 0.88)
+const COLOR_INHERITED_BG: Color = Color(0.24, 0.19, 0.11, 0.94)
 const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 
+@onready var _birth_background: TextureRect = %BirthBackground
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _menu_button: Button = %MenuButton
 @onready var _screen_subtitle_label: Label = $SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow/ScreenSubtitle
@@ -56,6 +57,7 @@ var _current_config: BalanceConfig = null
 
 
 func _ready() -> void:
+	_load_arena_background(0)
 	_apply_visual_styles()
 	if _enter_tavern_button != null:
 		var _e1: Error = _enter_tavern_button.pressed.connect(_on_enter_tavern_pressed)
@@ -148,6 +150,7 @@ func _refresh_view() -> void:
 		return
 	var profile: DwarfProfile = _current_career.profile
 	var gen_num: int = maxi(1, profile.generation)
+	_load_arena_background(gen_num - 1)
 
 	if _generation_label != null:
 		_generation_label.text = L10n.tf(&"UI_BIRTH_GEN", [gen_num], "ПОКОЛЕНИЕ #%d")
@@ -321,6 +324,20 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 	return " · ".join(chunks) if not chunks.is_empty() else L10n.t(&"UI_STAT_BASE_FULL", "Базовые статы")
 
 
+func _load_arena_background(arena_index: int = 0) -> void:
+	if _birth_background == null:
+		return
+	var target_path: String = DuelScreen.resolve_arena_path_for_index(arena_index)
+	if not target_path.is_empty() and ResourceLoader.exists(target_path):
+		var res: Resource = ResourceLoader.load(target_path)
+		if res is Texture2D:
+			_birth_background.texture = res as Texture2D
+			_birth_background.visible = true
+			return
+	_birth_background.texture = null
+	_birth_background.visible = false
+
+
 func _apply_visual_styles() -> void:
 	if _generation_badge != null:
 		_generation_badge.add_theme_stylebox_override(
@@ -341,7 +358,7 @@ func _apply_visual_styles() -> void:
 	if _portrait_panel != null:
 		_portrait_panel.add_theme_stylebox_override(
 			"panel",
-			_make_cartoon_box(Color(0.15, 0.12, 0.19, 0.96), COLOR_OUTLINE, 4, 16)
+			_make_cartoon_box(Color(0.14, 0.10, 0.16, 0.72), COLOR_GOLD, 3, 16)
 		)
 	if _enter_tavern_button != null:
 		_enter_tavern_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.66, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
@@ -406,7 +423,7 @@ func _layout_portrait_dwarf() -> void:
 		return
 
 	var ground_y: float = stage_size.y - 36.0
-	var dwarf_scale: float = clampf(minf(stage_size.x / 520.0, (stage_size.y - 44.0) / 420.0), 0.48, 0.88)
+	var dwarf_scale: float = clampf(minf(stage_size.x / 460.0, (stage_size.y - 36.0) / 435.0), 0.56, 1.06)
 
 	if _portrait_floor != null:
 		var floor_top: float = ground_y - 26.0

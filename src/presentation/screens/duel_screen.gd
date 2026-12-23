@@ -12,6 +12,13 @@ signal menu_requested
 signal sound_toggled(enabled: bool)
 
 const ARENA_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
+const ARENA_BACKGROUND_PATHS: Array[String] = [
+	"res://assets/arenas/tavern_arena.png",
+	"res://assets/arenas/courtyard_arena.png",
+	"res://assets/arenas/mountain_bridge_arena.png",
+	"res://assets/arenas/brewery_arena.png",
+]
+const ARENA_FLOOR_Y_RATIO: float = 0.725
 const BASE_MARGIN_PX: int = 12
 const MAX_HISTORY_CHIPS: int = 5
 const PRESENTATION_DURATION_SEC: float = 0.84
@@ -149,6 +156,8 @@ var _last_finish_end_reason: DuelState.EndReason = DuelState.EndReason.NONE
 var _last_banner_mode: StringName = &""
 var _last_banner_round: int = 1
 var _last_banner_rage: int = 0
+var _current_arena_path: String = ""
+var _arena_rotation_index: int = -1
 var _presentation_tween: Tween = null
 var _banner_tween: Tween = null
 var _timer_fill_style: StyleBoxFlat = null
@@ -156,13 +165,14 @@ var _ability_icon: ActionIcon = null
 
 
 func _ready() -> void:
-	_load_arena_background()
+	_load_arena_background(ARENA_BG_PATH)
 	_setup_icons()
 	_setup_dwarf_palettes()
 	_apply_visual_styles()
 	_connect_ui_signals()
 	_apply_safe_area_margins()
 	_layout_arena_dwarves()
+	call_deferred("_layout_arena_dwarves")
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
 	if _rage_badge_panel != null:
@@ -183,6 +193,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_arena_dwarves()
+		call_deferred("_layout_arena_dwarves")
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_localization()
 
@@ -410,6 +421,7 @@ func _on_duel_started(state: DuelState, config: BalanceConfig) -> void:
 			or state.fighter_b.profile != null
 		)
 	_apply_mode_layout(has_variation)
+	_select_arena_for_duel(state)
 
 	if _finish_overlay != null:
 		_finish_overlay.visible = false
@@ -614,17 +626,82 @@ func _on_sound_pressed() -> void:
 	sound_toggled.emit(_sound_enabled)
 
 
-func _load_arena_background() -> void:
+static func get_available_arena_paths() -> Array[String]:
+	var available: Array[String] = []
+	for path: String in ARENA_BACKGROUND_PATHS:
+		if ResourceLoader.exists(path):
+			available.append(path)
+	return available
+
+
+static func resolve_arena_path_for_index(index: int) -> String:
+	var available: Array[String] = get_available_arena_paths()
+	if available.is_empty():
+		return ARENA_BG_PATH if ResourceLoader.exists(ARENA_BG_PATH) else ""
+	var safe_idx: int = posmod(index, available.size())
+	return available[safe_idx]
+
+
+func get_current_arena_path() -> String:
+	return _current_arena_path
+
+
+func _select_arena_for_duel(state: DuelState) -> void:
+	var available: Array[String] = get_available_arena_paths()
+	if available.is_empty():
+		_load_arena_background(ARENA_BG_PATH)
+		return
+	if available.size() == 1:
+		_load_arena_background(available[0])
+		return
+
+	var chosen_idx: int = 0
+	var duel_id: String = state.duel_id if state != null else ""
+	if not duel_id.is_empty():
+		chosen_idx = _deterministic_arena_index(duel_id, available.size())
+		if available[chosen_idx] == _current_arena_path:
+			chosen_idx = (chosen_idx + 1) % available.size()
+	else:
+		_arena_rotation_index = (_arena_rotation_index + 1) % available.size()
+		chosen_idx = _arena_rotation_index
+	_load_arena_background(available[chosen_idx])
+
+
+func _deterministic_arena_index(duel_id: String, count: int) -> int:
+	if count <= 1:
+		return 0
+	var tail_digits: String = ""
+	var idx: int = duel_id.length() - 1
+	while idx >= 0:
+		var ch: String = duel_id.substr(idx, 1)
+		if ch >= "0" and ch <= "9":
+			tail_digits = ch + tail_digits
+			idx -= 1
+		else:
+			break
+	if not tail_digits.is_empty():
+		return posmod(maxi(0, int(tail_digits) - 1), count)
+	return posmod(absi(duel_id.hash()), count)
+
+
+func _load_arena_background(preferred_path: String = ARENA_BG_PATH) -> void:
 	var loaded_ok: bool = false
-	if _arena_background != null and ResourceLoader.exists(ARENA_BG_PATH):
-		var loaded: Resource = ResourceLoader.load(ARENA_BG_PATH)
+	var target_path: String = preferred_path if not preferred_path.is_empty() else ARENA_BG_PATH
+	if not ResourceLoader.exists(target_path) and ResourceLoader.exists(ARENA_BG_PATH):
+		target_path = ARENA_BG_PATH
+
+	if _arena_background != null and ResourceLoader.exists(target_path):
+		var loaded: Resource = ResourceLoader.load(target_path)
 		if loaded is Texture2D:
 			_arena_background.texture = loaded as Texture2D
 			_arena_background.visible = true
+			_current_arena_path = target_path
 			loaded_ok = true
 	if not loaded_ok and _arena_background != null:
+		_arena_background.texture = null
 		_arena_background.visible = false
-	# Если цельный фон таверны загружен, скрываем цветные заглушки арены.
+		_current_arena_path = ""
+	# Если цельный фон арены загружен, скрываем цветные заглушки арены.
 	if _arena_wall != null:
 		_arena_wall.visible = not loaded_ok
 	if _arena_glow != null:
@@ -633,6 +710,7 @@ func _load_arena_background() -> void:
 		_arena_floor.visible = not loaded_ok
 	if _arena_floor_line != null:
 		_arena_floor_line.visible = not loaded_ok
+	_layout_arena_dwarves()
 
 
 func _refresh_sound_button() -> void:
@@ -1810,8 +1888,22 @@ func _layout_arena_dwarves() -> void:
 	if arena_size.x <= 1.0 or arena_size.y <= 1.0:
 		return
 
-	var ground_y: float = arena_size.y - 88.0
-	var dwarf_scale: float = clampf(minf(arena_size.x / 1060.0, (arena_size.y - 160.0) / 520.0), 0.42, 0.72)
+	var ground_y: float = arena_size.y - 84.0
+	if _arena_background != null and _arena_background.visible and size.x > 1.0 and size.y > 1.0:
+		var tex_size: Vector2 = Vector2(720.0, 1280.0)
+		if _arena_background.texture != null:
+			var raw_tex: Vector2 = _arena_background.texture.get_size()
+			if raw_tex.x > 1.0 and raw_tex.y > 1.0:
+				tex_size = raw_tex
+		var cover_scale: float = maxf(size.x / tex_size.x, size.y / tex_size.y)
+		var drawn_h: float = tex_size.y * cover_scale
+		var bg_top_y: float = (size.y - drawn_h) * 0.5
+		var floor_screen_y: float = bg_top_y + drawn_h * ARENA_FLOOR_Y_RATIO
+		var arena_offset_y: float = _arena_section.global_position.y - global_position.y
+		# Привязываем ноги к линии пола фона (y~740..960 в 720x1280), не наезжая на HistoryPanel.
+		ground_y = clampf(floor_screen_y - arena_offset_y, arena_size.y * 0.54, arena_size.y - 68.0)
+
+	var dwarf_scale: float = clampf(minf(arena_size.x / 1040.0, (arena_size.y - 150.0) / 510.0), 0.42, 0.72)
 
 	if _arena_floor != null:
 		var floor_top: float = ground_y - 32.0
