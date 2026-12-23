@@ -29,13 +29,13 @@ var _state: DuelState = null
 var _initial_state: DuelState = null
 var _round_results: Array[RoundResult] = []
 var _config: BalanceConfig = null
-var _bot: BotStrategy = null
-var _bot_rng: RandomNumberGenerator = null
+var _transport: DuelTransport = null
 var _player_id: StringName = &""
 var _bot_id: StringName = &""
 
 var _pending_player_action: ActionCommand = null
 var _pending_bot_action: ActionCommand = null
+var _expected_opponent_round: int = 0
 
 var _selection_duration_sec: float = 0.0
 var _selection_time_left_sec: float = 0.0
@@ -63,8 +63,25 @@ func start_duel_from_profiles(
 	bot_seed: int,
 	duel_id: String = ""
 ) -> void:
+	var transport: LocalBotTransport = LocalBotTransport.new(bot, bot_seed)
+	start_duel_from_profiles_with_transport(
+		player_profile,
+		opponent_profile,
+		config,
+		transport,
+		duel_id
+	)
+
+
+func start_duel_from_profiles_with_transport(
+	player_profile: DwarfProfile,
+	opponent_profile: DwarfProfile,
+	config: BalanceConfig,
+	transport: DuelTransport,
+	duel_id: String = ""
+) -> void:
 	if player_profile == null or opponent_profile == null:
-		push_error("DuelController.start_duel_from_profiles: player_profile and opponent_profile must not be null")
+		push_error("DuelController.start_duel_from_profiles_with_transport: player_profile and opponent_profile must not be null")
 		return
 
 	var resolved_cfg: BalanceConfig = config if config != null else BalanceConfig.new()
@@ -78,7 +95,7 @@ func start_duel_from_profiles(
 		opponent_profile,
 		resolved_cfg
 	)
-	start_duel(fighter_a, fighter_b, resolved_cfg, bot, bot_seed, duel_id)
+	start_duel_with_transport(fighter_a, fighter_b, resolved_cfg, transport, duel_id)
 
 
 func start_duel(
@@ -89,20 +106,33 @@ func start_duel(
 	bot_seed: int,
 	duel_id: String = ""
 ) -> void:
+	var transport: LocalBotTransport = LocalBotTransport.new(bot, bot_seed)
+	start_duel_with_transport(fighter_a, fighter_b, config, transport, duel_id)
+
+
+func start_duel_with_transport(
+	fighter_a: CombatantState,
+	fighter_b: CombatantState,
+	config: BalanceConfig,
+	transport: DuelTransport,
+	duel_id: String = ""
+) -> void:
 	if fighter_a == null or fighter_b == null:
-		push_error("DuelController.start_duel: fighter_a and fighter_b must not be null")
+		push_error("DuelController.start_duel_with_transport: fighter_a and fighter_b must not be null")
 		return
 
+	_detach_transport(true)
+
 	_config = config if config != null else BalanceConfig.new()
-	_bot = bot if bot != null else RandomBotStrategy.new()
-	_bot_rng = RandomNumberGenerator.new()
-	_bot_rng.seed = bot_seed
+	var resolved_transport: DuelTransport = transport if transport != null else LocalBotTransport.new(RandomBotStrategy.new(), 0)
+	_attach_transport(resolved_transport)
 
 	_duel_counter += 1
 	var resolved_duel_id: String = duel_id if not duel_id.is_empty() else "duel_%d" % _duel_counter
 
 	_pending_player_action = null
 	_pending_bot_action = null
+	_expected_opponent_round = 0
 	_round_results.clear()
 	_selection_duration_sec = maxf(0.0, _config.selection_duration_sec)
 	_selection_time_left_sec = 0.0
@@ -118,6 +148,7 @@ func start_duel(
 	_player_id = _state.fighter_a.actor_id
 	_bot_id = _state.fighter_b.actor_id
 
+	_transport.on_duel_started(_state.clone(), _config, _bot_id)
 	duel_started.emit(_state.clone(), _config)
 
 	# Защита на случай, если обработчик duel_started уже изменил фазу.
@@ -146,6 +177,9 @@ func submit_player_action(action_id: StringName) -> bool:
 	_pending_player_action = ActionCommand.new(_state.duel_id, _state.round_index, _player_id, action_id)
 	player_action_locked.emit(action_id)
 
+	if _transport != null:
+		_transport.send_player_action(_pending_player_action.clone())
+
 	if _phase == Phase.SELECTING and _pending_player_action != null and _pending_bot_action != null:
 		_resolve_current_round()
 
@@ -167,6 +201,9 @@ func notify_presentation_finished() -> void:
 func step_time(delta: float) -> void:
 	if _paused or delta <= 0.0:
 		return
+
+	if _transport != null:
+		_transport.poll(delta)
 
 	match _phase:
 		Phase.SELECTING:
@@ -194,9 +231,11 @@ func is_paused() -> bool:
 
 
 func reset_to_idle() -> void:
+	_detach_transport(true)
 	_paused = false
 	_pending_player_action = null
 	_pending_bot_action = null
+	_expected_opponent_round = 0
 	_selection_time_left_sec = 0.0
 	_presentation_time_left_sec = 0.0
 	_round_results.clear()
@@ -204,6 +243,10 @@ func reset_to_idle() -> void:
 	_state = null
 	_finished_emitted = false
 	_set_phase(Phase.IDLE)
+
+
+func get_transport() -> DuelTransport:
+	return _transport
 
 
 func get_phase() -> Phase:
@@ -239,23 +282,15 @@ func get_player_ability_unavailable_reason() -> StringName:
 
 
 func get_bot_strategy_id() -> StringName:
-	if _bot == null:
+	if _transport == null:
 		return &""
-	return _bot.get_strategy_id()
+	return _transport.get_opponent_strategy_id()
 
 
 func get_bot_display_name() -> String:
-	if _bot == null:
+	if _transport == null:
 		return ""
-	if _bot is ProfileBotStrategy:
-		var profile_bot: ProfileBotStrategy = _bot as ProfileBotStrategy
-		var profile: BotProfile = profile_bot.get_profile()
-		if profile != null and not profile.display_name.is_empty():
-			return profile.display_name
-	var strategy_id: StringName = _bot.get_strategy_id()
-	if strategy_id == &"random":
-		return "Случайный"
-	return String(strategy_id)
+	return _transport.get_opponent_display_name()
 
 
 func get_selection_time_left() -> float:
@@ -268,7 +303,10 @@ func get_selection_duration() -> float:
 
 func _open_round() -> void:
 	_pending_player_action = null
-	_pending_bot_action = _build_bot_command_for_current_round()
+	_pending_bot_action = null
+	_expected_opponent_round = _state.round_index
+	if _transport != null:
+		_transport.request_opponent_action(_state.clone(), _config)
 	_selection_duration_sec = maxf(0.0, _config.selection_duration_sec)
 	_selection_time_left_sec = _selection_duration_sec
 
@@ -277,15 +315,21 @@ func _open_round() -> void:
 	round_opened.emit(_state.round_index, available, _selection_duration_sec)
 
 
-func _build_bot_command_for_current_round() -> ActionCommand:
-	# Бот делает выбор при открытии раунда по публичному снимку состояния до любого ввода игрока.
-	var chosen: StringName = _bot.choose_action(_state.clone(), _bot_id, _config, _bot_rng)
+func _on_transport_opponent_action_ready(round_index: int, action_id: StringName) -> void:
+	if _state == null or _config == null:
+		return
+	if round_index != _expected_opponent_round or round_index != _state.round_index:
+		return
+	if _pending_bot_action != null:
+		return
+
+	var chosen: StringName = action_id
 	if not CombatResolver.is_action_available(_state, _bot_id, chosen, _config):
 		var available: Array[StringName] = CombatResolver.get_available_actions(_state, _bot_id, _config)
 		if not available.is_empty():
 			push_warning(
-				"DuelController: bot '%s' returned unavailable action '%s'; fallback to '%s'" % [
-					String(_bot.get_strategy_id()),
+				"DuelController: transport '%s' returned unavailable action '%s'; fallback to '%s'" % [
+					String(_transport.get_transport_id()) if _transport != null else "unknown",
 					String(chosen),
 					String(available[0]),
 				]
@@ -293,7 +337,28 @@ func _build_bot_command_for_current_round() -> ActionCommand:
 			chosen = available[0]
 		else:
 			chosen = CombatActions.PASS
-	return ActionCommand.new(_state.duel_id, _state.round_index, _bot_id, chosen)
+
+	_pending_bot_action = ActionCommand.new(_state.duel_id, _state.round_index, _bot_id, chosen)
+
+	if _phase == Phase.SELECTING and _pending_player_action != null and _pending_bot_action != null:
+		_resolve_current_round()
+
+
+func _attach_transport(transport: DuelTransport) -> void:
+	_transport = transport
+	if _transport != null and not _transport.opponent_action_ready.is_connected(_on_transport_opponent_action_ready):
+		var err: Error = _transport.opponent_action_ready.connect(_on_transport_opponent_action_ready)
+		if err != OK:
+			push_error("DuelController: failed to connect DuelTransport.opponent_action_ready (error %d)" % err)
+
+
+func _detach_transport(clear_reference: bool) -> void:
+	if _transport != null:
+		if _transport.opponent_action_ready.is_connected(_on_transport_opponent_action_ready):
+			_transport.opponent_action_ready.disconnect(_on_transport_opponent_action_ready)
+		_transport.close()
+	if clear_reference:
+		_transport = null
 
 
 func _handle_selection_timeout() -> void:
@@ -346,9 +411,10 @@ func _resolve_current_round() -> void:
 func _finish_duel() -> void:
 	_pending_player_action = null
 	_pending_bot_action = null
+	_expected_opponent_round = 0
+	_detach_transport(false)
 	_selection_time_left_sec = 0.0
 	_presentation_time_left_sec = 0.0
-
 	_set_phase(Phase.FINISHED)
 	if _finished_emitted or _state == null:
 		return

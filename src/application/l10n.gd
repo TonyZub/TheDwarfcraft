@@ -319,6 +319,8 @@ static func bot_name(profile_id: StringName, fallback: String = "") -> String:
 		return t(&"BOT_GENERIC_NAME", fallback if not fallback.is_empty() else "БОТ")
 	if raw == "random_bot" or raw == "random":
 		return t(&"BOT_RANDOM_NAME", fallback if not fallback.is_empty() else "Случайный")
+	if raw == "ghost_bot" or raw == "ghost":
+		return t(&"BOT_GHOST_NAME", fallback if not fallback.is_empty() else "Призрак")
 
 	var clean: String = raw.trim_prefix("bot_")
 	var key: StringName = StringName("BOT_%s_NAME" % clean.to_upper())
@@ -445,6 +447,24 @@ static func finish_reason_text(
 			return t(&"REASON_ROUND_LIMIT_DRAW", "Лимит раундов — равная доля HP")
 		_:
 			return t(&"REASON_DUEL_FINISHED", "Дуэль завершена")
+
+
+static func ghost_error_text(error_code: StringName) -> String:
+	match error_code:
+		GhostCodec.ERR_EMPTY_INPUT:
+			return t(&"GHOST_ERR_EMPTY_INPUT", "Вставь код DC1-... или ссылку")
+		GhostCodec.ERR_INVALID_FORMAT:
+			return t(&"GHOST_ERR_INVALID_FORMAT", "Неверный формат кода (нужен DC1-...)")
+		GhostCodec.ERR_UNSUPPORTED_VERSION:
+			return t(&"GHOST_ERR_UNSUPPORTED_VERSION", "Код создан в другой версии игры")
+		GhostCodec.ERR_BAD_CHECKSUM:
+			return t(&"GHOST_ERR_BAD_CHECKSUM", "Код повреждён или скопирован не полностью")
+		GhostCodec.ERR_UNKNOWN_PART:
+			return t(&"GHOST_ERR_UNKNOWN_PART", "В коде указана неизвестная часть дварфа")
+		GhostCodec.ERR_CATALOG_INCOMPLETE:
+			return t(&"GHOST_ERR_CATALOG_INCOMPLETE", "Каталог частей не загружен")
+		_:
+			return ""
 
 
 static func dwarf_display_name(raw_name: String) -> String:

@@ -80,6 +80,10 @@ var _settings: SettingsStore.SettingsData = null
 var _dynasty: DynastyState = null
 
 var _match_counter: int = 0
+var _ghost_match_counter: int = 0
+var _is_ghost_duel_active: bool = false
+var _active_ghost_challenge: GhostChallenge = null
+var _pending_initial_ghost_result: GhostCodec.DecodeResult = null
 var _seed_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -216,6 +220,97 @@ func get_save_store() -> CareerSaveStore:
 	return _save_store
 
 
+func is_ghost_duel_active() -> bool:
+	return _is_ghost_duel_active
+
+
+func get_active_ghost_challenge() -> GhostChallenge:
+	return _active_ghost_challenge.clone() if _active_ghost_challenge != null else null
+
+
+func get_pending_initial_ghost_result() -> GhostCodec.DecodeResult:
+	return _pending_initial_ghost_result
+
+
+func build_ghost_code_for_active_career() -> String:
+	if _dynasty == null or _dynasty.active_career == null:
+		return ""
+	return GhostCodec.encode_from_career(_dynasty.active_career)
+
+
+func build_ghost_code_for_ancestor(record: AncestorRecord) -> String:
+	if record == null:
+		return ""
+	return GhostCodec.encode_from_ancestor(record)
+
+
+func copy_ghost_challenge(code: String) -> String:
+	var share_text: String = WebGhostLink.build_share_text(code)
+	if share_text.is_empty():
+		return ""
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("headless"):
+		DisplayServer.clipboard_set(share_text)
+	_play_ui_tap()
+	return share_text
+
+
+func parse_ghost_challenge(raw_input: String) -> GhostCodec.DecodeResult:
+	var cfg: BalanceConfig = _get_variation_balance_config()
+	return GhostCodec.decode(raw_input, _part_catalog, cfg)
+
+
+func start_ghost_duel(challenge: GhostChallenge, bot_seed: int = -1) -> bool:
+	close_rules_overlay()
+	if challenge == null or _controller == null:
+		return false
+	if _part_catalog == null or not _part_catalog.is_complete():
+		return false
+
+	var ghost_cfg: BalanceConfig = _get_variation_balance_config()
+	var opponent_profile: DwarfProfile = challenge.build_dwarf_profile(_part_catalog, ghost_cfg)
+	if opponent_profile == null:
+		return false
+
+	var player_profile: DwarfProfile = _resolve_ghost_duel_player_profile(ghost_cfg)
+	if player_profile == null:
+		return false
+
+	_is_ghost_duel_active = true
+	_active_ghost_challenge = challenge.clone()
+	_sync_duel_screen_career_context()
+	_sync_duel_screen_ghost_context()
+
+	var resolved_bot_seed: int = bot_seed if bot_seed >= 0 else _next_random_seed()
+	var ghost_bot: GhostBotStrategy = GhostBotStrategy.new(_active_ghost_challenge)
+	var transport: LocalBotTransport = LocalBotTransport.new(ghost_bot, resolved_bot_seed)
+
+	_ghost_match_counter += 1
+	var duel_id: String = "ghost_%d" % _ghost_match_counter
+
+	_set_screen_state(ScreenState.DUEL if _duel_screen != null else ScreenState.FALLBACK)
+	_controller.start_duel_from_profiles_with_transport(
+		player_profile,
+		opponent_profile,
+		ghost_cfg,
+		transport,
+		duel_id
+	)
+	return true
+
+
+func start_ghost_duel_from_input(raw_input: String, bot_seed: int = -1) -> GhostCodec.DecodeResult:
+	var res: GhostCodec.DecodeResult = parse_ghost_challenge(raw_input)
+	if res.ok and res.challenge != null:
+		var _started: bool = start_ghost_duel(res.challenge, bot_seed)
+	return res
+
+
+func rematch_ghost_duel(bot_seed: int = -1) -> bool:
+	if _active_ghost_challenge == null:
+		return false
+	return start_ghost_duel(_active_ghost_challenge, bot_seed)
+
+
 func set_sound_enabled(enabled: bool) -> void:
 	if _settings == null:
 		_settings = SettingsStore.SettingsData.new()
@@ -256,6 +351,7 @@ func toggle_locale() -> String:
 
 func set_core_lab_mode(enabled: bool = true) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if enabled:
 		forced_mode = AppMode.CORE_LAB
 		_active_mode = AppMode.CORE_LAB
@@ -285,6 +381,7 @@ func set_core_lab_mode(enabled: bool = true) -> void:
 
 func set_variation_mode(enabled: bool = true) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if enabled:
 		forced_mode = AppMode.VARIATION
 		_active_mode = AppMode.VARIATION if (_part_catalog != null and _part_catalog.is_complete()) else AppMode.CORE_LAB
@@ -304,6 +401,7 @@ func configure_variation_runtime(
 	bot_profiles: Array[BotProfile] = []
 ) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	forced_mode = AppMode.VARIATION
 	_part_catalog = catalog
 	_active_mode = AppMode.VARIATION if (_part_catalog != null and _part_catalog.is_complete()) else AppMode.CORE_LAB
@@ -327,6 +425,7 @@ func select_bot_profile(profile_id: StringName) -> void:
 
 func open_main_menu() -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if _controller != null:
 		var phase: DuelController.Phase = _controller.get_phase()
 		if phase != DuelController.Phase.IDLE and phase != DuelController.Phase.FINISHED:
@@ -393,6 +492,7 @@ func close_rules_overlay() -> void:
 
 func start_new_dynasty(initial_seed: int = -1) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if _part_catalog == null or not _part_catalog.is_complete():
 		push_error("Main.start_new_dynasty: complete DwarfPartCatalog is required")
 		return
@@ -416,6 +516,7 @@ func start_new_dynasty(initial_seed: int = -1) -> void:
 
 func enter_tavern(bot_seed: int = -1, opponent_seed: int = -1) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if not is_career_enabled():
 		start_new_duel(bot_seed, opponent_seed)
 		return
@@ -431,6 +532,7 @@ func enter_tavern(bot_seed: int = -1, opponent_seed: int = -1) -> void:
 
 func open_retirement_screen() -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if not is_career_enabled() or _dynasty == null or _dynasty.active_career == null:
 		return
 	CareerService.refresh_summary(_dynasty.active_career)
@@ -467,6 +569,7 @@ func confirm_inheritance(inherited_slot: StringName, successor_seed: int = -1) -
 
 func start_new_duel(bot_seed: int = -1, opponent_seed: int = -1) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if _controller == null:
 		return
 	if _balance_config == null:
@@ -539,6 +642,7 @@ func reroll_player_and_start_duel(
 
 func start_fixed_duel(bot_seed: int = -1) -> void:
 	close_rules_overlay()
+	_clear_ghost_duel_context()
 	if _controller == null:
 		return
 	_balance_config = _load_balance_config(false)
@@ -610,6 +714,19 @@ func _boot_main_menu_mode() -> void:
 		if _dynasty.active_career != null and _dynasty.active_career.profile != null:
 			_current_player_profile = _dynasty.active_career.profile.clone()
 	open_main_menu()
+	_check_initial_web_ghost_link()
+
+
+func _check_initial_web_ghost_link() -> void:
+	_pending_initial_ghost_result = null
+	var initial_param: String = WebGhostLink.read_initial_ghost_param()
+	if initial_param.is_empty():
+		return
+	var res: GhostCodec.DecodeResult = parse_ghost_challenge(initial_param)
+	_pending_initial_ghost_result = res
+	if _main_menu_screen != null and _main_menu_screen.has_method(&"open_ghost_dialog"):
+		var preview: GhostChallenge = res.challenge.clone() if (res.ok and res.challenge != null) else null
+		var _opened: Variant = _main_menu_screen.call(&"open_ghost_dialog", initial_param, preview, res.error_code)
 
 
 func _boot_career_mode() -> void:
@@ -698,6 +815,10 @@ func _on_controller_duel_finished(
 	if _sfx != null:
 		var _outcome_sfx: StringName = _sfx.play_for_duel_outcome(outcome)
 
+	# Инвариант Этапа 5A: дуэль с призраком никогда не меняет CareerState и career_save.json.
+	if _is_ghost_duel_active:
+		return
+
 	if not is_career_enabled() or _dynasty == null or _dynasty.active_career == null:
 		return
 	if final_state == null:
@@ -771,9 +892,41 @@ func _sync_duel_screen_career_context() -> void:
 	if _duel_screen == null or not _duel_screen.has_method(&"set_career_context"):
 		return
 	var context: CareerState = null
-	if is_career_enabled() and _dynasty != null and _dynasty.active_career != null:
+	if not _is_ghost_duel_active and is_career_enabled() and _dynasty != null and _dynasty.active_career != null:
 		context = _dynasty.active_career.clone()
 	var _res: Variant = _duel_screen.call(&"set_career_context", context)
+
+
+func _sync_duel_screen_ghost_context() -> void:
+	if _duel_screen == null or not _duel_screen.has_method(&"set_ghost_context"):
+		return
+	var ghost_copy: GhostChallenge = _active_ghost_challenge.clone() if (_is_ghost_duel_active and _active_ghost_challenge != null) else null
+	var _res: Variant = _duel_screen.call(&"set_ghost_context", ghost_copy)
+
+
+func _clear_ghost_duel_context() -> void:
+	var was_active: bool = _is_ghost_duel_active or _active_ghost_challenge != null
+	_is_ghost_duel_active = false
+	_active_ghost_challenge = null
+	if was_active:
+		_sync_duel_screen_ghost_context()
+		_sync_duel_screen_career_context()
+
+
+func _get_variation_balance_config() -> BalanceConfig:
+	if _balance_config != null and _balance_config.ruleset_version != "0.2-core-lab":
+		return _balance_config
+	return _load_balance_config(true)
+
+
+func _resolve_ghost_duel_player_profile(ghost_cfg: BalanceConfig) -> DwarfProfile:
+	if _dynasty != null and _dynasty.active_career != null and _dynasty.active_career.profile != null:
+		return _dynasty.active_career.profile.clone()
+	if _current_player_profile != null:
+		return _current_player_profile.clone()
+	if _part_catalog != null and _part_catalog.is_complete():
+		return DwarfGenerator.generate(_part_catalog, ghost_cfg, SHOWCASE_DWARF_SEED, "guest_ghost_challenger")
+	return null
 
 
 func _sync_sound_ui_state() -> void:
@@ -917,6 +1070,7 @@ func _try_mount_duel_screen() -> bool:
 		push_error("Main: DuelScreen is missing required method bind_controller(controller)")
 
 	_connect_if_signal(screen, &"rematch_requested", _on_rematch_requested, true)
+	_connect_if_signal(screen, &"ghost_rematch_requested", _on_ghost_rematch_requested, false)
 	_connect_if_signal(screen, &"new_dwarf_requested", _on_new_dwarf_requested, false)
 	_connect_if_signal(screen, &"retirement_requested", _on_retirement_requested, false)
 	_connect_if_signal(screen, &"rules_requested", _on_rules_requested, false)
@@ -947,6 +1101,8 @@ func _mount_career_screens() -> void:
 			_connect_if_signal(retirement, &"inheritance_confirmed", _on_inheritance_confirmed, false)
 			_connect_if_signal(retirement, &"menu_requested", _on_menu_requested, false)
 			_connect_if_signal(retirement, &"locale_toggled", _on_locale_toggled, false)
+			_connect_if_signal(retirement, &"share_ghost_requested", _on_share_ghost_requested, false)
+			_connect_if_signal(retirement, &"ghost_challenge_copy_requested", _on_ghost_challenge_copy_requested, false)
 
 
 func _mount_stage4_screens() -> void:
@@ -955,6 +1111,8 @@ func _mount_stage4_screens() -> void:
 		if menu != null:
 			menu.visible = false
 			_main_menu_screen = menu
+			if menu.has_method(&"set_ghost_catalog"):
+				var _cat_res: Variant = menu.call(&"set_ghost_catalog", _part_catalog, _get_variation_balance_config())
 			_connect_if_signal(menu, &"continue_requested", _on_continue_requested, false)
 			_connect_if_signal(menu, &"new_dynasty_requested", _on_new_dynasty_requested, false)
 			_connect_if_signal(menu, &"hall_requested", _on_hall_requested, false)
@@ -962,6 +1120,7 @@ func _mount_stage4_screens() -> void:
 			_connect_if_signal(menu, &"sound_toggled", _on_sound_toggled, false)
 			_connect_if_signal(menu, &"locale_toggled", _on_locale_toggled, false)
 			_connect_if_signal(menu, &"locale_selected", _on_locale_selected, false)
+			_connect_if_signal(menu, &"ghost_duel_requested", _on_ghost_duel_requested, false)
 
 	if _hall_screen == null and ResourceLoader.exists(HALL_OF_ANCESTORS_SCENE_PATH):
 		var hall: Control = _instantiate_control_scene(HALL_OF_ANCESTORS_SCENE_PATH, "HallOfAncestorsScreen")
@@ -970,6 +1129,8 @@ func _mount_stage4_screens() -> void:
 			_hall_screen = hall
 			_connect_if_signal(hall, &"back_requested", _on_menu_requested, false)
 			_connect_if_signal(hall, &"locale_toggled", _on_locale_toggled, false)
+			_connect_if_signal(hall, &"share_ancestor_ghost_requested", _on_share_ancestor_ghost_requested, false)
+			_connect_if_signal(hall, &"ghost_challenge_copy_requested", _on_ghost_challenge_copy_requested, false)
 
 
 func _mount_rules_overlay() -> void:
@@ -1070,7 +1231,60 @@ func _on_enter_tavern_requested() -> void:
 
 func _on_rematch_requested() -> void:
 	_play_ui_tap()
+	if _is_ghost_duel_active:
+		var _ok: bool = rematch_ghost_duel()
+		return
 	start_new_duel()
+
+
+func _on_ghost_rematch_requested() -> void:
+	_play_ui_tap()
+	var _ok: bool = rematch_ghost_duel()
+
+
+func _on_ghost_duel_requested(payload: Variant) -> void:
+	_play_ui_tap()
+	if payload is GhostChallenge:
+		var _ok: bool = start_ghost_duel(payload as GhostChallenge)
+	elif payload is String:
+		var _res: GhostCodec.DecodeResult = start_ghost_duel_from_input(payload as String)
+
+
+func _on_share_ghost_requested() -> void:
+	var code: String = build_ghost_code_for_active_career()
+	if code.is_empty():
+		return
+	var _copied: String = copy_ghost_challenge(code)
+	if _retirement_screen != null and _retirement_screen.has_method(&"show_copy_toast"):
+		var _t: Variant = _retirement_screen.call(&"show_copy_toast")
+
+
+func _on_share_ancestor_ghost_requested(record: AncestorRecord) -> void:
+	var code: String = build_ghost_code_for_ancestor(record)
+	if code.is_empty():
+		return
+	var _copied: String = copy_ghost_challenge(code)
+	if _hall_screen != null and _hall_screen.has_method(&"show_copy_toast"):
+		var _t: Variant = _hall_screen.call(&"show_copy_toast")
+
+
+func _on_ghost_challenge_copy_requested(payload: Variant = null) -> void:
+	var code: String = ""
+	if payload is String:
+		code = payload as String
+	elif payload is AncestorRecord:
+		code = build_ghost_code_for_ancestor(payload as AncestorRecord)
+	elif payload is CareerState:
+		code = GhostCodec.encode_from_career(payload as CareerState)
+	else:
+		code = build_ghost_code_for_active_career()
+	if code.is_empty():
+		return
+	var _copied: String = copy_ghost_challenge(code)
+	if _screen_state == ScreenState.RETIREMENT and _retirement_screen != null and _retirement_screen.has_method(&"show_copy_toast"):
+		var _t1: Variant = _retirement_screen.call(&"show_copy_toast")
+	elif _screen_state == ScreenState.HALL_OF_ANCESTORS and _hall_screen != null and _hall_screen.has_method(&"show_copy_toast"):
+		var _t2: Variant = _hall_screen.call(&"show_copy_toast")
 
 
 func _on_new_dwarf_requested() -> void:
