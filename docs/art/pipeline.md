@@ -95,12 +95,12 @@ godot --headless --path . --import
 | Файл | Инструмент | Размеры / формат | Вес | BBox (`x0,y0,x1,y1`) | Альфа (`semi` / `dust` / `fringe`) | Статус |
 |---|---|---|---:|---|---|---|
 | `assets/dwarves/base_mannequin.png` | Python / Pillow (`tools/art/build_mannequin.py`) | `512×512` PNG RGBA | `24.7 КБ` | полный холст (шаблон) | — | PASS |
-| `assets/dwarves/ref_dwarf/legs.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `28.9 КБ` | `(183, 338, 329, 471)` | `2.3%` / `0.00%` / `0.00%` | PASS |
-| `assets/dwarves/ref_dwarf/torso.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `51.7 КБ` | `(176, 208, 336, 395)` | `1.7%` / `0.00%` / `0.68%` | PASS |
-| `assets/dwarves/ref_dwarf/head.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `55.5 КБ` | `(177, 74, 342, 301)` | `2.4%` / `0.00%` / `0.00%` | PASS |
-| `assets/dwarves/ref_dwarf/front_arm.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `48.2 КБ` | `(185, 218, 442, 372)` | `4.1%` / `0.00%` / `0.00%` | PASS |
+| `assets/dwarves/ref_dwarf/legs.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `28.3 КБ` | `(183, 338, 329, 471)` | `2.5%` / `0.00%` / `0.00%` | PASS |
+| `assets/dwarves/ref_dwarf/torso.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `50.9 КБ` | `(176, 208, 336, 395)` | `1.7%` / `0.00%` / `0.00%` | PASS |
+| `assets/dwarves/ref_dwarf/head.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `54.6 КБ` | `(177, 74, 342, 301)` | `2.4%` / `0.00%` / `0.00%` | PASS |
+| `assets/dwarves/ref_dwarf/front_arm.png` | Nano Banana (`image-generator`) + `clean_sprite.py` | `512×512` PNG RGBA | `46.8 КБ` | `(185, 218, 442, 372)` | `4.1%` / `0.00%` / `0.00%` | PASS |
 
-- **Суммарный вес эталонного дварфа `ref_dwarf` (4 слоя):** **`184.3 КБ`** (при бюджете `<= 350 КБ` под Web/APK `DEC-004`).
+- **Суммарный вес эталонного дварфа `ref_dwarf` (4 слоя):** **`180.6 КБ`** (при бюджете `<= 350 КБ` под Web/APK `DEC-004`).
 - **Попиксельный перехлёст суставов (под повороты `±30°`):**
   - `legs ∩ torso` (`waist`): **`5708 px`** (минимум `150 px`);
   - `torso ∩ head` (`neck`): **`5621 px`** (минимум `150 px`);
@@ -133,24 +133,25 @@ godot --headless --path . --import
 
 | Файл (`512×512` PNG RGBA) | Слот / `part_id` | Вес | BBox (`x0,y0,x1,y1`) | Альфа (`semi` / `dust` / `fringe`) | Посадка (`clean_sprite.py`) | Статус |
 |---|---|---:|---|---|---|---|
-| `assets/dwarves/parts/head/head_bucket.png` | `head_bucket` | `69.4 КБ` | `(177, 68, 343, 299)` | `2.4%` / `0.00%` / `0.00%` | `--anchor 260,300 --target-height 232 --align-x center --align-y bottom --strip-white-holes` | PASS |
-| `assets/dwarves/parts/head/head_bard.png` | `head_bard` | `85.3 КБ` | `(149, 44, 366, 299)` | `3.1%` / `0.00%` / `0.00%` | `--anchor 258,300 --target-height 256 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/head/head_horned.png` | `head_horned` | `63.5 КБ` | `(180, 53, 344, 304)` | `3.5%` / `0.00%` / `0.00%` | `--anchor 262,305 --target-height 252 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_blacksmith_torso.png` | `torso_blacksmith` | `50.7 КБ` | `(185, 208, 326, 395)` | `2.4%` / `0.00%` / `0.17%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_blacksmith_front_arm.png` | `torso_blacksmith` | `45.2 КБ` | `(185, 222, 414, 352)` | `3.4%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top` | PASS |
-| `assets/dwarves/parts/torso/torso_brewer_torso.png` | `torso_brewer` | `60.7 КБ` | `(178, 208, 334, 395)` | `2.2%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_brewer_front_arm.png` | `torso_brewer` | `46.9 КБ` | `(185, 222, 419, 348)` | `3.8%` / `0.00%` / `0.14%` | `--anchor 185,222 --target-width 235 --align-x left --align-y top --strip-white-holes` | PASS |
-| `assets/dwarves/parts/torso/torso_bouncer_torso.png` | `torso_bouncer` | `65.1 КБ` | `(168, 208, 343, 395)` | `1.7%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_bouncer_front_arm.png` | `torso_bouncer` | `59.0 КБ` | `(185, 220, 422, 374)` | `2.8%` / `0.00%` / `0.00%` | `--anchor 185,220 --target-width 238 --align-x left --align-y top` | PASS |
-| `assets/dwarves/parts/legs/legs_iron_boots.png` | `legs_iron_boots` | `31.3 КБ` | `(178, 338, 333, 471)` | `4.3%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/legs/legs_slippers.png` | `legs_slippers` | `41.0 КБ` | `(180, 338, 332, 471)` | `2.9%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom --strip-white-holes` | PASS |
-| `assets/dwarves/parts/legs/legs_pegleg.png` | `legs_pegleg` | `28.8 КБ` | `(187, 338, 324, 471)` | `3.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/head/head_bucket.png` | `head_bucket` | `68.1 КБ` | `(177, 68, 343, 299)` | `2.5%` / `0.00%` / `0.00%` | `--anchor 260,300 --target-height 232 --align-x center --align-y bottom --strip-white-holes` | PASS |
+| `assets/dwarves/parts/head/head_bard.png` | `head_bard` | `83.3 КБ` | `(149, 44, 366, 299)` | `3.1%` / `0.00%` / `0.00%` | `--anchor 258,300 --target-height 256 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/head/head_horned.png` | `head_horned` | `62.3 КБ` | `(180, 53, 344, 304)` | `3.5%` / `0.00%` / `0.00%` | `--anchor 262,305 --target-height 252 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_blacksmith_torso.png` | `torso_blacksmith` | `49.7 КБ` | `(185, 208, 326, 395)` | `2.4%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_blacksmith_front_arm.png` | `torso_blacksmith` | `44.2 КБ` | `(185, 222, 414, 352)` | `3.4%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/torso/torso_brewer_torso.png` | `torso_brewer` | `59.8 КБ` | `(178, 208, 334, 395)` | `2.2%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_brewer_front_arm.png` | `torso_brewer` | `45.7 КБ` | `(185, 222, 419, 348)` | `3.9%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 235 --align-x left --align-y top --strip-white-holes` | PASS |
+| `assets/dwarves/parts/torso/torso_bouncer_torso.png` | `torso_bouncer` | `64.1 КБ` | `(168, 208, 343, 395)` | `1.7%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/torso/torso_bouncer_front_arm.png` | `torso_bouncer` | `57.8 КБ` | `(185, 220, 422, 374)` | `2.8%` / `0.00%` / `0.00%` | `--anchor 185,220 --target-width 238 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/legs/legs_iron_boots.png` | `legs_iron_boots` | `30.4 КБ` | `(178, 338, 333, 471)` | `4.3%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
+| `assets/dwarves/parts/legs/legs_slippers.png` | `legs_slippers` | `40.2 КБ` | `(180, 338, 332, 471)` | `3.1%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom --strip-white-holes` | PASS |
+| `assets/dwarves/parts/legs/legs_pegleg.png` | `legs_pegleg` | `28.0 КБ` | `(187, 338, 324, 471)` | `3.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
 
-- **Суммарный вес каталога (12 спрайтов):** **`646.9 КБ`** (все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
+- **Суммарный вес каталога (12 спрайтов):** **`633.7 КБ`** (все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
 - **Проверка всех `27/27` комбинаций (`3×3×3`):**
-  - максимальный вес собранного дварфа: **`250.4 КБ`** (при бюджете `<= 350 КБ/дварф`);
+  - максимальный вес собранного дварфа: **`245.5 КБ`** (при бюджете `<= 350 КБ/дварф`);
   - минимальный попиксельный перехлёст суставов среди всех 27 сборок: `waist = 4732 px`, `neck = 5126 px`, `shoulder = 9224 px` (требуется `>= 150 px`).
   - внутренние замкнутые `#FFFFFF` полости (под дужкой ведра `head_bucket`, внутри ручки кружки `torso_brewer_front_arm`, между ногами/ушками `legs_slippers` и между ногами `ref_dwarf/legs`) вычищены (`clean_sprite.py --strip-white-holes` / `--hole-seed`) и проверяются автоматически в `validate_sprites.py`.
+  - жёсткий defringe (`clean_sprite.py --defringe-only` / `hard_defringe_ink`) перекрашивает RGB всех граничных полупрозрачных пикселей в цвет тёмного ink-контура `#161218` и зачищает отбеленный 1-px ободок; в `validate_sprites.py` закреплён строгий порог **`fringe = 0.00%`** (`MAX_BRIGHT_FRINGE_RATIO = 0.0` в `rig_spec.py`).
 
 ### 5.2. Резюме промптов каталога Этапа 2 (поверх общего стилевого блока §4.2)
 

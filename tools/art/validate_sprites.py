@@ -156,12 +156,19 @@ def validate_single_sprite(
     dust_ratio = dust_pixels / opaque_pixels
     semi_ratio = semi_pixels / opaque_pixels
 
-    # Bright neutral fringe on exterior semi-transparent boundary
+    # Bright halo / light fringe on any transparent-to-foreground boundary (outer & interior holes).
+    # Style A (DEC-001) uses a thick dark ink outline, so edge semi-transparent pixels must never be
+    # light/gray (luma >= 80), and opaque 1px rim pixels must never be bleached white/gray (luma >= 120).
     transparent = alpha == 0
     outer_edge = _dilate_once(transparent) & nonzero_mask
     luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
     sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
-    bright_fringe_pixels = int(np.sum(outer_edge & (alpha <= 215) & (luma >= 200.0) & (sat <= 35.0)))
+    bright_fringe_pixels = int(
+        np.sum(
+            (outer_edge & (alpha <= 254) & (luma >= 80.0))
+            | (outer_edge & (alpha == 255) & (luma >= 120.0) & (sat <= 35.0))
+        )
+    )
     outer_edge_count = max(1, int(np.sum(outer_edge)))
     bright_fringe_ratio = bright_fringe_pixels / outer_edge_count
 

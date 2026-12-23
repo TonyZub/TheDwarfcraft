@@ -44,7 +44,7 @@ MIN_CANVAS_MARGIN_PX: int = 4
 # Alpha cleanliness thresholds (Style A thick black outline, DEC-001).
 MAX_ALPHA_DUST_RATIO: float = 0.001       # pixels with 1 <= a <= 16 vs opaque pixels
 MAX_SEMI_ALPHA_RATIO: float = 0.14        # pixels with 1 <= a <= 254 vs opaque pixels
-MAX_BRIGHT_FRINGE_RATIO: float = 0.015    # bright neutral semi-transparent edge pixels
+MAX_BRIGHT_FRINGE_RATIO: float = 0.0      # strictly 0.00%: zero bright/halo edge pixels on dark tavern bg
 
 # Minimum overlap between connected layers (pixels) to avoid gaps at +/-30 deg rotation.
 MIN_JOINT_OVERLAP_PX: int = 150

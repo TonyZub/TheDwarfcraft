@@ -113,6 +113,77 @@ def _dilate_once(mask: np.ndarray) -> np.ndarray:
     return out
 
 
+INK_OUTLINE_RGB = np.array([22.0, 18.0, 24.0], dtype=np.float32)  # Style A dark ink (#161218)
+
+
+def hard_defringe_ink(
+    img: Image.Image,
+    ink_rgb: np.ndarray = INK_OUTLINE_RGB,
+    passes: int = 2,
+) -> Image.Image:
+    """Eliminate any bright/white alpha halo along Style A dark-ink sprite edges.
+
+    1. Strips bleached neutral outer 1px rim pixels (bright residuals from #FFFFFF bg).
+    2. Replaces RGB of all boundary semi-transparent pixels (0 < alpha < 255) that are
+       lighter than the dark ink outline with ink_rgb, keeping smooth anti-aliased alpha
+       so sprites blend cleanly over dark backgrounds (e.g., tavern_arena.png).
+    3. Removes alpha dust (<= 24) and zeros RGB on fully transparent pixels.
+    """
+    rgba = np.array(img.convert("RGBA"), dtype=np.uint8)
+    rgb = rgba[:, :, :3].astype(np.float32)
+    alpha = rgba[:, :, 3].astype(np.float32)
+
+    for _ in range(max(1, passes)):
+        transparent = alpha == 0.0
+        edge1 = _dilate_once(transparent) & (alpha > 0.0)
+        luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+        sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
+
+        # Remove very bright bleached semi-transparent fringe completely
+        very_bright_semi = edge1 & (alpha < 255.0) & (luma >= 185.0) & (sat <= 40.0)
+        alpha[very_bright_semi] = 0.0
+
+        # Bleached opaque 1px rim pixels sitting right against transparency (e.g. hole borders):
+        # if very white -> strip; if mid-light gray -> recolor to dark ink with softened alpha.
+        transparent = alpha == 0.0
+        edge1 = _dilate_once(transparent) & (alpha > 0.0)
+        bleached_opaque_hi = edge1 & (alpha == 255.0) & (luma >= 195.0) & (sat <= 35.0)
+        alpha[bleached_opaque_hi] = 0.0
+
+        bleached_opaque_mid = edge1 & (alpha == 255.0) & (luma >= 115.0) & (luma < 195.0) & (sat <= 35.0)
+        if np.any(bleached_opaque_mid):
+            rgb[bleached_opaque_mid] = ink_rgb
+            # Soften alpha proportionally so contour stays crisp without thickening
+            t = np.clip((195.0 - luma[bleached_opaque_mid]) / 80.0, 0.35, 1.0)
+            alpha[bleached_opaque_mid] = np.round(t * 255.0)
+
+    # Final pass: recolor ALL remaining semi-transparent boundary pixels (edge1 + edge2)
+    # whose luminance exceeds dark ink so ZERO white/gray halo can survive over dark backgrounds.
+    transparent = alpha == 0.0
+    edge1 = _dilate_once(transparent) & (alpha > 0.0)
+    edge2 = _dilate_once(edge1) & (alpha > 0.0)
+    border_band = edge1 | edge2
+
+    luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    sat = np.max(rgb, axis=2) - np.min(rgb, axis=2)
+
+    semi_bright = border_band & (alpha > 0.0) & (alpha < 255.0) & (luma >= 60.0)
+    if np.any(semi_bright):
+        rgb[semi_bright] = ink_rgb
+
+    # Any lingering opaque bright neutral 1px rim next to transparency -> clamp to ink
+    rim_bright = edge1 & (alpha == 255.0) & (luma >= 115.0) & (sat <= 35.0)
+    if np.any(rim_bright):
+        rgb[rim_bright] = ink_rgb
+
+    # Clean alpha dust and zero RGB on fully transparent pixels
+    alpha[alpha <= 24.0] = 0.0
+    rgb[alpha == 0.0] = 0.0
+
+    out = np.dstack([np.round(rgb).astype(np.uint8), np.round(alpha).astype(np.uint8)])
+    return Image.fromarray(out, mode="RGBA")
+
+
 def clean_rgba(
     img: Image.Image,
     bg_mode: str = "auto",
@@ -190,7 +261,7 @@ def clean_rgba(
     rgb[fully_transparent] = 0.0
 
     out = np.dstack([np.round(rgb).astype(np.uint8), np.round(alpha).astype(np.uint8)])
-    return Image.fromarray(out, mode="RGBA")
+    return hard_defringe_ink(Image.fromarray(out, mode="RGBA"), passes=max(1, defringe_passes))
 
 
 def place_on_canvas(
@@ -238,7 +309,7 @@ def place_on_canvas(
             arr[bright_edge, 1] = 20
             arr[bright_edge, 2] = 26
         arr[a == 0, :3] = 0
-        cropped = Image.fromarray(arr, mode="RGBA")
+        cropped = hard_defringe_ink(Image.fromarray(arr, mode="RGBA"), passes=1)
         cw, ch = nw, nh
 
     if align_x == "left":
@@ -364,7 +435,9 @@ def punch_interior_holes(
     rgb[alpha == 0.0] = 0.0
 
     out = np.dstack([np.round(rgb).astype(np.uint8), np.round(alpha).astype(np.uint8)])
-    return Image.fromarray(out, mode="RGBA"), int(np.sum((alpha == 0.0) & (rgba[:, :, 3] > 0)))
+    cleaned_img = hard_defringe_ink(Image.fromarray(out, mode="RGBA"), passes=1)
+    cleaned_arr = np.array(cleaned_img, dtype=np.uint8)
+    return cleaned_img, int(np.sum((cleaned_arr[:, :, 3] == 0) & (rgba[:, :, 3] > 0)))
 
 
 def main() -> int:
@@ -380,6 +453,7 @@ def main() -> int:
     parser.add_argument("--strip-white-holes", action="store_true", help="Auto-detect and remove enclosed pure-white background holes")
     parser.add_argument("--hole-seed", action="append", default=[], help="Explicit x,y seed inside an interior white hole (repeatable)")
     parser.add_argument("--holes-only", action="store_true", help="Only punch interior holes on an already-cleaned RGBA PNG")
+    parser.add_argument("--defringe-only", action="store_true", help="Only run hard ink defringe on an already-cleaned RGBA PNG")
     parser.add_argument("--canvas", type=int, default=0, help="Target square canvas size (0 = keep original size)")
     parser.add_argument("--anchor", type=str, default="256,472", help="Anchor x,y for placement")
     parser.add_argument("--target-height", type=int, default=None)
@@ -394,7 +468,9 @@ def main() -> int:
         sx, sy = (int(v.strip()) for v in raw_seed.split(","))
         parsed_seeds.append((sx, sy))
 
-    if args.holes_only:
+    if args.defringe_only:
+        cleaned = hard_defringe_ink(img, passes=max(1, args.defringe))
+    elif args.holes_only:
         cleaned, removed_px = punch_interior_holes(
             img,
             seeds=parsed_seeds,
