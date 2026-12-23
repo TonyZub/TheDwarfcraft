@@ -1,6 +1,6 @@
 class_name BattleSimulator
 extends RefCounted
-## Headless-симулятор дуэлей (Core Lab v0.2 + Stage 2 Variation v0.3) поверх единого CombatResolver.
+## Headless-симулятор дуэлей (Core Lab v0.2 + Stage 2 Variation v0.3 + Stage 5B 5x5x5 Expansion).
 ## Используется скриптом tools/simulate/run_simulation.gd и юнит-тестами.
 
 
@@ -568,19 +568,33 @@ static func run_variation_simulation(
 		legs_map[part.part_id] = bs
 		report.by_legs.append(bs)
 
+	var present_abilities: Dictionary[StringName, bool] = {}
+	for part: DwarfPartDefinition in catalog.torsos:
+		var part_ab_id: StringName = part.get_ability_id()
+		if part_ab_id != &"":
+			present_abilities[part_ab_id] = true
 	var ability_map: Dictionary[StringName, BucketStats] = {}
 	for ab_id: StringName in CombatActions.SELECTABLE_ABILITIES:
-		var ab_def: AbilityDefinition = cfg.get_ability_definition(ab_id)
-		var ab_label: String = ab_def.display_name if ab_def != null else String(ab_id)
-		var bs: BucketStats = BucketStats.new("ability", ab_id, ab_label)
-		ability_map[ab_id] = bs
-		report.by_ability.append(bs)
+		if present_abilities.has(ab_id):
+			var ab_def: AbilityDefinition = cfg.get_ability_definition(ab_id)
+			var ab_label: String = ab_def.display_name if ab_def != null else String(ab_id)
+			var bs: BucketStats = BucketStats.new("ability", ab_id, ab_label)
+			ability_map[ab_id] = bs
+			report.by_ability.append(bs)
 
+	var present_passives: Dictionary[StringName, bool] = {}
+	for part: DwarfPartDefinition in catalog.heads:
+		if part.passive_id != &"":
+			present_passives[part.passive_id] = true
+	for part: DwarfPartDefinition in catalog.legs:
+		if part.passive_id != &"":
+			present_passives[part.passive_id] = true
 	var passive_map: Dictionary[StringName, BucketStats] = {}
 	for p_id: StringName in CombatPassives.ALL_PASSIVES:
-		var bs: BucketStats = BucketStats.new("passive", p_id, String(p_id))
-		passive_map[p_id] = bs
-		report.by_passive.append(bs)
+		if present_passives.has(p_id):
+			var bs: BucketStats = BucketStats.new("passive", p_id, String(p_id))
+			passive_map[p_id] = bs
+			report.by_passive.append(bs)
 
 	var bot_map: Dictionary[StringName, BucketStats] = {}
 	for bot: BotStrategy in bots:
@@ -737,6 +751,254 @@ static func run_variation_simulation(
 							rounds_played, strikes_b, guards_b, taunts_b, abilities_b, ability_r1_b, low_sp_b,
 							head_map, torso_map, legs_map, ability_map, passive_map, bot_map, build_map
 						)
+
+	report.by_build.sort_custom(func(x: BucketStats, y: BucketStats) -> bool:
+		return x.win_rate() > y.win_rate()
+	)
+	return report
+
+
+## Стратифицированный симметричный прогон расширенного каталога (5x5x5 = 125 сборок x 3 бота).
+## Каждая сборка играет ровно `duels_per_build` дуэлей на стороне A и ровно `duels_per_build` на стороне B
+## против равномерно перемешанных оппонентов и циклически сбалансированных пар ботов (B x B).
+static func run_expansion_simulation(
+	catalog: DwarfPartCatalog,
+	bots: Array[BotStrategy],
+	config: BalanceConfig,
+	duels_per_build: int,
+	master_seed: int
+) -> VariationReport:
+	var report: VariationReport = VariationReport.new()
+	if catalog == null or not catalog.is_complete() or bots.is_empty():
+		report.errors += 1
+		return report
+
+	var cfg: BalanceConfig = config if config != null else BalanceConfig.new()
+	var builds: Array[DwarfProfile] = DwarfGenerator.generate_all_combinations(catalog, cfg)
+	if builds.is_empty():
+		report.errors += 1
+		return report
+
+	var head_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.heads:
+		var bs: BucketStats = BucketStats.new("part_head", part.part_id, part.display_name)
+		head_map[part.part_id] = bs
+		report.by_head.append(bs)
+
+	var torso_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.torsos:
+		var bs: BucketStats = BucketStats.new("part_torso", part.part_id, part.display_name)
+		torso_map[part.part_id] = bs
+		report.by_torso.append(bs)
+
+	var legs_map: Dictionary[StringName, BucketStats] = {}
+	for part: DwarfPartDefinition in catalog.legs:
+		var bs: BucketStats = BucketStats.new("part_legs", part.part_id, part.display_name)
+		legs_map[part.part_id] = bs
+		report.by_legs.append(bs)
+
+	var present_abilities: Dictionary[StringName, bool] = {}
+	for part: DwarfPartDefinition in catalog.torsos:
+		var part_ab_id: StringName = part.get_ability_id()
+		if part_ab_id != &"":
+			present_abilities[part_ab_id] = true
+	var ability_map: Dictionary[StringName, BucketStats] = {}
+	for ab_id: StringName in CombatActions.SELECTABLE_ABILITIES:
+		if present_abilities.has(ab_id):
+			var ab_def: AbilityDefinition = cfg.get_ability_definition(ab_id)
+			var ab_label: String = ab_def.display_name if ab_def != null else String(ab_id)
+			var bs: BucketStats = BucketStats.new("ability", ab_id, ab_label)
+			ability_map[ab_id] = bs
+			report.by_ability.append(bs)
+
+	var present_passives: Dictionary[StringName, bool] = {}
+	for part: DwarfPartDefinition in catalog.heads:
+		if part.passive_id != &"":
+			present_passives[part.passive_id] = true
+	for part: DwarfPartDefinition in catalog.legs:
+		if part.passive_id != &"":
+			present_passives[part.passive_id] = true
+	var passive_map: Dictionary[StringName, BucketStats] = {}
+	for p_id: StringName in CombatPassives.ALL_PASSIVES:
+		if present_passives.has(p_id):
+			var bs: BucketStats = BucketStats.new("passive", p_id, String(p_id))
+			passive_map[p_id] = bs
+			report.by_passive.append(bs)
+
+	var bot_map: Dictionary[StringName, BucketStats] = {}
+	for bot: BotStrategy in bots:
+		var bid: StringName = bot.get_strategy_id()
+		if not bot_map.has(bid):
+			var bs: BucketStats = BucketStats.new("bot", bid, String(bid))
+			bot_map[bid] = bs
+			report.by_bot.append(bs)
+
+	var build_map: Dictionary[StringName, BucketStats] = {}
+	for prof: DwarfProfile in builds:
+		var bkey: StringName = StringName(prof.dwarf_id)
+		var blabel: String = "%s+%s+%s" % [
+			String(prof.head.part_id).trim_prefix("head_"),
+			String(prof.torso.part_id).trim_prefix("torso_"),
+			String(prof.legs.part_id).trim_prefix("legs_"),
+		]
+		var bs: BucketStats = BucketStats.new("build", bkey, blabel)
+		build_map[bkey] = bs
+		report.by_build.append(bs)
+
+	var rounds_per_build: int = maxi(1, duels_per_build)
+	var build_count: int = builds.size()
+	var bot_count: int = bots.size()
+	var bot_pairs_count: int = bot_count * bot_count
+	var planned_total: int = build_count * rounds_per_build
+	report.round_lengths.resize(planned_total)
+
+	var strike_cost: int = CombatResolver.get_action_cost(CombatActions.STRIKE, cfg)
+	var safety_cap: int = maxi(100, cfg.max_rounds + 5)
+	var master_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	master_rng.seed = master_seed
+	var _warmup: int = master_rng.randi() + master_rng.randi()
+
+	var opp_perm: PackedInt32Array = PackedInt32Array()
+	opp_perm.resize(build_count)
+	for idx: int in range(build_count):
+		opp_perm[idx] = idx
+
+	var duel_idx: int = 0
+	for d: int in range(rounds_per_build):
+		# Перетасовка Фишера-Йетса гарантирует, что каждая сборка выступит ровно 1 раз на стороне A
+		# и ровно 1 раз на стороне B в каждом слое `d`.
+		for k: int in range(build_count - 1, 0, -1):
+			var swap_idx: int = master_rng.randi_range(0, k)
+			var tmp: int = opp_perm[k]
+			opp_perm[k] = opp_perm[swap_idx]
+			opp_perm[swap_idx] = tmp
+
+		for i: int in range(build_count):
+			var prof_a: DwarfProfile = builds[i]
+			var prof_b: DwarfProfile = builds[opp_perm[i]]
+			var pair_idx: int = (d + i) % bot_pairs_count
+			var bot_a: BotStrategy = bots[int(pair_idx / bot_count)]
+			var bot_b: BotStrategy = bots[pair_idx % bot_count]
+
+			var rng_a: RandomNumberGenerator = _spawn_child_rng(master_rng)
+			var rng_b: RandomNumberGenerator = _spawn_child_rng(master_rng)
+
+			var fa: CombatantState = CombatResolver.create_fighter_from_profile(&"fighter_a", prof_a, cfg)
+			var fb: CombatantState = CombatResolver.create_fighter_from_profile(&"fighter_b", prof_b, cfg)
+			var duel_id: String = "exp_%d" % duel_idx
+			var state: DuelState = CombatResolver.create_initial_state(duel_id, fa, fb, cfg)
+
+			var reached_rage: bool = false
+			var rounds_played: int = 0
+			var duel_error: bool = false
+
+			var strikes_a: int = 0
+			var guards_a: int = 0
+			var taunts_a: int = 0
+			var abilities_a: int = 0
+			var ability_r1_a: bool = false
+			var low_sp_a: int = 0
+
+			var strikes_b: int = 0
+			var guards_b: int = 0
+			var taunts_b: int = 0
+			var abilities_b: int = 0
+			var ability_r1_b: bool = false
+			var low_sp_b: int = 0
+
+			while not state.finished and rounds_played < safety_cap:
+				var cur_round: int = state.round_index
+				if cfg.rage_start_round > 0 and cur_round >= cfg.rage_start_round:
+					reached_rage = true
+				if state.fighter_a.stamina < strike_cost:
+					low_sp_a += 1
+				if state.fighter_b.stamina < strike_cost:
+					low_sp_b += 1
+
+				var act_a: StringName = bot_a.choose_action(state, fa.actor_id, cfg, rng_a)
+				var act_b: StringName = bot_b.choose_action(state, fb.actor_id, cfg, rng_b)
+				var cmd_a: ActionCommand = ActionCommand.new(duel_id, cur_round, fa.actor_id, act_a)
+				var cmd_b: ActionCommand = ActionCommand.new(duel_id, cur_round, fb.actor_id, act_b)
+				var res: RoundResult = CombatResolver.resolve_round(state, cmd_a, cmd_b, cfg)
+
+				if not res.ok or res.next_state == null:
+					report.errors += 1
+					duel_error = true
+					break
+
+				rounds_played += 1
+				match act_a:
+					CombatActions.STRIKE:
+						strikes_a += 1
+					CombatActions.GUARD:
+						guards_a += 1
+					CombatActions.TAUNT:
+						taunts_a += 1
+					_:
+						if CombatActions.is_ability_action(act_a):
+							abilities_a += 1
+							if cur_round == 1:
+								ability_r1_a = true
+				match act_b:
+					CombatActions.STRIKE:
+						strikes_b += 1
+					CombatActions.GUARD:
+						guards_b += 1
+					CombatActions.TAUNT:
+						taunts_b += 1
+					_:
+						if CombatActions.is_ability_action(act_b):
+							abilities_b += 1
+							if cur_round == 1:
+								ability_r1_b = true
+
+				state = res.next_state
+
+			if duel_error or not state.finished:
+				report.errors += 1
+				report.round_lengths[duel_idx] = rounds_played
+				duel_idx += 1
+				continue
+
+			report.total_duels += 1
+			report.total_rounds += rounds_played
+			report.round_lengths[duel_idx] = rounds_played
+			duel_idx += 1
+			if reached_rage:
+				report.rage_duels += 1
+
+			var a_won: bool = state.outcome == DuelState.Outcome.WINNER_A
+			var b_won: bool = state.outcome == DuelState.Outcome.WINNER_B
+			var is_draw: bool = state.outcome == DuelState.Outcome.DRAW
+			if a_won:
+				report.wins_a += 1
+			elif b_won:
+				report.wins_b += 1
+			else:
+				report.draws += 1
+
+			match state.end_reason:
+				DuelState.EndReason.KO:
+					report.end_ko += 1
+				DuelState.EndReason.DOUBLE_KO:
+					report.end_double_ko += 1
+				DuelState.EndReason.ROUND_LIMIT_HP_RATIO:
+					report.end_limit_hp += 1
+				DuelState.EndReason.ROUND_LIMIT_DRAW:
+					report.end_limit_draw += 1
+
+			_record_variation_side(
+				prof_a, bot_a.get_strategy_id(),
+				a_won, b_won, is_draw,
+				rounds_played, strikes_a, guards_a, taunts_a, abilities_a, ability_r1_a, low_sp_a,
+				head_map, torso_map, legs_map, ability_map, passive_map, bot_map, build_map
+			)
+			_record_variation_side(
+				prof_b, bot_b.get_strategy_id(),
+				b_won, a_won, is_draw,
+				rounds_played, strikes_b, guards_b, taunts_b, abilities_b, ability_r1_b, low_sp_b,
+				head_map, torso_map, legs_map, ability_map, passive_map, bot_map, build_map
+			)
 
 	report.by_build.sort_custom(func(x: BucketStats, y: BucketStats) -> bool:
 		return x.win_rate() > y.win_rate()

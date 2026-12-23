@@ -22,18 +22,24 @@ const HEAD_PART_IDS: Array[StringName] = [
 	&"head_bucket",
 	&"head_bard",
 	&"head_horned",
+	&"head_miner",
+	&"head_crown",
 ]
 
 const TORSO_PART_IDS: Array[StringName] = [
 	&"torso_blacksmith",
 	&"torso_brewer",
 	&"torso_bouncer",
+	&"torso_berserker",
+	&"torso_skald",
 ]
 
 const LEGS_PART_IDS: Array[StringName] = [
 	&"legs_iron_boots",
 	&"legs_slippers",
 	&"legs_pegleg",
+	&"legs_spring_boots",
+	&"legs_kilt",
 ]
 
 const OUTCOME_IDS: Array[StringName] = [
@@ -76,6 +82,13 @@ const EPITHETS: Array[String] = [
 	"Железнопят", "Тяжелоступ",
 	"В Тапках", "Домосед",
 	"Деревяшка", "Одноногий",
+	# Stage 5B (индексы 19..30, append-only)
+	"Буян", "Цепной Кулак",
+	"Горлопан", "Трубач",
+	"Рудокоп", "Копчёный",
+	"Самозванец", "Король Кабака",
+	"Попрыгун", "Пружина",
+	"Горец", "Килтоносец",
 ]
 
 

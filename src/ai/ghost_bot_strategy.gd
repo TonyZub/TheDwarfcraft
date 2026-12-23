@@ -1,6 +1,6 @@
 class_name GhostBotStrategy
 extends BotStrategy
-## ИИ-стратегия «призрака» друга (Этап 5A, v0.6-ghost-pvp).
+## ИИ-стратегия «призрака» друга (Этап 5A + Stage 5B 5x5x5).
 ## Воспроизводит квантованный профиль привычек из GhostChallenge.
 ## Детерминирована по переданному rng, читает только публичный DuelState.
 
@@ -65,7 +65,10 @@ func choose_action(
 		) and _challenge.taunt_skill_pct >= 40:
 			w_taunt += 20
 		if my_last == CombatActions.TAUNT and (
-			opp_last == CombatActions.STRIKE or opp_last == CombatActions.THROWING_AXE
+			opp_last == CombatActions.STRIKE
+			or opp_last == CombatActions.THROWING_AXE
+			or opp_last == CombatActions.HEADBUTT
+			or opp_last == CombatActions.ANCESTRAL_ROAST
 		):
 			if _challenge.block_skill_pct >= 35 and opp_can_strike:
 				w_guard += 15
@@ -81,7 +84,7 @@ func choose_action(
 
 	# 4. Ситуативный вес активной способности (если она доступна в текущем раунде).
 	if me.has_ability() and available.has(me.ability_id):
-		var w_ab: int = _compute_ability_weight(me, opp, opp_last, opp_can_strike, strike_cost)
+		var w_ab: int = _compute_ability_weight(state, me, opp, opp_last, opp_can_strike, strike_cost, config)
 		if w_ab > 0:
 			actions.append(me.ability_id)
 			weights.append(w_ab)
@@ -90,12 +93,16 @@ func choose_action(
 
 
 func _compute_ability_weight(
+	state: DuelState,
 	me: CombatantState,
 	opp: CombatantState,
 	opp_last: StringName,
 	opp_can_strike: bool,
-	strike_cost: int
+	strike_cost: int,
+	config: BalanceConfig
 ) -> int:
+	var rage_bonus: int = CombatResolver.get_rage_bonus(state.round_index, config)
+
 	match me.ability_id:
 		CombatActions.THROWING_AXE:
 			var w_axe: int = maxi(10, _challenge.ability_pct)
@@ -116,12 +123,41 @@ func _compute_ability_weight(
 				opp.ability_id == CombatActions.THROWING_AXE
 				and opp.ability_charges > 0
 			)
-			if not opp_can_strike and not opp_has_axe:
+			var opp_has_headbutt: bool = (
+				opp.ability_id == CombatActions.HEADBUTT
+				and CombatResolver.is_action_available(state, opp.actor_id, CombatActions.HEADBUTT, config)
+			)
+			if not opp_can_strike and not opp_has_axe and not opp_has_headbutt:
 				return 0
 			var w_stone: int = maxi(10, _challenge.ability_pct)
 			if me.hp * 5 <= me.stats.max_hp * 2:
 				w_stone += 25
 			return w_stone
+
+		CombatActions.HEADBUTT:
+			var hb_def: AbilityDefinition = config.get_ability_definition(CombatActions.HEADBUTT)
+			var hb_dmg: int = hb_def.damage if hb_def != null else config.headbutt_damage
+			var hb_self: int = hb_def.self_damage_hp if hb_def != null else config.headbutt_self_damage_hp
+			if me.hp <= hb_self:
+				return 0
+			if me.hp <= hb_self * 2 and opp.hp > hb_dmg + rage_bonus:
+				return 0
+			var w_hb: int = maxi(10, _challenge.ability_pct)
+			if (me.stamina < strike_cost and me.hp >= 28) or opp.hp <= hb_dmg + rage_bonus:
+				w_hb += 25
+			return w_hb
+
+		CombatActions.ANCESTRAL_ROAST:
+			if state.round_index <= 1:
+				return 0
+			var opp_has_stone: bool = (
+				opp.ability_id == CombatActions.STONE_STANCE
+				and CombatResolver.is_action_available(state, opp.actor_id, CombatActions.STONE_STANCE, config)
+			)
+			var w_roast: int = maxi(10, _challenge.ability_pct)
+			if opp_last == CombatActions.GUARD or (opp.stamina >= strike_cost and opp.stamina <= strike_cost + 10) or opp_has_stone:
+				w_roast += 25
+			return w_roast
 
 		_:
 			return 0

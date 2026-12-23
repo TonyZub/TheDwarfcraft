@@ -294,3 +294,77 @@ func test_all_decode_error_codes_and_tamper_detection() -> void:
 		1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 34, 33, 33, 35, 40, 40
 	])
 	assert_eq(GhostCodec.decode(_build_raw_code(bad_gen_bytes), _catalog, _config).error_code, GhostCodec.ERR_INVALID_FORMAT)
+
+
+func test_5x5x5_all_125_builds_new_epithets_and_backward_compatibility() -> void:
+	# 1. Инвариант append-only: старые индексы 0..2 и эпитеты 1..18 не сдвинуты.
+	assert_eq(GhostCodec.HEAD_PART_IDS[0], &"head_bucket")
+	assert_eq(GhostCodec.HEAD_PART_IDS[1], &"head_bard")
+	assert_eq(GhostCodec.HEAD_PART_IDS[2], &"head_horned")
+	assert_eq(GhostCodec.HEAD_PART_IDS[3], &"head_miner")
+	assert_eq(GhostCodec.HEAD_PART_IDS[4], &"head_crown")
+
+	assert_eq(GhostCodec.TORSO_PART_IDS[0], &"torso_blacksmith")
+	assert_eq(GhostCodec.TORSO_PART_IDS[1], &"torso_brewer")
+	assert_eq(GhostCodec.TORSO_PART_IDS[2], &"torso_bouncer")
+	assert_eq(GhostCodec.TORSO_PART_IDS[3], &"torso_berserker")
+	assert_eq(GhostCodec.TORSO_PART_IDS[4], &"torso_skald")
+
+	assert_eq(GhostCodec.LEGS_PART_IDS[0], &"legs_iron_boots")
+	assert_eq(GhostCodec.LEGS_PART_IDS[1], &"legs_slippers")
+	assert_eq(GhostCodec.LEGS_PART_IDS[2], &"legs_pegleg")
+	assert_eq(GhostCodec.LEGS_PART_IDS[3], &"legs_spring_boots")
+	assert_eq(GhostCodec.LEGS_PART_IDS[4], &"legs_kilt")
+	assert_eq(GhostCodec.EPITHETS.size(), 31, "Index 0 empty + 18 Stage 2 + 12 Stage 5B = 31 entries")
+
+	var cfg5: BalanceConfig = BalanceConfig.new()
+	cfg5.ruleset_version = "0.7-expansion"
+	var cat5: DwarfPartCatalog = DwarfPartCatalog.create_default_5x5x5_catalog(cfg5)
+
+	# 2. Обратная совместимость: старый бинарный код (индексы 0..2, эпитет 5) декодируется в 5x5x5 каталоге 1-в-1.
+	var legacy_bytes: PackedByteArray = PackedByteArray([
+		1, 1, 2, 0, 0, 3, 3, 1, 0, 1, 2, 4, 5, 40, 35, 25, 30, 55, 45
+	])
+	var legacy_code: String = _build_raw_code(legacy_bytes)
+	var dec_legacy: GhostCodec.DecodeResult = GhostCodec.decode(legacy_code, cat5, cfg5)
+	assert_true(dec_legacy.ok, "Legacy DC1 code must decode cleanly with 5x5x5 catalog")
+	assert_eq(dec_legacy.challenge.head_part_id, &"head_bard")
+	assert_eq(dec_legacy.challenge.torso_part_id, &"torso_bouncer")
+	assert_eq(dec_legacy.challenge.legs_part_id, &"legs_iron_boots")
+	assert_eq(dec_legacy.challenge.display_name, "%s %s" % [GhostCodec.FIRST_NAMES[4], GhostCodec.EPITHETS[5]])
+
+	# 3. Все 125 сборок и все 12 новых эпитетов (19..30) кодируются ровно в 32 символа и roundtrip-ятся без потерь.
+	var combos: Array[DwarfProfile] = DwarfGenerator.generate_all_combinations(cat5, cfg5)
+	assert_eq(combos.size(), 125)
+	for i: int in range(combos.size()):
+		var prof: DwarfProfile = combos[i]
+		var ch: GhostChallenge = GhostChallenge.new()
+		ch.head_part_id = prof.head.part_id
+		ch.torso_part_id = prof.torso.part_id
+		ch.legs_part_id = prof.legs.part_id
+		ch.generation = (i % 20) + 1
+		ch.title_id = GhostCodec.TITLE_IDS[i % GhostCodec.TITLE_IDS.size()]
+		var ep_idx: int = 19 + (i % 12)
+		ch.display_name = "%s %s" % [GhostCodec.FIRST_NAMES[i % GhostCodec.FIRST_NAMES.size()], GhostCodec.EPITHETS[ep_idx]]
+
+		var code: String = GhostCodec.encode(ch)
+		assert_eq(code.length(), 32, "Canonical 5x5x5 code must remain 32 chars")
+		var dec: GhostCodec.DecodeResult = GhostCodec.decode(code, cat5, cfg5)
+		assert_true(dec.ok, "5x5x5 build %d must decode cleanly" % i)
+		assert_eq(dec.challenge.head_part_id, ch.head_part_id)
+		assert_eq(dec.challenge.torso_part_id, ch.torso_part_id)
+		assert_eq(dec.challenge.legs_part_id, ch.legs_part_id)
+		assert_eq(dec.challenge.display_name, ch.display_name)
+		assert_eq(dec.profile.stats.max_hp, prof.stats.max_hp)
+		assert_eq(dec.profile.ability_id, prof.ability_id)
+
+	# 4. Безопасный отказ при декодировании 5x5x5-части в старом 3x3x3 каталоге.
+	var new_part_ch: GhostChallenge = GhostChallenge.new()
+	new_part_ch.head_part_id = &"head_miner"
+	new_part_ch.torso_part_id = &"torso_berserker"
+	new_part_ch.legs_part_id = &"legs_kilt"
+	new_part_ch.display_name = "Торвальд Рудокоп"
+	var new_code: String = GhostCodec.encode(new_part_ch)
+	var dec_old_cat: GhostCodec.DecodeResult = GhostCodec.decode(new_code, _catalog, _config)
+	assert_false(dec_old_cat.ok)
+	assert_eq(dec_old_cat.error_code, GhostCodec.ERR_UNKNOWN_PART)

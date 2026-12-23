@@ -67,6 +67,8 @@ func _count_actions(bot: BotStrategy, state: DuelState, actor_id: StringName, dr
 		CombatActions.THROWING_AXE: 0,
 		CombatActions.ALE_GULP: 0,
 		CombatActions.STONE_STANCE: 0,
+		CombatActions.HEADBUTT: 0,
+		CombatActions.ANCESTRAL_ROAST: 0,
 	}
 	var rng: RandomNumberGenerator = _make_rng(seed_val)
 	for _i: int in range(draws):
@@ -226,3 +228,52 @@ func _run_duel_and_return_outcome(
 		guard_cap += 1
 	assert_true(state.finished, "Ghost duel must finish within max_rounds")
 	return int(state.outcome) * 100 + state.round_index
+
+
+func test_stage5b_ghost_bot_headbutt_roast_and_stone_threat() -> void:
+	var cfg5: BalanceConfig = BalanceConfig.new()
+	cfg5.ruleset_version = "0.7-expansion"
+	var cat5: DwarfPartCatalog = DwarfPartCatalog.create_default_5x5x5_catalog(cfg5)
+
+	var make_state_5b: Callable = func(ghost_ch: GhostChallenge, player_torso: StringName) -> DuelState:
+		var p_prof: DwarfProfile = DwarfGenerator.build_profile(
+			cat5.find_part(&"head_horned"), cat5.find_part(player_torso), cat5.find_part(&"legs_pegleg"), cfg5, "P", 1
+		)
+		var g_prof: DwarfProfile = ghost_ch.build_dwarf_profile(cat5, cfg5)
+		return CombatResolver.create_initial_state(
+			DUEL_ID,
+			CombatResolver.create_fighter_from_profile(ACTOR_A, p_prof, cfg5),
+			CombatResolver.create_fighter_from_profile(ACTOR_B, g_prof, cfg5),
+			cfg5
+		)
+
+	# 1. headbutt: 0 при hp <= 16 без летала, активно при низком SP + здоровом HP
+	var ch_hb: GhostChallenge = _make_challenge(&"torso_berserker", 45, 25, 30, 45)
+	var bot_hb: GhostBotStrategy = GhostBotStrategy.new(ch_hb)
+	var st_hb: DuelState = make_state_5b.call(ch_hb, &"torso_bouncer")
+	st_hb.round_index = 3
+	st_hb.fighter_b.hp = 16
+	st_hb.fighter_a.hp = 50
+	assert_eq(_count_actions(bot_hb, st_hb, ACTOR_B, 200, 501)[CombatActions.HEADBUTT], 0, "Ghost avoids suicide headbutt at hp <= 16")
+
+	st_hb.fighter_b.hp = 60
+	st_hb.fighter_b.stamina = 10
+	assert_true(_count_actions(bot_hb, st_hb, ACTOR_B, 300, 502)[CombatActions.HEADBUTT] >= 50, "Ghost uses headbutt at low SP + healthy HP")
+
+	# 2. ancestral_roast: 0 на R1, активно на R2 против stone_stance / 25 SP
+	var ch_roast: GhostChallenge = _make_challenge(&"torso_skald", 30, 25, 45, 45)
+	var bot_roast: GhostBotStrategy = GhostBotStrategy.new(ch_roast)
+	var st_roast: DuelState = make_state_5b.call(ch_roast, &"torso_bouncer")
+	assert_eq(_count_actions(bot_roast, st_roast, ACTOR_B, 200, 503)[CombatActions.ANCESTRAL_ROAST], 0, "Ghost skips ancestral_roast on R1")
+
+	st_roast.round_index = 2
+	st_roast.fighter_a.stamina = 25
+	assert_true(_count_actions(bot_roast, st_roast, ACTOR_B, 300, 504)[CombatActions.ANCESTRAL_ROAST] >= 50, "Ghost uses ancestral_roast on R2 vs stone_stance/25 SP")
+
+	# 3. stone_stance распознаёт угрозу headbutt у соперника даже при opp.stamina = 5
+	var ch_stone: GhostChallenge = _make_challenge(&"torso_bouncer", 34, 33, 33, 45)
+	var bot_stone: GhostBotStrategy = GhostBotStrategy.new(ch_stone)
+	var st_vs_hb: DuelState = make_state_5b.call(ch_stone, &"torso_berserker")
+	st_vs_hb.fighter_a.stamina = 5
+	st_vs_hb.fighter_b.hp = 25
+	assert_true(_count_actions(bot_stone, st_vs_hb, ACTOR_B, 300, 505)[CombatActions.STONE_STANCE] >= 50, "Stone stance respects opponent headbutt threat at low SP")

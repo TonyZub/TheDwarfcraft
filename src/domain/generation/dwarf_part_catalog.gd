@@ -161,6 +161,77 @@ static func create_default_stage2_catalog(config: BalanceConfig = null) -> Dwarf
 	return catalog
 
 
+## Собирает расширенный каталог 5x5x5 = 125 комбинаций (docs/gdd/stage5b-content-expansion.md).
+## Индексы 0..2 строго наследуются от create_default_stage2_catalog() (append-only).
+static func create_default_5x5x5_catalog(config: BalanceConfig = null) -> DwarfPartCatalog:
+	var cfg: BalanceConfig = config if config != null else BalanceConfig.new()
+	var catalog: DwarfPartCatalog = create_default_stage2_catalog(cfg)
+
+	var headbutt: AbilityDefinition = cfg.get_ability_definition(CombatActions.HEADBUTT)
+	var roast: AbilityDefinition = cfg.get_ability_definition(CombatActions.ANCESTRAL_ROAST)
+
+	catalog.heads.append(_make_part(
+		&"head_miner", DwarfSlots.HEAD, "Шахтёрская каска",
+		PackedStringArray(["Рудокоп", "Копчёный"]),
+		"Быстрее переводит дух при низком SP",
+		0, 2, -2, 0,
+		null,
+		CombatPassives.CANDLE_FOCUS, "Свет свечи", "+3 SP в конце раунда, начатого при < 20 SP",
+		"res://assets/dwarves/parts/head/head_miner.png", ""
+	))
+	catalog.heads.append(_make_part(
+		&"head_crown", DwarfSlots.HEAD, "Жестяная корона",
+		PackedStringArray(["Самозванец", "Король Кабака"]),
+		"Бьёт больнее в раундах Ярости",
+		-4, 0, 0, 10,
+		null,
+		CombatPassives.ROYAL_BOAST, "Царский гонор", "+2 к любому урону в раундах Ярости",
+		"res://assets/dwarves/parts/head/head_crown.png", ""
+	))
+
+	catalog.torsos.append(_make_part(
+		&"torso_berserker", DwarfSlots.TORSO, "Кабацкий буян",
+		PackedStringArray(["Буян", "Цепной Кулак"]),
+		"Бешеный таран за цену HP вместо SP",
+		4, 0, -2, 0,
+		headbutt,
+		&"", "", "",
+		"res://assets/dwarves/parts/torso/torso_berserker_torso.png",
+		"res://assets/dwarves/parts/torso/torso_berserker_front_arm.png"
+	))
+	catalog.torsos.append(_make_part(
+		&"torso_skald", DwarfSlots.TORSO, "Скальд-заводила",
+		PackedStringArray(["Горлопан", "Трубач"]),
+		"Рёвом рога пробивает Стойку и жжёт SP",
+		-4, 0, 2, 0,
+		roast,
+		&"", "", "",
+		"res://assets/dwarves/parts/torso/torso_skald_torso.png",
+		"res://assets/dwarves/parts/torso/torso_skald_front_arm.png"
+	))
+
+	catalog.legs.append(_make_part(
+		&"legs_spring_boots", DwarfSlots.LEGS, "Пружинные сапоги",
+		PackedStringArray(["Попрыгун", "Пружина"]),
+		"Сокрушительный физ. выпад в 1-м раунде",
+		0, 0, 0, 0,
+		null,
+		CombatPassives.OPENING_LUNGE, "Первый выпад", "+5 к физическому урону в 1-м раунде",
+		"res://assets/dwarves/parts/legs/legs_spring_boots.png", ""
+	))
+	catalog.legs.append(_make_part(
+		&"legs_kilt", DwarfSlots.LEGS, "Клетчатый килт",
+		PackedStringArray(["Горец", "Килтоносец"]),
+		"Сильнее наказывает прерванный ход Ударом",
+		4, 0, 0, -5,
+		null,
+		CombatPassives.GRIT_GUARD, "Упрямый норов", "+3 физ. урона, когда Удар прерывает ход врага",
+		"res://assets/dwarves/parts/legs/legs_kilt.png", ""
+	))
+
+	return catalog
+
+
 static func _make_part(
 	p_part_id: StringName,
 	p_slot: StringName,

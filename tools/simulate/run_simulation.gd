@@ -1,11 +1,12 @@
 extends SceneTree
-## Headless-симулятор баланса Dwarfcraft (Core Lab v0.2 и Stage 2 Variation v0.3).
+## Headless-симулятор баланса Dwarfcraft (Core Lab v0.2, Stage 2 Variation v0.3, Stage 5B 5x5x5 Expansion).
 ## Запуск из корня проекта:
 ##   godot --headless --path . --script res://tools/simulate/run_simulation.gd
 ## Опциональные аргументы после `--`:
-##   --mode=variation|core_lab|all   (по умолчанию: variation)
-##   --repeats=2                     (для variation: повторов на ячейку 27x27x3x3; 2 => 13 122 боёв)
-##   --matches=300                   (для core_lab: матчей на пару стратегий)
+##   --mode=variation|expansion|core_lab|all   (по умолчанию: variation; при каталоге >30 сборок авто-переходит на expansion)
+##   --repeats=2                               (для variation 3x3x3: повторов на ячейку 27x27x3x3; 2 => 13 122 боёв)
+##   --duels-per-build=100                     (для expansion 5x5x5: дуэлей на сборку на сторону; 100 => 12 500 боёв)
+##   --matches=300                             (для core_lab: матчей на пару стратегий)
 ##   --seed=20261222
 ##   --config=res://content/balance/variation_balance.tres
 ##   --catalog=res://content/parts/dwarf_part_catalog.tres
@@ -25,6 +26,7 @@ const BOT_PROFILE_PATHS: Array[String] = [
 const DEFAULT_MODE: String = "variation"
 const DEFAULT_MATCHES_PER_PAIR: int = 300
 const DEFAULT_VARIATION_REPEATS: int = 2
+const DEFAULT_EXPANSION_DUELS_PER_BUILD: int = 100
 const DEFAULT_SEED: int = 20261222
 const DEFAULT_OUT_DIR: String = "reports"
 
@@ -33,6 +35,7 @@ func _initialize() -> void:
 	var mode: String = DEFAULT_MODE
 	var matches_per_pair: int = DEFAULT_MATCHES_PER_PAIR
 	var variation_repeats: int = DEFAULT_VARIATION_REPEATS
+	var expansion_duels_per_build: int = DEFAULT_EXPANSION_DUELS_PER_BUILD
 	var master_seed: int = DEFAULT_SEED
 	var config_path: String = ""
 	var catalog_path: String = ""
@@ -47,6 +50,8 @@ func _initialize() -> void:
 			matches_per_pair = maxi(1, int(arg.trim_prefix("--matches=")))
 		elif arg.begins_with("--repeats="):
 			variation_repeats = maxi(1, int(arg.trim_prefix("--repeats=")))
+		elif arg.begins_with("--duels-per-build="):
+			expansion_duels_per_build = maxi(1, int(arg.trim_prefix("--duels-per-build=")))
 		elif arg.begins_with("--seed="):
 			master_seed = int(arg.trim_prefix("--seed="))
 		elif arg.begins_with("--config="):
@@ -65,10 +70,13 @@ func _initialize() -> void:
 		if not _run_core_lab(config_path, strategies_arg, matches_per_pair, master_seed, out_dir, write_files):
 			exit_code = 1
 	if mode == "variation" or mode == "all":
-		if not _run_variation(config_path, catalog_path, variation_repeats, master_seed, out_dir, write_files):
+		if not _run_variation(config_path, catalog_path, variation_repeats, expansion_duels_per_build, master_seed, out_dir, write_files):
 			exit_code = 1
-	if mode != "core_lab" and mode != "variation" and mode != "all":
-		printerr("ERROR: unknown --mode=%s (expected variation, core_lab, or all)" % mode)
+	if mode == "expansion" or mode == "all":
+		if not _run_expansion(config_path, catalog_path, expansion_duels_per_build, master_seed, out_dir, write_files):
+			exit_code = 1
+	if mode != "core_lab" and mode != "variation" and mode != "expansion" and mode != "all":
+		printerr("ERROR: unknown --mode=%s (expected variation, expansion, core_lab, or all)" % mode)
 		exit_code = 1
 
 	quit(exit_code)
@@ -78,6 +86,7 @@ func _run_variation(
 	explicit_config_path: String,
 	explicit_catalog_path: String,
 	repeats_per_cell: int,
+	expansion_duels_per_build: int,
 	master_seed: int,
 	out_dir: String,
 	write_files: bool
@@ -87,10 +96,35 @@ func _run_variation(
 		printerr("ERROR: failed to load variation BalanceConfig from %s" % explicit_config_path)
 		return false
 
-	var catalog: DwarfPartCatalog = _load_catalog(explicit_catalog_path, config)
+	var catalog: DwarfPartCatalog = _load_catalog(explicit_catalog_path, config, false)
 	if catalog == null or not catalog.is_complete():
 		printerr("ERROR: failed to load or validate DwarfPartCatalog")
 		return false
+
+	var total_builds: int = catalog.heads.size() * catalog.torsos.size() * catalog.legs.size()
+	if total_builds > 30:
+		# Каталог уже расширен (например, 5x5x5 = 125 сборок): полная решётка N^2x9 слишком тяжела,
+		# используем стратифицированный симметричный прогон.
+		var exp_bots: Array[BotStrategy] = _load_expansion_bots()
+		var t0_exp: int = Time.get_ticks_msec()
+		var exp_report: BattleSimulator.VariationReport = BattleSimulator.run_expansion_simulation(
+			catalog,
+			exp_bots,
+			config,
+			expansion_duels_per_build,
+			master_seed
+		)
+		var elapsed_exp: int = Time.get_ticks_msec() - t0_exp
+		_print_variation_report(
+			config, explicit_config_path, explicit_catalog_path,
+			master_seed, expansion_duels_per_build, elapsed_exp, exp_report, true
+		)
+		if write_files:
+			_write_variation_reports(out_dir, config, master_seed, expansion_duels_per_build, exp_report, "variation_summary", true)
+		if exp_report.errors > 0:
+			printerr("ERROR: variation simulation encountered %d errors" % exp_report.errors)
+			return false
+		return true
 
 	var bots: Array[BotStrategy] = _load_stage2_bots()
 	var t0_ms: int = Time.get_ticks_msec()
@@ -103,12 +137,54 @@ func _run_variation(
 	)
 	var elapsed_ms: int = Time.get_ticks_msec() - t0_ms
 
-	_print_variation_report(config, explicit_config_path, explicit_catalog_path, master_seed, repeats_per_cell, elapsed_ms, report)
+	_print_variation_report(config, explicit_config_path, explicit_catalog_path, master_seed, repeats_per_cell, elapsed_ms, report, false)
 	if write_files:
-		_write_variation_reports(out_dir, config, master_seed, repeats_per_cell, report)
+		_write_variation_reports(out_dir, config, master_seed, repeats_per_cell, report, "variation_summary", false)
 
 	if report.errors > 0:
 		printerr("ERROR: variation simulation encountered %d errors" % report.errors)
+		return false
+	return true
+
+
+func _run_expansion(
+	explicit_config_path: String,
+	explicit_catalog_path: String,
+	duels_per_build: int,
+	master_seed: int,
+	out_dir: String,
+	write_files: bool
+) -> bool:
+	var config: BalanceConfig = _load_config(explicit_config_path, true)
+	if config == null:
+		printerr("ERROR: failed to load expansion BalanceConfig from %s" % explicit_config_path)
+		return false
+
+	var catalog: DwarfPartCatalog = _load_catalog(explicit_catalog_path, config, true)
+	if catalog == null or not catalog.is_complete():
+		printerr("ERROR: failed to load or validate 5x5x5 DwarfPartCatalog")
+		return false
+
+	var bots: Array[BotStrategy] = _load_expansion_bots()
+	var t0_ms: int = Time.get_ticks_msec()
+	var report: BattleSimulator.VariationReport = BattleSimulator.run_expansion_simulation(
+		catalog,
+		bots,
+		config,
+		duels_per_build,
+		master_seed
+	)
+	var elapsed_ms: int = Time.get_ticks_msec() - t0_ms
+
+	_print_variation_report(
+		config, explicit_config_path, explicit_catalog_path,
+		master_seed, duels_per_build, elapsed_ms, report, true
+	)
+	if write_files:
+		_write_variation_reports(out_dir, config, master_seed, duels_per_build, report, "expansion_summary", true)
+
+	if report.errors > 0:
+		printerr("ERROR: expansion simulation encountered %d errors" % report.errors)
 		return false
 	return true
 
@@ -181,15 +257,22 @@ func _load_config(explicit_path: String, is_variation: bool) -> BalanceConfig:
 	return null
 
 
-func _load_catalog(explicit_path: String, config: BalanceConfig) -> DwarfPartCatalog:
+func _load_catalog(explicit_path: String, config: BalanceConfig, prefer_5x5x5: bool) -> DwarfPartCatalog:
 	var target_path: String = explicit_path
 	if target_path.is_empty() and ResourceLoader.exists(PART_CATALOG_PATH):
 		target_path = PART_CATALOG_PATH
 	if not target_path.is_empty():
 		var loaded: Resource = ResourceLoader.load(target_path)
 		if loaded is DwarfPartCatalog:
-			return loaded as DwarfPartCatalog
+			var cat: DwarfPartCatalog = loaded as DwarfPartCatalog
+			if not prefer_5x5x5 or not explicit_path.is_empty():
+				return cat
+			if cat.heads.size() >= 5 and cat.torsos.size() >= 5 and cat.legs.size() >= 5:
+				return cat
+			return DwarfPartCatalog.create_default_5x5x5_catalog(config)
 		return null
+	if prefer_5x5x5:
+		return DwarfPartCatalog.create_default_5x5x5_catalog(config)
 	return DwarfPartCatalog.create_default_stage2_catalog(config)
 
 
@@ -202,6 +285,23 @@ func _load_stage2_bots() -> Array[BotStrategy]:
 				bots.append(ProfileBotStrategy.new(loaded as BotProfile))
 	if bots.size() == BOT_PROFILE_PATHS.size():
 		return bots
+	return BattleSimulator.build_stage2_bots()
+
+
+func _load_expansion_bots() -> Array[BotStrategy]:
+	# Используем .tres ботов, только если в них уже прописаны веса Stage 5B (headbutt/roast);
+	# иначе используем кодовые профили Stage 5B из BotProfile.make_*().
+	var all_migrated: bool = true
+	for path: String in BOT_PROFILE_PATHS:
+		if not ResourceLoader.exists(path):
+			all_migrated = false
+			break
+		var raw_text: String = FileAccess.get_file_as_string(path)
+		if not raw_text.contains("headbutt_high_weight"):
+			all_migrated = false
+			break
+	if all_migrated:
+		return _load_stage2_bots()
 	return BattleSimulator.build_stage2_bots()
 
 
@@ -224,21 +324,28 @@ func _print_variation_report(
 	config_path: String,
 	catalog_path: String,
 	master_seed: int,
-	repeats_per_cell: int,
+	sample_param: int,
 	elapsed_ms: int,
-	report: BattleSimulator.VariationReport
+	report: BattleSimulator.VariationReport,
+	is_expansion: bool
 ) -> void:
 	var cfg_label: String = config_path if not config_path.is_empty() else (
 		VARIATION_CONFIG_PATH if ResourceLoader.exists(VARIATION_CONFIG_PATH) else "BalanceConfig defaults (0.3-variation)"
 	)
-	var cat_label: String = catalog_path if not catalog_path.is_empty() else (
-		PART_CATALOG_PATH if ResourceLoader.exists(PART_CATALOG_PATH) else "DwarfPartCatalog defaults (3x3x3)"
-	)
-	print("=== Dwarfcraft Stage 2 Variation Simulator (27 builds x 3 bots) ===")
+	var cat_label: String = catalog_path
+	if cat_label.is_empty():
+		if is_expansion:
+			cat_label = "DwarfPartCatalog 5x5x5 (%dx%dx%d)" % [report.by_head.size(), report.by_torso.size(), report.by_legs.size()]
+		else:
+			cat_label = PART_CATALOG_PATH if ResourceLoader.exists(PART_CATALOG_PATH) else "DwarfPartCatalog defaults (3x3x3)"
+	var title_prefix: String = "Stage 5B 5x5x5 Expansion" if is_expansion else "Stage 2 Variation"
+	var sample_label: String = "Duels/build/side" if is_expansion else "Repeats/cell"
+	print("=== Dwarfcraft %s Simulator (%d builds x %d bots) ===" % [title_prefix, report.by_build.size(), report.by_bot.size()])
 	print("Ruleset: %s | Config: %s | Catalog: %s" % [config.ruleset_version, cfg_label, cat_label])
-	print("Seed: %d | Repeats/cell: %d | Total duels: %d | Elapsed: %d ms" % [
+	print("Seed: %d | %s: %d | Total duels: %d | Elapsed: %d ms" % [
 		master_seed,
-		repeats_per_cell,
+		sample_label,
+		sample_param,
 		report.total_duels,
 		elapsed_ms,
 	])
@@ -254,12 +361,12 @@ func _print_variation_report(
 	])
 	print("")
 
-	_print_bucket_table("Heads (3 parts)", report.by_head)
-	_print_bucket_table("Torsos (3 parts)", report.by_torso)
-	_print_bucket_table("Legs (3 parts)", report.by_legs)
-	_print_bucket_table("Active Abilities (3)", report.by_ability)
-	_print_bucket_table("Passives (6)", report.by_passive)
-	_print_bucket_table("Bot Profiles (3)", report.by_bot)
+	_print_bucket_table("Heads (%d parts)" % report.by_head.size(), report.by_head)
+	_print_bucket_table("Torsos (%d parts)" % report.by_torso.size(), report.by_torso)
+	_print_bucket_table("Legs (%d parts)" % report.by_legs.size(), report.by_legs)
+	_print_bucket_table("Active Abilities (%d)" % report.by_ability.size(), report.by_ability)
+	_print_bucket_table("Passives (%d)" % report.by_passive.size(), report.by_passive)
+	_print_bucket_table("Bot Profiles (%d)" % report.by_bot.size(), report.by_bot)
 
 	print("--- Top 5 & Bottom 5 Builds (out of %d) ---" % report.by_build.size())
 	print("%-28s %7s %7s %6s %7s %7s %7s" % [
@@ -309,14 +416,16 @@ func _write_variation_reports(
 	out_dir: String,
 	config: BalanceConfig,
 	master_seed: int,
-	repeats_per_cell: int,
-	report: BattleSimulator.VariationReport
+	sample_param: int,
+	report: BattleSimulator.VariationReport,
+	file_stem: String,
+	is_expansion: bool
 ) -> void:
 	var abs_dir: String = _ensure_report_dir(out_dir)
 	if abs_dir.is_empty():
 		return
 
-	var csv_path: String = abs_dir.path_join("variation_summary.csv")
+	var csv_path: String = abs_dir.path_join("%s.csv" % file_stem)
 	var csv_file: FileAccess = FileAccess.open(csv_path, FileAccess.WRITE)
 	if csv_file != null:
 		csv_file.store_line("category,key,label,duels,wins,losses,draws,win_rate_pct,draw_rate_pct,avg_rounds,strike_pct,guard_pct,taunt_pct,ability_turn_pct,ability_duel_pct,ability_uses_per_duel,ability_round1_pct,low_sp_pct")
@@ -345,8 +454,8 @@ func _write_variation_reports(
 
 	var payload: Dictionary = {
 		"ruleset_version": config.ruleset_version,
+		"mode": "expansion" if is_expansion else "variation",
 		"seed": master_seed,
-		"repeats_per_cell": repeats_per_cell,
 		"total_duels": report.total_duels,
 		"errors": report.errors,
 		"global": {
@@ -367,13 +476,17 @@ func _write_variation_reports(
 		"bots": _buckets_to_array(report.by_bot),
 		"builds": _buckets_to_array(report.by_build),
 	}
+	if is_expansion:
+		payload["duels_per_build"] = sample_param
+	else:
+		payload["repeats_per_cell"] = sample_param
 
-	var json_path: String = abs_dir.path_join("variation_summary.json")
+	var json_path: String = abs_dir.path_join("%s.json" % file_stem)
 	var json_file: FileAccess = FileAccess.open(json_path, FileAccess.WRITE)
 	if json_file != null:
 		json_file.store_string(JSON.stringify(payload, "\t"))
 		json_file.close()
-	print("Reports written: %s/variation_summary.{csv,json}" % out_dir)
+	print("Reports written: %s/%s.{csv,json}" % [out_dir, file_stem])
 
 
 func _buckets_to_array(buckets: Array[BattleSimulator.BucketStats]) -> Array[Dictionary]:

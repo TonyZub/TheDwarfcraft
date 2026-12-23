@@ -58,6 +58,8 @@ func _count_actions(bot: BotStrategy, state: DuelState, actor_id: StringName, dr
 		CombatActions.THROWING_AXE: 0,
 		CombatActions.ALE_GULP: 0,
 		CombatActions.STONE_STANCE: 0,
+		CombatActions.HEADBUTT: 0,
+		CombatActions.ANCESTRAL_ROAST: 0,
 	}
 	var rng: RandomNumberGenerator = _make_rng(seed_val)
 	for _i: int in range(draws):
@@ -190,6 +192,93 @@ func test_variation_simulator_subset_reproducibility_and_zero_errors() -> void:
 	assert_eq(rep1.total_duels, 8 * 8 * 2 * 2, "8 builds x 8 builds x 2 bots x 2 bots = 256 duels")
 	assert_eq(rep1.total_duels, rep2.total_duels)
 	assert_eq(rep1.wins_a, rep2.wins_a, "Variation simulator must be 100% deterministic")
+	assert_eq(rep1.wins_b, rep2.wins_b)
+	assert_eq(rep1.draws, rep2.draws)
+	assert_eq(rep1.total_rounds, rep2.total_rounds)
+
+
+func test_stage5b_headbutt_and_ancestral_roast_weights_and_safety() -> void:
+	var cfg5: BalanceConfig = BalanceConfig.new()
+	cfg5.ruleset_version = "0.7-expansion"
+	var cat5: DwarfPartCatalog = DwarfPartCatalog.create_default_5x5x5_catalog(cfg5)
+	var agg: ProfileBotStrategy = ProfileBotStrategy.create_aggressor()
+	var def: ProfileBotStrategy = ProfileBotStrategy.create_defender()
+	var prv: ProfileBotStrategy = ProfileBotStrategy.create_provoker()
+
+	var prof_a: DwarfProfile = DwarfGenerator.build_profile(
+		cat5.find_part(&"head_horned"), cat5.find_part(&"torso_bouncer"), cat5.find_part(&"legs_pegleg"), cfg5, "A", 1
+	)
+	var prof_hb: DwarfProfile = DwarfGenerator.build_profile(
+		cat5.find_part(&"head_horned"), cat5.find_part(&"torso_berserker"), cat5.find_part(&"legs_pegleg"), cfg5, "HB", 2
+	)
+	var prof_roast: DwarfProfile = DwarfGenerator.build_profile(
+		cat5.find_part(&"head_horned"), cat5.find_part(&"torso_skald"), cat5.find_part(&"legs_pegleg"), cfg5, "Roast", 3
+	)
+
+	# 1. headbutt: 0 при hp <= 16 без летала; 0 у Защитника на R1; активно у Агрессора при низком SP и высоком HP
+	var s_hb_low: DuelState = CombatResolver.create_initial_state(
+		DUEL_ID,
+		CombatResolver.create_fighter_from_profile(ACTOR_A, prof_a, cfg5),
+		CombatResolver.create_fighter_from_profile(ACTOR_B, prof_hb, cfg5),
+		cfg5
+	)
+	s_hb_low.round_index = 3
+	s_hb_low.fighter_b.hp = 16
+	s_hb_low.fighter_a.hp = 50
+	assert_eq(_count_actions(agg, s_hb_low, ACTOR_B, 200, 401)[CombatActions.HEADBUTT], 0, "No suicide headbutt at hp <= 16")
+
+	s_hb_low.fighter_b.hp = 8
+	assert_eq(_count_actions(agg, s_hb_low, ACTOR_B, 100, 402)[CombatActions.HEADBUTT], 0, "Illegal headbutt at hp == 8")
+
+	var s_hb_r1: DuelState = CombatResolver.create_initial_state(
+		DUEL_ID,
+		CombatResolver.create_fighter_from_profile(ACTOR_A, prof_a, cfg5),
+		CombatResolver.create_fighter_from_profile(ACTOR_B, prof_hb, cfg5),
+		cfg5
+	)
+	assert_eq(_count_actions(def, s_hb_r1, ACTOR_B, 200, 403)[CombatActions.HEADBUTT], 0, "Defender never uses headbutt on R1")
+
+	var s_hb_good: DuelState = s_hb_r1.clone()
+	s_hb_good.round_index = 2
+	s_hb_good.fighter_b.hp = 60
+	s_hb_good.fighter_b.stamina = 10
+	assert_true(_count_actions(agg, s_hb_good, ACTOR_B, 300, 404)[CombatActions.HEADBUTT] >= 60, "Aggressor uses headbutt at low SP + healthy HP")
+
+	# 2. ancestral_roast: 0 на R1, но активно у Провокатора на R2 против stone_stance / 20..30 SP
+	var s_roast_r1: DuelState = CombatResolver.create_initial_state(
+		DUEL_ID,
+		CombatResolver.create_fighter_from_profile(ACTOR_A, prof_a, cfg5),
+		CombatResolver.create_fighter_from_profile(ACTOR_B, prof_roast, cfg5),
+		cfg5
+	)
+	assert_eq(_count_actions(prv, s_roast_r1, ACTOR_B, 200, 405)[CombatActions.ANCESTRAL_ROAST], 0, "Never uses ancestral_roast on R1")
+
+	var s_roast_r2: DuelState = s_roast_r1.clone()
+	s_roast_r2.round_index = 2
+	s_roast_r2.fighter_a.stamina = 25
+	assert_true(_count_actions(prv, s_roast_r2, ACTOR_B, 300, 406)[CombatActions.ANCESTRAL_ROAST] >= 60, "Provoker uses ancestral_roast vs stone_stance/25 SP")
+
+
+func test_expansion_simulator_5x5x5_reproducibility_and_zero_errors() -> void:
+	var cfg5: BalanceConfig = BalanceConfig.new()
+	cfg5.ruleset_version = "0.7-expansion"
+	var cat5: DwarfPartCatalog = DwarfPartCatalog.create_default_5x5x5_catalog(cfg5)
+	var bots: Array[BotStrategy] = BattleSimulator.build_stage2_bots()
+
+	var rep1: BattleSimulator.VariationReport = BattleSimulator.run_expansion_simulation(cat5, bots, cfg5, 1, 2026)
+	var rep2: BattleSimulator.VariationReport = BattleSimulator.run_expansion_simulation(cat5, bots, cfg5, 1, 2026)
+
+	assert_eq(rep1.errors, 0, "Zero resolver/bot errors in 5x5x5 expansion simulator")
+	assert_eq(rep1.total_duels, 125, "125 builds x 1 duel/build = 125 duels")
+	assert_eq(rep1.by_head.size(), 5)
+	assert_eq(rep1.by_torso.size(), 5)
+	assert_eq(rep1.by_legs.size(), 5)
+	assert_eq(rep1.by_ability.size(), 5)
+	assert_eq(rep1.by_passive.size(), 10)
+	assert_eq(rep1.by_build.size(), 125)
+	for b: BattleSimulator.BucketStats in rep1.by_build:
+		assert_eq(b.duels, 2, "Stratified schedule gives every build exact 1 A + 1 B = 2 duels")
+	assert_eq(rep1.wins_a, rep2.wins_a, "Expansion simulator must be 100% deterministic")
 	assert_eq(rep1.wins_b, rep2.wins_b)
 	assert_eq(rep1.draws, rep2.draws)
 	assert_eq(rep1.total_rounds, rep2.total_rounds)

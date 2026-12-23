@@ -236,7 +236,7 @@ static func _count_player_action(stats: CareerStats, action_id: StringName) -> v
 static func _accumulate_event(stats: CareerStats, ev: DuelEvent, player_id: StringName) -> void:
 	match ev.type:
 		DuelEvent.TYPE_ATTACK_BLOCKED:
-			if ev.actor_id == player_id and ev.reason != DuelEvent.REASON_ALE_IGNORES_TAUNT:
+			if ev.actor_id == player_id and ev.reason != DuelEvent.REASON_ALE_IGNORES_TAUNT and ev.reason != DuelEvent.REASON_ALE_IGNORES_ROAST:
 				stats.successful_blocks += 1
 		DuelEvent.TYPE_DAMAGE_DEALT:
 			if ev.actor_id == player_id:

@@ -104,7 +104,10 @@ func _is_adaptation_triggered(state: DuelState, actor_id: StringName) -> bool:
 			return my_last == CombatActions.GUARD and opp_last == CombatActions.TAUNT
 		BotProfile.TRIGGER_MY_TAUNT_INTERRUPTED:
 			return my_last == CombatActions.TAUNT and (
-				opp_last == CombatActions.STRIKE or opp_last == CombatActions.THROWING_AXE
+				opp_last == CombatActions.STRIKE
+				or opp_last == CombatActions.THROWING_AXE
+				or opp_last == CombatActions.HEADBUTT
+				or opp_last == CombatActions.ANCESTRAL_ROAST
 			)
 		_:
 			return false
@@ -158,6 +161,37 @@ func _compute_ability_weight(
 			if me.stamina < strike_cost and opp.stamina >= strike_cost:
 				return maxi(0, _profile.stone_low_sp_weight)
 			return maxi(0, _profile.stone_base_weight)
+
+		CombatActions.HEADBUTT:
+			var hb_def: AbilityDefinition = config.get_ability_definition(CombatActions.HEADBUTT)
+			var hb_dmg: int = hb_def.damage if hb_def != null else config.headbutt_damage
+			var hb_self: int = hb_def.self_damage_hp if hb_def != null else config.headbutt_self_damage_hp
+			if me.hp <= hb_self:
+				return 0
+			if me.hp <= hb_self * 2 and opp.hp > hb_dmg + rage_bonus:
+				return 0
+			if opp.hp <= hb_dmg + rage_bonus or (me.stamina < strike_cost and me.hp >= 30):
+				return maxi(0, _profile.headbutt_high_weight)
+			if opp_last == CombatActions.STRIKE or opp_last == CombatActions.TAUNT or opp_last == CombatActions.ALE_GULP:
+				return maxi(0, _profile.headbutt_mid_weight)
+			if state.round_index <= 1 and _profile.profile_id == &"bot_defender":
+				return 0
+			return maxi(0, _profile.headbutt_base_weight)
+
+		CombatActions.ANCESTRAL_ROAST:
+			if state.round_index <= 1:
+				return 0
+			var roast_def: AbilityDefinition = config.get_ability_definition(CombatActions.ANCESTRAL_ROAST)
+			var roast_dmg: int = roast_def.damage if roast_def != null else config.ancestral_roast_damage
+			var opp_has_stone: bool = (
+				opp.ability_id == CombatActions.STONE_STANCE
+				and CombatResolver.is_action_available(state, opp.actor_id, CombatActions.STONE_STANCE, config)
+			)
+			if opp_last == CombatActions.GUARD or opp_has_stone or (opp.stamina >= strike_cost and opp.stamina <= strike_cost + 10):
+				return maxi(0, _profile.roast_high_weight)
+			if opp.hp <= roast_dmg + rage_bonus or opp.stamina < strike_cost:
+				return maxi(0, _profile.roast_mid_weight)
+			return maxi(0, _profile.roast_base_weight)
 
 		_:
 			return 0

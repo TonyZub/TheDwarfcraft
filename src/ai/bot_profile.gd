@@ -1,6 +1,6 @@
 class_name BotProfile
 extends Resource
-## Read-only конфигурация профиля поведения бота Этапа 2 (v0.3-variation).
+## Read-only конфигурация профиля поведения бота (Stage 2 + Stage 5B 5x5x5).
 
 const TRIGGER_NONE: StringName = &""
 const TRIGGER_MY_STRIKE_BLOCKED: StringName = &"my_strike_blocked"
@@ -34,6 +34,16 @@ const TRIGGER_MY_TAUNT_INTERRUPTED: StringName = &"my_taunt_interrupted"
 @export var stone_low_sp_weight: int = 25
 @export var stone_base_weight: int = 10
 
+@export_group("Headbutt Weights")
+@export var headbutt_high_weight: int = 40
+@export var headbutt_mid_weight: int = 25
+@export var headbutt_base_weight: int = 10
+
+@export_group("Ancestral Roast Weights")
+@export var roast_high_weight: int = 45
+@export var roast_mid_weight: int = 30
+@export var roast_base_weight: int = 15
+
 
 static func make_aggressor() -> BotProfile:
 	var p: BotProfile = BotProfile.new()
@@ -53,6 +63,12 @@ static func make_aggressor() -> BotProfile:
 	p.stone_critical_weight = 35
 	p.stone_low_sp_weight = 25
 	p.stone_base_weight = 10
+	p.headbutt_high_weight = 65
+	p.headbutt_mid_weight = 40
+	p.headbutt_base_weight = 10
+	p.roast_high_weight = 45
+	p.roast_mid_weight = 30
+	p.roast_base_weight = 15
 	return p
 
 
@@ -74,6 +90,12 @@ static func make_defender() -> BotProfile:
 	p.stone_critical_weight = 60
 	p.stone_low_sp_weight = 35
 	p.stone_base_weight = 10
+	p.headbutt_high_weight = 30
+	p.headbutt_mid_weight = 20
+	p.headbutt_base_weight = 10
+	p.roast_high_weight = 40
+	p.roast_mid_weight = 25
+	p.roast_base_weight = 15
 	return p
 
 
@@ -95,4 +117,10 @@ static func make_provoker() -> BotProfile:
 	p.stone_critical_weight = 40
 	p.stone_low_sp_weight = 25
 	p.stone_base_weight = 10
+	p.headbutt_high_weight = 40
+	p.headbutt_mid_weight = 25
+	p.headbutt_base_weight = 10
+	p.roast_high_weight = 65
+	p.roast_mid_weight = 40
+	p.roast_base_weight = 15
 	return p

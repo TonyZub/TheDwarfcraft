@@ -2,7 +2,7 @@ class_name BalanceConfig
 extends Resource
 ## Параметры баланса и таймингов (read-only во время боя).
 ## Дефолтные значения Core Lab соответствуют DEC-005 (v0.2-core-lab),
-## поля Stage 2 соответствуют docs/gdd/stage2-parts-catalog.md (v0.3-variation).
+## поля Stage 2 — stage2-parts-catalog.md, поля Stage 5B — stage5b-content-expansion.md.
 
 @export var ruleset_version: String = "0.2-core-lab"
 
@@ -51,6 +51,24 @@ extends Resource
 @export var passive_iron_stance_bonus: int = 2
 @export var passive_second_wind_sp_bonus: int = 10
 @export var passive_steady_peg_sp_bonus: int = 4
+
+@export_group("Stage 5B Expansion Abilities")
+@export var headbutt_cost: int = 0
+@export var headbutt_self_damage_hp: int = 8
+@export var headbutt_damage: int = 24
+@export var headbutt_charges: int = 1
+@export var headbutt_cooldown: int = 0
+@export var ancestral_roast_cost: int = 10
+@export var ancestral_roast_damage: int = 18
+@export var ancestral_roast_drain_sp: int = 15
+@export var ancestral_roast_charges: int = 1
+@export var ancestral_roast_cooldown: int = 0
+
+@export_group("Stage 5B Expansion Passives")
+@export var passive_candle_focus_sp_bonus: int = 3
+@export var passive_royal_boast_bonus: int = 2
+@export var passive_opening_lunge_bonus: int = 5
+@export var passive_grit_guard_bonus: int = 3
 
 
 func find_registered_ability(ability_id: StringName) -> AbilityDefinition:
@@ -103,6 +121,34 @@ func get_ability_definition(ability_id: StringName) -> AbilityDefinition:
 				0,
 				0
 			)
+		CombatActions.HEADBUTT:
+			return AbilityDefinition.make(
+				CombatActions.HEADBUTT,
+				"Удар головой",
+				"24 ур. за 8 HP, бьёт сквозь Удар",
+				headbutt_cost,
+				headbutt_charges,
+				headbutt_cooldown,
+				headbutt_damage,
+				0,
+				0,
+				headbutt_self_damage_hp,
+				0
+			)
+		CombatActions.ANCESTRAL_ROAST:
+			return AbilityDefinition.make(
+				CombatActions.ANCESTRAL_ROAST,
+				"Проклятие предков",
+				"18 мент. и -15 SP, бьёт Стойку",
+				ancestral_roast_cost,
+				ancestral_roast_charges,
+				ancestral_roast_cooldown,
+				ancestral_roast_damage,
+				0,
+				0,
+				0,
+				ancestral_roast_drain_sp
+			)
 		_:
 			return null
 
@@ -121,5 +167,13 @@ func get_passive_value(passive_id: StringName) -> int:
 			return passive_second_wind_sp_bonus
 		CombatPassives.STEADY_PEG:
 			return passive_steady_peg_sp_bonus
+		CombatPassives.CANDLE_FOCUS:
+			return passive_candle_focus_sp_bonus
+		CombatPassives.ROYAL_BOAST:
+			return passive_royal_boast_bonus
+		CombatPassives.OPENING_LUNGE:
+			return passive_opening_lunge_bonus
+		CombatPassives.GRIT_GUARD:
+			return passive_grit_guard_bonus
 		_:
 			return 0
