@@ -1158,3 +1158,15 @@ func test_export_presets_web_config_is_single_threaded_without_coop_coep() -> vo
 			bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_s3tc_bptc", false)),
 			"Web export with for_desktop=true requires rendering/textures/vram_compression/import_s3tc_bptc=true"
 		)
+	assert_eq(
+		String(ProjectSettings.get_setting("display/window/stretch/aspect", "")),
+		"keep",
+		"Portrait 9:16 layout must use stretch/aspect='keep' so wide 16:9/21:9 monitors stay centered"
+	)
+	var clear_col: Color = ProjectSettings.get_setting(
+		"rendering/environment/defaults/default_clear_color",
+		Color.MAGENTA
+	) as Color
+	assert_approx_eq(clear_col.r, 0.06, 0.002)
+	assert_approx_eq(clear_col.g, 0.05, 0.002)
+	assert_approx_eq(clear_col.b, 0.07, 0.002)

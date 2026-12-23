@@ -12,7 +12,7 @@
 - **Движок:** Godot **4.8 stable**, обычная сборка (не .NET). Проверено на `4.8.stable.official.6b1d9928d`.
 - **Язык:** чистый **типизированный GDScript** (`debug/gdscript/warnings/untyped_declaration = Error`, предупреждения на `unsafe_*` и `return_value_discarded`). Без сторонних аддонов и фреймворков.
 - **Рендерер:** `gl_compatibility` (WebGL 2.0 / OpenGL ES 3.0) — единый рендерер для desktop, Web (HTML5) и Android (APK).
-- **Экран и ввод:** базовый viewport **Portrait 9:16 (`720×1280`)**, `stretch/mode = "canvas_items"`, `stretch/aspect = "expand"`, `handheld/orientation = Portrait`, `emulate_mouse_from_touch = true`. Для удобства на десктопе задан размер окна `450×800` (9:16).
+- **Экран и ввод:** базовый viewport **Portrait 9:16 (`720×1280`)**, `stretch/mode = "canvas_items"`, `stretch/aspect = "keep"` (центрированная вертикальная колонка 9:16 с тёмными боковыми полями `Color(0.06, 0.05, 0.07, 1)` на широких мониторах), `handheld/orientation = Portrait`, `emulate_mouse_from_touch = true`. Для удобства на десктопе задан размер окна `450×800` (9:16).
 - **Звук:** процедурный 16-bit PCM синтезатор `AudioSfxManager` (`0 КБ` внешних аудиофайлов в `.pck`), разблокировка Web Autoplay по первому вводу, настройка в `user://settings.json`.
 
 ## Команды запуска и проверки
