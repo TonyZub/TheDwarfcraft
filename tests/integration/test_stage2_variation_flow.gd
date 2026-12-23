@@ -139,7 +139,10 @@ func test_all_17_stage2_tres_resources_load_explicitly_without_dir_access() -> v
 	var config: BalanceConfig = bal_res as BalanceConfig
 	loaded_count += 1
 	assert_eq(config.ruleset_version, "0.3-variation")
-	assert_eq(config.abilities.size(), 3, "variation_balance.tres must register all 3 abilities")
+	assert_true(
+		config.abilities.size() >= 3,
+		"variation_balance.tres must register at least the 3 Stage 2 abilities (got %d)" % config.abilities.size()
+	)
 
 	# 2. Abilities (3)
 	var ability_ids: Array[StringName] = []
@@ -211,9 +214,9 @@ func test_all_17_stage2_tres_resources_load_explicitly_without_dir_access() -> v
 		var catalog: DwarfPartCatalog = cat_res as DwarfPartCatalog
 		loaded_count += 1
 		assert_true(catalog.is_complete(), "Part catalog must be complete")
-		assert_eq(catalog.heads.size(), 3)
-		assert_eq(catalog.torsos.size(), 3)
-		assert_eq(catalog.legs.size(), 3)
+		assert_true(catalog.heads.size() >= 3, "Part catalog must contain at least 3 heads (append-only)")
+		assert_true(catalog.torsos.size() >= 3, "Part catalog must contain at least 3 torsos (append-only)")
+		assert_true(catalog.legs.size() >= 3, "Part catalog must contain at least 3 legs (append-only)")
 		assert_eq(catalog.base_names.size(), 16)
 
 	# 5. BotProfiles (3)
@@ -274,8 +277,14 @@ func test_all_12_part_sprites_load_via_dwarf_view_apply_profile_and_fallback() -
 	assert_not_null(head_ph)
 	assert_not_null(arm_ph)
 
+	var expected_combo_count: int = catalog.heads.size() * catalog.torsos.size() * catalog.legs.size()
+	assert_true(expected_combo_count >= 27, "Catalog must yield at least 3x3x3 = 27 profiles")
 	var all_profiles: Array[DwarfProfile] = DwarfGenerator.generate_all_combinations(catalog, config)
-	assert_eq(all_profiles.size(), 27, "Catalog must yield 3x3x3 = 27 profiles")
+	assert_eq(
+		all_profiles.size(),
+		expected_combo_count,
+		"Catalog must yield heads*torsos*legs (%d) profiles" % expected_combo_count
+	)
 
 	for profile: DwarfProfile in all_profiles:
 		dwarf_view.apply_profile(profile)
