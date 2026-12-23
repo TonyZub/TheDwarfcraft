@@ -25,6 +25,8 @@ const COLOR_TAUNT: Color = Color(0.60, 0.28, 0.74, 1.0)
 const COLOR_ABILITY_AXE: Color = Color(0.86, 0.44, 0.14, 1.0)
 const COLOR_ABILITY_ALE: Color = Color(0.24, 0.62, 0.34, 1.0)
 const COLOR_ABILITY_STONE: Color = Color(0.32, 0.56, 0.66, 1.0)
+const COLOR_ABILITY_HEADBUTT: Color = Color(0.78, 0.22, 0.24, 1.0)
+const COLOR_ABILITY_ROAST: Color = Color(0.76, 0.40, 0.14, 1.0)
 const COLOR_DISABLED: Color = Color(0.26, 0.24, 0.30, 0.85)
 const COLOR_LOCKED_BORDER: Color = Color(1.0, 0.86, 0.30, 1.0)
 const COLOR_PHYS_DMG: Color = Color(1.0, 0.42, 0.30, 1.0)
@@ -701,14 +703,36 @@ func _present_round_outcome(result: RoundResult) -> void:
 						elif ev.actor_id == id_b and _opponent_dwarf != null:
 							_opponent_dwarf.show_floating_popup(wasted_txt, Color(0.76, 0.78, 0.84, 1.0), ActionIcon.ICON_STONE_STANCE, popups_b)
 							popups_b += 1
+					DuelEvent.REASON_HEADBUTT_SELF_COST:
+						if ev.value > 0:
+							if ev.target_id == id_a and _player_dwarf != null:
+								_player_dwarf.show_floating_popup("-%d HP" % ev.value, COLOR_PHYS_DMG, ActionIcon.ICON_HEADBUTT, popups_a)
+								popups_a += 1
+							elif ev.target_id == id_b and _opponent_dwarf != null:
+								_opponent_dwarf.show_floating_popup("-%d HP" % ev.value, COLOR_PHYS_DMG, ActionIcon.ICON_HEADBUTT, popups_b)
+								popups_b += 1
 					DuelEvent.REASON_PASSIVE_THICK_SKULL:
 						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_THICK_SKULL", [ev.value], "Толстолобый -%d"))
 					DuelEvent.REASON_PASSIVE_RAM_CLASH:
 						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_RAM_CLASH", [ev.value], "Лоб в лоб +%d"))
 					DuelEvent.REASON_PASSIVE_IRON_STANCE:
 						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_IRON_STANCE", [ev.value], "Жел. стойка +%d"))
+					DuelEvent.REASON_PASSIVE_OPENING_LUNGE:
+						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_OPENING_LUNGE", [ev.value], "Первый выпад +%d"))
+					DuelEvent.REASON_PASSIVE_GRIT_GUARD:
+						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_GRIT_GUARD", [ev.value], "Упрямый норов +%d"))
+					DuelEvent.REASON_PASSIVE_ROYAL_BOAST:
+						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_ROYAL_BOAST", [ev.value], "Царский гонор +%d"))
 					_:
 						pass
+			DuelEvent.TYPE_STAMINA_SPENT:
+				if ev.reason == DuelEvent.REASON_ANCESTRAL_ROAST_DRAIN and ev.value > 0:
+					if ev.target_id == id_a and _player_dwarf != null:
+						_player_dwarf.show_floating_popup("-%d SP" % ev.value, Color(1.0, 0.56, 0.24, 1.0), ActionIcon.ICON_STAMINA, popups_a)
+						popups_a += 1
+					elif ev.target_id == id_b and _opponent_dwarf != null:
+						_opponent_dwarf.show_floating_popup("-%d SP" % ev.value, Color(1.0, 0.56, 0.24, 1.0), ActionIcon.ICON_STAMINA, popups_b)
+						popups_b += 1
 			DuelEvent.TYPE_ACTION_INTERRUPTED:
 				if ev.target_id == id_a:
 					interrupted_a = true
@@ -718,8 +742,12 @@ func _present_round_outcome(result: RoundResult) -> void:
 				var is_mental: bool = ev.damage_type == DuelEvent.DAMAGE_MENTAL
 				var dmg_color: Color = COLOR_MENTAL_DMG if is_mental else COLOR_PHYS_DMG
 				var dmg_icon: StringName = ActionIcon.ICON_MENTAL if is_mental else ActionIcon.ICON_PHYSICAL
-				if ev.reason == DuelEvent.REASON_THROWING_AXE_HIT or ev.reason == DuelEvent.REASON_THROWING_AXE_PIERCES_GUARD or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_TAUNT or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ALE or ev.reason == DuelEvent.REASON_THROWING_AXE_CLASH:
+				if ev.reason == DuelEvent.REASON_THROWING_AXE_HIT or ev.reason == DuelEvent.REASON_THROWING_AXE_PIERCES_GUARD or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_TAUNT or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ALE or ev.reason == DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ROAST or ev.reason == DuelEvent.REASON_THROWING_AXE_CLASH:
 					dmg_icon = ActionIcon.ICON_THROWING_AXE
+				elif ev.reason == DuelEvent.REASON_HEADBUTT_HIT or ev.reason == DuelEvent.REASON_HEADBUTT_OVERPOWERS_STRIKE or ev.reason == DuelEvent.REASON_HEADBUTT_INTERRUPTS_TAUNT or ev.reason == DuelEvent.REASON_HEADBUTT_INTERRUPTS_AXE or ev.reason == DuelEvent.REASON_HEADBUTT_INTERRUPTS_ALE or ev.reason == DuelEvent.REASON_HEADBUTT_INTERRUPTS_ROAST or ev.reason == DuelEvent.REASON_HEADBUTT_CLASH:
+					dmg_icon = ActionIcon.ICON_HEADBUTT
+				elif ev.reason == DuelEvent.REASON_ROAST_HIT or ev.reason == DuelEvent.REASON_ROAST_PIERCES_GUARD or ev.reason == DuelEvent.REASON_ROAST_PIERCES_STONE_STANCE or ev.reason == DuelEvent.REASON_ROAST_INTERRUPTS_TAUNT or ev.reason == DuelEvent.REASON_ROAST_CLASH:
+					dmg_icon = ActionIcon.ICON_ANCESTRAL_ROAST
 				var dmg_text: String = "-%d" % ev.value
 				if ev.target_id == id_a:
 					if is_mental:
@@ -727,6 +755,9 @@ func _present_round_outcome(result: RoundResult) -> void:
 					else:
 						took_phys_a = true
 					if _player_dwarf != null:
+						if ev.reason == DuelEvent.REASON_ROAST_PIERCES_STONE_STANCE:
+							_player_dwarf.show_floating_popup(L10n.t(&"UI_DUEL_POPUP_ROAST_PIERCE", "ПРОБИЛ!"), Color(1.0, 0.78, 0.24, 1.0), ActionIcon.ICON_ANCESTRAL_ROAST, popups_a)
+							popups_a += 1
 						_player_dwarf.show_floating_popup(dmg_text, dmg_color, dmg_icon, popups_a)
 						popups_a += 1
 				elif ev.target_id == id_b:
@@ -735,6 +766,9 @@ func _present_round_outcome(result: RoundResult) -> void:
 					else:
 						took_phys_b = true
 					if _opponent_dwarf != null:
+						if ev.reason == DuelEvent.REASON_ROAST_PIERCES_STONE_STANCE:
+							_opponent_dwarf.show_floating_popup(L10n.t(&"UI_DUEL_POPUP_ROAST_PIERCE", "ПРОБИЛ!"), Color(1.0, 0.78, 0.24, 1.0), ActionIcon.ICON_ANCESTRAL_ROAST, popups_b)
+							popups_b += 1
 						_opponent_dwarf.show_floating_popup(dmg_text, dmg_color, dmg_icon, popups_b)
 						popups_b += 1
 			DuelEvent.TYPE_HP_RESTORED:
@@ -749,16 +783,22 @@ func _present_round_outcome(result: RoundResult) -> void:
 				var block_text: String = L10n.t(&"UI_DUEL_POPUP_BLOCK", "БЛОК!")
 				var block_color: Color = Color(0.48, 0.82, 1.0, 1.0)
 				var block_icon: StringName = ActionIcon.ICON_GUARD
-				if ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT:
+				if ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT or ev.reason == DuelEvent.REASON_ALE_IGNORES_ROAST:
 					block_text = L10n.t(&"UI_DUEL_POPUP_IGNORE", "ИГНОР!")
 					block_color = Color(0.96, 0.82, 0.34, 1.0)
 					block_icon = ActionIcon.ICON_ALE_GULP
-					extra_notes.append(L10n.t(&"UI_DUEL_NOTE_ALE_IGNORES_TAUNT", "Эль проигнорировал насмешку"))
-				elif ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_STRIKE or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_TAUNT or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE:
+					if ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT:
+						extra_notes.append(L10n.t(&"UI_DUEL_NOTE_ALE_IGNORES_TAUNT", "Эль проигнорировал насмешку"))
+				elif ev.reason == DuelEvent.REASON_GUARD_BLOCKS_HEADBUTT:
+					if ev.target_id == id_a:
+						blocked_a = true
+					elif ev.target_id == id_b:
+						blocked_b = true
+				elif ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_STRIKE or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_TAUNT or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_HEADBUTT:
 					block_text = L10n.t(&"UI_DUEL_POPUP_STONE_BLOCK", "КАМ. БЛОК!")
 					block_color = Color(0.76, 0.92, 1.0, 1.0)
 					block_icon = ActionIcon.ICON_STONE_STANCE
-					if ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE:
+					if ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_HEADBUTT:
 						if ev.target_id == id_a:
 							blocked_a = true
 						elif ev.target_id == id_b:
@@ -778,6 +818,8 @@ func _present_round_outcome(result: RoundResult) -> void:
 						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_HECKLER", [ev.value], "Кураж +%d SP"))
 					elif ev.reason == DuelEvent.REASON_PASSIVE_STEADY_PEG:
 						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_STEADY_PEG", [ev.value], "Опора +%d SP"))
+					elif ev.reason == DuelEvent.REASON_PASSIVE_CANDLE_FOCUS:
+						extra_notes.append(L10n.tf(&"UI_DUEL_NOTE_CANDLE_FOCUS", [ev.value], "Свет свечи +%d SP"))
 					elif ev.reason == DuelEvent.REASON_GUARD_BONUS:
 						var bonus_who: String = (
 							L10n.dwarf_display_name(state.fighter_a.display_name)
@@ -877,7 +919,10 @@ func _build_outcome_banner_text(
 			accent = COLOR_PHYS_DMG
 		CombatResolver.SUMMARY_ALE_GULP_SUCCESS:
 			var drinker: String = name_a if act_a == CombatActions.ALE_GULP else name_b
-			title = L10n.tf(&"UI_DUEL_LOG_ALE_DRINK", [drinker], "%s выпил кружку эля!")
+			if act_a == CombatActions.ANCESTRAL_ROAST or act_b == CombatActions.ANCESTRAL_ROAST:
+				title = L10n.tf(&"UI_DUEL_LOG_ALE_IGNORES_ROAST", [drinker], "%s: эль заглушил Проклятие предков!")
+			else:
+				title = L10n.tf(&"UI_DUEL_LOG_ALE_DRINK", [drinker], "%s выпил кружку эля!")
 			accent = COLOR_HEAL
 		CombatResolver.SUMMARY_ALE_DOUBLE_GULP:
 			title = L10n.t(&"UI_DUEL_LOG_BOTH_ALE", "Оба выпили по кружке эля!")
@@ -898,6 +943,36 @@ func _build_outcome_banner_text(
 			var rock_waste: String = name_a if act_a == CombatActions.STONE_STANCE else name_b
 			title = L10n.tf(&"UI_DUEL_LOG_STONE_WASTED", [rock_waste], "%s: Каменная стойка впустую")
 			accent = Color(0.72, 0.76, 0.84, 1.0)
+		CombatResolver.SUMMARY_HEADBUTT_OVERPOWER:
+			var rammer: String = name_a if act_a == CombatActions.HEADBUTT else name_b
+			title = L10n.tf(&"UI_DUEL_LOG_HEADBUTT_OVERPOWER", [rammer], "%s: Удар головой проломил атаку!")
+			accent = COLOR_PHYS_DMG
+		CombatResolver.SUMMARY_HEADBUTT_HIT:
+			var hb_who: String = name_a if act_a == CombatActions.HEADBUTT else name_b
+			title = L10n.tf(&"UI_DUEL_LOG_HEADBUTT_HIT", [hb_who], "%s: впечатал Удар головой!")
+			accent = COLOR_PHYS_DMG
+		CombatResolver.SUMMARY_HEADBUTT_CLASH:
+			title = L10n.t(&"UI_DUEL_LOG_HEADBUTT_CLASH", "Лоб в лоб — двойной Удар головой!")
+			accent = COLOR_PHYS_DMG
+		CombatResolver.SUMMARY_HEADBUTT_BLOCKED:
+			var hb_def: String = name_b if act_a == CombatActions.HEADBUTT else name_a
+			title = L10n.tf(&"UI_DUEL_LOG_HEADBUTT_BLOCKED", [hb_def], "%s: блок и контратака против Удара головой!")
+			accent = Color(0.45, 0.80, 1.0, 1.0)
+		CombatResolver.SUMMARY_ROAST_PIERCES_STONE:
+			var roaster_s: String = name_a if act_a == CombatActions.ANCESTRAL_ROAST else name_b
+			title = L10n.tf(&"UI_DUEL_LOG_ROAST_PIERCES_STONE", [roaster_s], "%s: Проклятие предков пробило Стойку!")
+			accent = Color(1.0, 0.72, 0.24, 1.0)
+		CombatResolver.SUMMARY_ROAST_HIT:
+			var roaster_h: String = name_a if act_a == CombatActions.ANCESTRAL_ROAST else name_b
+			title = L10n.tf(&"UI_DUEL_LOG_ROAST_HIT", [roaster_h], "%s: обрушил Проклятие предков (-15 SP)!")
+			accent = Color(1.0, 0.68, 0.24, 1.0)
+		CombatResolver.SUMMARY_ROAST_CLASH:
+			title = L10n.t(&"UI_DUEL_LOG_ROAST_CLASH", "Громовая перебранка рогов!")
+			accent = COLOR_MENTAL_DMG
+		CombatResolver.SUMMARY_ROAST_INTERRUPTED:
+			var roast_brk: String = name_b if act_a == CombatActions.ANCESTRAL_ROAST else name_a
+			title = L10n.tf(&"UI_DUEL_LOG_ROAST_INTERRUPTED", [roast_brk], "%s: прервал Проклятие предков!")
+			accent = COLOR_PHYS_DMG
 		_:
 			title = L10n.tf(&"UI_DUEL_LOG_ROUND_DONE", [result.resolved_round_index], "Раунд %d завершён")
 
@@ -1107,7 +1182,7 @@ func _on_ability_chip_pressed(is_player: bool) -> void:
 	var ab_def: AbilityDefinition = _resolve_ability_def(fighter)
 	if ab_def == null:
 		return
-	var cost_part: String = "%d SP" % ab_def.stamina_cost
+	var cost_part: String = _format_ability_cost(ab_def)
 	var cd_part: String = (
 		L10n.tf(&"UI_BIRTH_COOLDOWN_PART", [ab_def.cooldown_rounds], " · КД %d р.")
 		if ab_def.cooldown_rounds > 0
@@ -1254,6 +1329,7 @@ func _update_ability_button_texts() -> void:
 	var ab_def: AbilityDefinition = _resolve_ability_def(fighter)
 	var ab_name: String = L10n.ability_name(ab_def) if ab_def != null else L10n.ability_name_by_id(fighter.ability_id)
 	var ab_cost: int = ab_def.stamina_cost if ab_def != null else 0
+	var ab_hp_cost: int = ab_def.self_damage_hp if ab_def != null else 0
 	var ab_desc: String = L10n.ability_desc(ab_def) if ab_def != null else L10n.ability_desc_by_id(fighter.ability_id)
 	var cd_rem: int = fighter.get_cooldown_remaining(_last_state.round_index)
 	var unavail_reason: StringName = _controller.get_player_ability_unavailable_reason() if _controller != null else RoundResult.ERR_NONE
@@ -1262,22 +1338,22 @@ func _update_ability_button_texts() -> void:
 		_ability_icon.set_kind_with_defaults(_action_to_icon(fighter.ability_id))
 	if _ability_title_label != null:
 		_ability_title_label.text = "[4] %s" % ab_name
-		_ability_title_label.add_theme_font_size_override("font_size", 16 if ab_name.length() > 13 else 18)
+		_ability_title_label.add_theme_font_size_override("font_size", 15 if ab_name.length() > 14 else (16 if ab_name.length() > 12 else 18))
 	if _ability_cost_label != null:
 		if fighter.ability_charges <= 0:
 			_ability_cost_label.text = "0/%d" % fighter.ability_max_charges
 		elif cd_rem > 0:
 			_ability_cost_label.text = L10n.tf(&"UI_DUEL_BTN_ABILITY_CD_COST", [cd_rem], "КД: %d р.")
-		elif ab_cost > 0:
-			_ability_cost_label.text = "%d SP · %d/%d" % [ab_cost, fighter.ability_charges, fighter.ability_max_charges]
 		else:
-			_ability_cost_label.text = "0 SP · %d/%d" % [fighter.ability_charges, fighter.ability_max_charges]
+			_ability_cost_label.text = "%s · %d/%d" % [_format_ability_cost(ab_def), fighter.ability_charges, fighter.ability_max_charges]
 	if _ability_desc_label != null:
 		match unavail_reason:
 			RoundResult.ERR_NO_ABILITY_CHARGES:
 				_ability_desc_label.text = L10n.tf(&"UI_DUEL_BTN_ABILITY_NO_CHARGES", [fighter.ability_max_charges], "Заряды исчерпаны (0/%d)")
 			RoundResult.ERR_ABILITY_ON_COOLDOWN:
 				_ability_desc_label.text = L10n.tf(&"UI_DUEL_BTN_ABILITY_COOLDOWN", [cd_rem], "Перезарядка: ещё %d р.")
+			RoundResult.ERR_INSUFFICIENT_HP:
+				_ability_desc_label.text = L10n.tf(&"UI_DUEL_BTN_NO_HP", [ab_hp_cost], "Мало HP (нужно > %d HP)")
 			RoundResult.ERR_INSUFFICIENT_STAMINA:
 				_ability_desc_label.text = L10n.tf(&"UI_DUEL_BTN_NO_SP", [ab_cost], "Нет выносливости (нужно %d SP)")
 			_:
@@ -1769,6 +1845,16 @@ func _resolve_ability_def(fighter: CombatantState) -> AbilityDefinition:
 	return null
 
 
+func _format_ability_cost(ab_def: AbilityDefinition) -> String:
+	if ab_def == null:
+		return "0 SP"
+	if ab_def.self_damage_hp > 0 and ab_def.stamina_cost > 0:
+		return "%d SP, %d HP" % [ab_def.stamina_cost, ab_def.self_damage_hp]
+	if ab_def.self_damage_hp > 0:
+		return "%d HP" % ab_def.self_damage_hp
+	return "%d SP" % ab_def.stamina_cost
+
+
 func _ability_color(ability_id: StringName) -> Color:
 	match ability_id:
 		CombatActions.THROWING_AXE:
@@ -1777,6 +1863,10 @@ func _ability_color(ability_id: StringName) -> Color:
 			return COLOR_ABILITY_ALE
 		CombatActions.STONE_STANCE:
 			return COLOR_ABILITY_STONE
+		CombatActions.HEADBUTT:
+			return COLOR_ABILITY_HEADBUTT
+		CombatActions.ANCESTRAL_ROAST:
+			return COLOR_ABILITY_ROAST
 		_:
 			return Color(0.45, 0.45, 0.62, 1.0)
 
@@ -1811,5 +1901,9 @@ func _action_to_icon(action_id: StringName) -> StringName:
 			return ActionIcon.ICON_ALE_GULP
 		CombatActions.STONE_STANCE:
 			return ActionIcon.ICON_STONE_STANCE
+		CombatActions.HEADBUTT:
+			return ActionIcon.ICON_HEADBUTT
+		CombatActions.ANCESTRAL_ROAST:
+			return ActionIcon.ICON_ANCESTRAL_ROAST
 		_:
 			return ActionIcon.ICON_PASS

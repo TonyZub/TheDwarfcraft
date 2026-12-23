@@ -10,6 +10,8 @@ const ICON_PASS: StringName = &"pass"
 const ICON_THROWING_AXE: StringName = &"throwing_axe"
 const ICON_ALE_GULP: StringName = &"ale_gulp"
 const ICON_STONE_STANCE: StringName = &"stone_stance"
+const ICON_HEADBUTT: StringName = &"headbutt"
+const ICON_ANCESTRAL_ROAST: StringName = &"ancestral_roast"
 const ICON_RAGE: StringName = &"rage"
 const ICON_STAMINA: StringName = &"stamina"
 const ICON_HEAL: StringName = &"heal"
@@ -64,6 +66,12 @@ func set_kind_with_defaults(kind: StringName) -> void:
 		ICON_STONE_STANCE:
 			primary_color = Color(0.46, 0.68, 0.78, 1.0)
 			accent_color = Color(0.88, 0.95, 1.0, 1.0)
+		ICON_HEADBUTT:
+			primary_color = Color(0.88, 0.24, 0.22, 1.0)
+			accent_color = Color(1.0, 0.86, 0.30, 1.0)
+		ICON_ANCESTRAL_ROAST:
+			primary_color = Color(0.95, 0.62, 0.16, 1.0)
+			accent_color = Color(1.0, 0.92, 0.44, 1.0)
 		ICON_RAGE:
 			primary_color = Color(0.98, 0.42, 0.14, 1.0)
 			accent_color = Color(1.0, 0.86, 0.28, 1.0)
@@ -102,6 +110,10 @@ func _draw() -> void:
 			_draw_ale_mug(origin, s, outline_w)
 		ICON_STONE_STANCE:
 			_draw_stone_bastion(origin, s, outline_w)
+		ICON_HEADBUTT:
+			_draw_headbutt(origin, s, outline_w)
+		ICON_ANCESTRAL_ROAST:
+			_draw_war_horn(origin, s, outline_w)
 		ICON_RAGE:
 			_draw_flame(origin, s, outline_w)
 		ICON_STAMINA:
@@ -257,6 +269,68 @@ func _draw_stone_bastion(o: Vector2, s: float, ow: float) -> void:
 
 	draw_line(o + Vector2(0.50, 0.22) * s, o + Vector2(0.50, 0.78) * s, OUTLINE_COLOR, ow * 0.7, true)
 	draw_line(o + Vector2(0.28, 0.50) * s, o + Vector2(0.72, 0.50) * s, OUTLINE_COLOR, ow * 0.7, true)
+
+
+func _draw_headbutt(o: Vector2, s: float, ow: float) -> void:
+	# Таран головой: наклонённый боевой шлем + яркие искры столкновения впереди
+	var dome: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.10, 0.66) * s,
+		o + Vector2(0.14, 0.36) * s,
+		o + Vector2(0.32, 0.20) * s,
+		o + Vector2(0.56, 0.22) * s,
+		o + Vector2(0.70, 0.44) * s,
+		o + Vector2(0.60, 0.72) * s,
+		o + Vector2(0.26, 0.78) * s,
+	])
+	_draw_poly_outlined(dome, primary_color, ow)
+
+	var brow_band: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.14, 0.56) * s,
+		o + Vector2(0.66, 0.44) * s,
+		o + Vector2(0.63, 0.58) * s,
+		o + Vector2(0.18, 0.68) * s,
+	])
+	_draw_poly_outlined(brow_band, Color(0.62, 0.68, 0.76, 1.0), ow * 0.75)
+
+	# Звезда-удар прямо у лба
+	var spark: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.76, 0.14) * s,
+		o + Vector2(0.80, 0.34) * s,
+		o + Vector2(0.94, 0.38) * s,
+		o + Vector2(0.82, 0.50) * s,
+		o + Vector2(0.90, 0.68) * s,
+		o + Vector2(0.74, 0.58) * s,
+		o + Vector2(0.64, 0.44) * s,
+		o + Vector2(0.72, 0.34) * s,
+	])
+	_draw_poly_outlined(spark, accent_color, ow * 0.7)
+
+
+func _draw_war_horn(o: Vector2, s: float, ow: float) -> void:
+	# Боевой рог скальда + 2 огненно-золотые звуковые волны
+	var horn: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.10, 0.72) * s,
+		o + Vector2(0.26, 0.62) * s,
+		o + Vector2(0.42, 0.42) * s,
+		o + Vector2(0.56, 0.18) * s,
+		o + Vector2(0.66, 0.56) * s,
+		o + Vector2(0.42, 0.76) * s,
+		o + Vector2(0.18, 0.84) * s,
+	])
+	_draw_poly_outlined(horn, primary_color, ow)
+
+	var rim: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.52, 0.20) * s,
+		o + Vector2(0.60, 0.18) * s,
+		o + Vector2(0.70, 0.56) * s,
+		o + Vector2(0.62, 0.58) * s,
+	])
+	_draw_poly_outlined(rim, accent_color, ow * 0.75)
+
+	# Звуковые дуги
+	var wave_center: Vector2 = o + Vector2(0.58, 0.38) * s
+	draw_arc(wave_center, s * 0.22, -0.65, 0.65, 10, accent_color, ow * 1.15, true)
+	draw_arc(wave_center, s * 0.34, -0.75, 0.75, 12, Color(0.96, 0.42, 0.84, 1.0), ow * 1.0, true)
 
 
 func _draw_shield(o: Vector2, s: float, ow: float) -> void:

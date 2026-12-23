@@ -266,6 +266,10 @@ func _populate_part_card(
 		if part.ability != null:
 			var ab: AbilityDefinition = part.ability
 			var cost_text: String = "%d SP" % ab.stamina_cost
+			if ab.self_damage_hp > 0 and ab.stamina_cost > 0:
+				cost_text = "%d SP, %d HP" % [ab.stamina_cost, ab.self_damage_hp]
+			elif ab.self_damage_hp > 0:
+				cost_text = "%d HP" % ab.self_damage_hp
 			var cd_text: String = (
 				L10n.tf(&"UI_BIRTH_COOLDOWN_PART", [ab.cooldown_rounds], " · КД %d р.")
 				if ab.cooldown_rounds > 0

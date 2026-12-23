@@ -24,6 +24,8 @@ const ANIM_TAUNT: StringName = &"taunt"
 const ANIM_THROWING_AXE: StringName = &"throwing_axe"
 const ANIM_ALE_GULP: StringName = &"ale_gulp"
 const ANIM_STONE_STANCE: StringName = &"stone_stance"
+const ANIM_HEADBUTT: StringName = &"headbutt"
+const ANIM_ANCESTRAL_ROAST: StringName = &"ancestral_roast"
 const ANIM_HIT_PHYS: StringName = &"hit_phys"
 const ANIM_HIT_MENTAL: StringName = &"hit_mental"
 const ANIM_PASS: StringName = &"pass"
@@ -200,6 +202,10 @@ func play_animation(anim_name: StringName) -> float:
 			return _play_ale_gulp()
 		ANIM_STONE_STANCE:
 			return _play_stone_stance()
+		ANIM_HEADBUTT:
+			return _play_headbutt(false)
+		ANIM_ANCESTRAL_ROAST:
+			return _play_ancestral_roast()
 		ANIM_HIT_PHYS:
 			return _play_hit_phys()
 		ANIM_HIT_MENTAL:
@@ -226,13 +232,13 @@ func play_round_exchange(
 		return 0.0
 
 	if was_interrupted and took_phys:
-		# Короткая попытка насмешки / броска топора / глотка эля, затем резкое прерывание физ. ударом.
+		# Короткая попытка насмешки / броска топора / глотка эля / проклятия предков, затем резкое прерывание физ. ударом.
 		_kill_idle_tween()
 		_kill_action_tween()
 		_reset_pose()
 		_action_tween = create_tween()
-		var windup_arm: float = -66.0 if action_id == CombatActions.THROWING_AXE else (-58.0 if action_id == CombatActions.ALE_GULP else -48.0)
-		var windup_head: float = -18.0 if (action_id == CombatActions.TAUNT or action_id == CombatActions.ALE_GULP) else -8.0
+		var windup_arm: float = -66.0 if action_id == CombatActions.THROWING_AXE else (-64.0 if action_id == CombatActions.ANCESTRAL_ROAST else (-58.0 if action_id == CombatActions.ALE_GULP else -48.0))
+		var windup_head: float = -20.0 if (action_id == CombatActions.TAUNT or action_id == CombatActions.ALE_GULP or action_id == CombatActions.ANCESTRAL_ROAST) else -8.0
 		var is_interrupted_axe: bool = action_id == CombatActions.THROWING_AXE
 		var _a1: PropertyTweener = _action_tween.tween_property(_head_pivot, "rotation_degrees", windup_head, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var _a2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", windup_arm, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -254,7 +260,7 @@ func play_round_exchange(
 		return 0.62
 
 	if action_id == CombatActions.THROWING_AXE:
-		# Во всех не-прерванных исходах 7x7 (guard, taunt, ale_gulp, pass, stone_stance, axe clash)
+		# Во всех не-прерванных исходах 9x9 (guard, taunt, ale_gulp, pass, stone_stance, axe clash, roast)
 		# топор гарантированно летит к сопернику; при stone_stance — отскакивает с искрами.
 		_kill_idle_tween()
 		_kill_action_tween()
@@ -265,6 +271,48 @@ func play_round_exchange(
 		elif took_mental:
 			show_impact_flash(Color(0.84, 0.44, 1.0, 1.0))
 		return axe_dur
+
+	if action_id == CombatActions.HEADBUTT:
+		# Таран головой всегда совершает рывок вперёд; при блоке guard/stone_stance — отскакивает со вспышкой.
+		_kill_idle_tween()
+		_kill_action_tween()
+		_reset_pose()
+		var hb_dur: float = _play_headbutt(was_blocked)
+		if took_phys:
+			show_impact_flash(Color(1.0, 0.32, 0.24, 1.0))
+		return hb_dur
+
+	if action_id == CombatActions.ANCESTRAL_ROAST:
+		# Непрерванный рёв рога (против guard, taunt, stone_stance, ale_gulp, pass или roast_clash).
+		_kill_idle_tween()
+		_kill_action_tween()
+		_reset_pose()
+		var roast_dur: float = _play_ancestral_roast()
+		if took_mental:
+			show_impact_flash(Color(0.96, 0.56, 1.0, 1.0))
+		return roast_dur
+
+	if action_id == CombatActions.STONE_STANCE and took_mental:
+		# Каменная стойка поднята, но Проклятие предков пробивает её звуковой волной!
+		_kill_idle_tween()
+		_kill_action_tween()
+		_reset_pose()
+		_spawn_guard_aura(Color(0.76, 0.88, 0.98, 0.72), true)
+		_action_tween = create_tween()
+		var _ss1: PropertyTweener = _action_tween.tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.16, 0.84), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _ss2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -50.0, 0.14)
+		var _ssc1: CallbackTweener = _action_tween.tween_callback(func() -> void:
+			show_impact_flash(Color(1.0, 0.68, 0.24, 1.0))
+		)
+		var _ss3: PropertyTweener = _action_tween.tween_property(_head_pivot, "rotation_degrees", 26.0, 0.12)
+		var _ss4: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", -22.0 * _facing_sign, 0.08)
+		var _ss5: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 14.0 * _facing_sign, 0.08)
+		var _ss6: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.26)
+		var _ss7: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 0.0, 0.26)
+		var _ss8: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.26)
+		var _ss9: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.26)
+		var _ssc2: CallbackTweener = _action_tween.tween_callback(start_idle)
+		return 0.72
 
 	if action_id == CombatActions.GUARD and took_phys:
 		# Поднимает боксёрский блок, но метательный топор пробивает защиту!
@@ -534,6 +582,58 @@ func _play_stone_stance() -> float:
 	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.24)
 	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.24)
 	var _t10: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2.ONE, 0.28).set_delay(0.24)
+	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
+	return 0.70
+
+
+func _play_headbutt(is_blocked: bool = false) -> float:
+	# Глубокий замах назад -> бешеный рывок-таран головой вперёд + искры и отдача (самоурон -8 HP)
+	_action_tween = create_tween()
+	var _t1: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", -34.0 * _facing_sign, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -18.0, 0.10)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", -24.0, 0.10)
+	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.08, 0.90), 0.10)
+	var _t5: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", (78.0 if is_blocked else 118.0) * _facing_sign, 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 26.0, 0.12)
+	var _t7: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 34.0, 0.12)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", -36.0, 0.12)
+	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.12, 0.92), 0.12)
+	var _c_hit: CallbackTweener = _action_tween.tween_callback(func() -> void:
+		_spawn_headbutt_impact(is_blocked)
+		show_impact_flash(Color(1.0, 0.44, 0.34, 1.0))
+	)
+	if is_blocked:
+		var _rb1: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", -44.0 * _facing_sign, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var _rb2: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", -22.0, 0.14)
+		var _rb3: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 16.0, 0.14)
+	var _t10: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	var _t11: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28)
+	var _t12: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 0.0, 0.28)
+	var _t13: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28)
+	var _t14: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28)
+	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
+	return 0.68
+
+
+func _play_ancestral_roast() -> float:
+	# Поднятый боевой рог + запрокинутая голова + огненно-золотая звуковая волна до соперника
+	_action_tween = create_tween()
+	var _t1: PropertyTweener = _action_tween.tween_property(_front_arm_pivot, "rotation_degrees", -78.0, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS + Vector2(18.0, -18.0), 0.13)
+	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", -26.0, 0.13)
+	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign * 1.08, 1.06), 0.13)
+	var _c_roar: CallbackTweener = _action_tween.tween_callback(func() -> void:
+		show_impact_flash(Color(1.0, 0.84, 0.42, 1.0))
+		_spawn_roast_soundwave()
+	)
+	var _t5: PropertyTweener = _action_tween.tween_property(_torso_pivot, "rotation_degrees", -10.0, 0.12)
+	var _t6: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position:x", -14.0 * _facing_sign, 0.12)
+	var _t7: PropertyTweener = _action_tween.tween_property(_body_rig, "position:x", 0.0, 0.28).set_delay(0.14)
+	var _t8: PropertyTweener = _action_tween.parallel().tween_property(_torso_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.14)
+	var _t9: PropertyTweener = _action_tween.parallel().tween_property(_head_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.14)
+	var _t10: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "rotation_degrees", 0.0, 0.28).set_delay(0.14)
+	var _t11: PropertyTweener = _action_tween.parallel().tween_property(_front_arm_pivot, "position", FRONT_ARM_LOCAL_POS, 0.28).set_delay(0.14)
+	var _t12: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "scale", Vector2(_facing_sign, 1.0), 0.28).set_delay(0.14)
 	var _c1: CallbackTweener = _action_tween.tween_callback(start_idle)
 	return 0.70
 
@@ -856,6 +956,94 @@ func _spawn_ale_splash() -> void:
 		var _c1: CallbackTweener = tw.tween_callback(drop.queue_free)
 
 
+func _spawn_headbutt_impact(is_blocked: bool) -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var burst: Node2D = Node2D.new()
+	burst.position = Vector2((148.0 if is_blocked else 188.0) * _facing_sign, -278.0)
+	burst.z_index = 26
+
+	var star: Polygon2D = Polygon2D.new()
+	star.color = Color(0.68, 0.90, 1.0, 0.95) if is_blocked else Color(1.0, 0.38, 0.20, 0.95)
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(12):
+		var a: float = float(i) * (TAU / 12.0)
+		var r: float = 72.0 if (i % 2 == 0) else 28.0
+		pts.append(Vector2(cos(a), sin(a)) * r)
+	star.polygon = pts
+	burst.add_child(star)
+
+	var core: Polygon2D = Polygon2D.new()
+	core.color = Color(1.0, 0.92, 0.42, 0.95)
+	var core_pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(8):
+		var a2: float = float(i) * (TAU / 8.0)
+		core_pts.append(Vector2(cos(a2), sin(a2)) * 26.0)
+	core.polygon = core_pts
+	burst.add_child(core)
+
+	var ring: Line2D = Line2D.new()
+	var r_pts: PackedVector2Array = pts.duplicate()
+	r_pts.append(pts[0])
+	ring.points = r_pts
+	ring.width = 6.0
+	ring.default_color = VFX_OUTLINE
+	burst.add_child(ring)
+
+	_vfx_root.add_child(burst)
+	burst.scale = Vector2(0.4, 0.4)
+	var tw: Tween = burst.create_tween()
+	var _t1: PropertyTweener = tw.tween_property(burst, "scale", Vector2(1.28, 1.28), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var _t2: PropertyTweener = tw.tween_property(burst, "modulate:a", 0.0, 0.18)
+	var _c1: CallbackTweener = tw.tween_callback(burst.queue_free)
+
+
+func _spawn_roast_soundwave() -> void:
+	if not is_inside_tree() or _vfx_root == null:
+		return
+	var start_x: float = 96.0 * _facing_sign
+	var travel_dist: float = maxf(240.0, _target_distance_local - 64.0)
+	var wave_colors: Array[Color] = [
+		Color(1.0, 0.86, 0.28, 0.95),
+		Color(1.0, 0.48, 0.18, 0.92),
+		Color(0.92, 0.40, 0.96, 0.90),
+	]
+	for idx: int in range(wave_colors.size()):
+		var wave: Node2D = Node2D.new()
+		wave.position = Vector2(start_x, -268.0)
+		wave.z_index = 25
+		wave.scale = Vector2(_facing_sign * 0.55, 0.55)
+
+		var outer: Line2D = Line2D.new()
+		var inner: Line2D = Line2D.new()
+		var pts: PackedVector2Array = PackedVector2Array()
+		var radius: float = 68.0 + float(idx) * 16.0
+		for step: int in range(13):
+			var a: float = -0.82 + float(step) * (1.64 / 12.0)
+			pts.append(Vector2(cos(a), sin(a)) * radius)
+		outer.points = pts
+		outer.width = 20.0
+		outer.default_color = VFX_OUTLINE
+		outer.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		outer.end_cap_mode = Line2D.LINE_CAP_ROUND
+		wave.add_child(outer)
+
+		inner.points = pts
+		inner.width = 11.0
+		inner.default_color = wave_colors[idx]
+		inner.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		inner.end_cap_mode = Line2D.LINE_CAP_ROUND
+		wave.add_child(inner)
+
+		_vfx_root.add_child(wave)
+		var delay_sec: float = float(idx) * 0.065
+		var tw: Tween = wave.create_tween()
+		var _t1: PropertyTweener = tw.tween_property(wave, "position:x", start_x + travel_dist * _facing_sign, 0.34).set_delay(delay_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var _t2: PropertyTweener = tw.parallel().tween_property(wave, "scale", Vector2(_facing_sign * 1.45, 1.45), 0.34).set_delay(delay_sec)
+		var _t3: PropertyTweener = tw.parallel().tween_property(wave, "modulate:a", 0.0, 0.14).set_delay(delay_sec + 0.22)
+		var _c1: CallbackTweener = tw.tween_callback(wave.queue_free)
+
+
 func _resolve_part_texture(part: DwarfPartDefinition, is_front_arm: bool) -> Texture2D:
 	if part == null:
 		return null
@@ -995,6 +1183,10 @@ func _action_color(action_id: StringName) -> Color:
 			return Color(0.54, 0.94, 0.52, 1.0)
 		CombatActions.STONE_STANCE:
 			return Color(0.64, 0.86, 0.98, 1.0)
+		CombatActions.HEADBUTT:
+			return Color(1.0, 0.36, 0.28, 1.0)
+		CombatActions.ANCESTRAL_ROAST:
+			return Color(1.0, 0.72, 0.24, 1.0)
 		_:
 			return Color(0.75, 0.75, 0.80, 1.0)
 
@@ -1013,5 +1205,9 @@ func _action_icon_kind(action_id: StringName) -> StringName:
 			return ActionIcon.ICON_ALE_GULP
 		CombatActions.STONE_STANCE:
 			return ActionIcon.ICON_STONE_STANCE
+		CombatActions.HEADBUTT:
+			return ActionIcon.ICON_HEADBUTT
+		CombatActions.ANCESTRAL_ROAST:
+			return ActionIcon.ICON_ANCESTRAL_ROAST
 		_:
 			return ActionIcon.ICON_PASS
