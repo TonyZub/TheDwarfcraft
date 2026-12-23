@@ -5,7 +5,7 @@
 Документы проекта:
 - [docs/GDD.md](docs/GDD.md) — источник игровых требований и этапов разработки.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — журнал утверждённых решений (`DEC-001`–`DEC-007`).
-- Архитектурные контракты: [Core Lab](docs/architecture/core-lab-contract.md), [Stage 2 Variation](docs/architecture/stage2-variation-contract.md), [Stage 3 Career](docs/architecture/stage3-career-contract.md), [Stage 4 PvE MVP](docs/architecture/stage4-pve-mvp-contract.md).
+- Архитектурные контракты: [Core Lab](docs/architecture/core-lab-contract.md), [Stage 2 Variation](docs/architecture/stage2-variation-contract.md), [Stage 3 Career](docs/architecture/stage3-career-contract.md), [Stage 4 PvE MVP](docs/architecture/stage4-pve-mvp-contract.md), [Localization ENG/RUS](docs/architecture/l10n-contract.md), [Stage 5A Ghost Duels](docs/architecture/stage5a-ghost-duels-contract.md), [Stage 5B 5×5×5 Compatibility](docs/architecture/stage5b-expansion-notes.md).
 
 ## Стек и настройки проекта
 
@@ -71,19 +71,30 @@ python -m http.server 8000 --directory exports/web
 Откройте `http://localhost:8000` — так как `thread_support=false`, прокси с `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` не требуется.
 
 ### Шаг 4. Публикация
-- **itch.io:** упакуйте содержимое `exports/web/` (где `index.html` в корне архива) в `dwarfcraft-web.zip`, выберите тип проекта *HTML* и отметьте *This file will be played in the browser*. Включать *SharedArrayBuffer support* **не нужно**.
-- **GitHub Pages:** опубликуйте содержимое `exports/web/` в ветку `gh-pages` или папку Pages — однопоточный билд работает на стандартном статическом хостинге GitHub Pages из коробки.
+
+#### Автодеплой на GitHub Pages (рекомендуемый способ — 3 шага)
+
+В репозитории настроен workflow [`.github/workflows/deploy-web-pages.yml`](.github/workflows/deploy-web-pages.yml): при пуше в `main` (кроме `docs/**` и `sandbox/**`) или ручном запуске `workflow_dispatch` он скачивает официальный Godot 4.8 + Web-шаблоны, прогоняет `--import` и **весь набор тестов `tests/run_tests.gd`** (при падении тестов деплой блокируется), собирает однопоточный Web-билд без `COOP`/`COEP` и публикует его через `actions/deploy-pages` без секретов и токенов.
+
+Как включить GitHub Pages в репозитории (один раз):
+1. Откройте на GitHub **`Settings → Pages`** в репозитории `TonyZub/TheDwarfcraft`.
+2. В разделе **Build and deployment → Source** выберите **`GitHub Actions`** (вместо `Deploy from a branch`).
+3. Откройте вкладку **`Actions → Deploy Web Build to GitHub Pages → Run workflow`** (или запушьте коммит в `main`). Через ~1–2 минуты игра будет доступна по адресу **`https://tonyzub.github.io/TheDwarfcraft/`** — включая прямые ссылки на призраков друзей `https://tonyzub.github.io/TheDwarfcraft/?ghost=DC1-...`!
+
+#### Публикация на itch.io (ручной архив)
+- Упакуйте содержимое `exports/web/` (где `index.html` в корне архива) в `dwarfcraft-web.zip`, выберите тип проекта *HTML* и отметьте *This file will be played in the browser*. Включать *SharedArrayBuffer support* **не нужно**.
 
 ## Архитектурные и платформенные правила (Web / APK ready)
 
 Слои проекта (`docs/GDD.md` §9.2–9.3):
-- `src/domain/` — чистое боевое ядро (`combat/`), генерация 3×3×3 (`generation/`), карьера и династия (`career/`): только `RefCounted`/`Resource`, без `Node`, сцен, UI, файлового I/O и скрытого RNG.
-- `src/ai/` — стратегии ботов (детерминированный `RandomNumberGenerator` с явным `seed`, без доступа к скрытому ходу игрока).
-- `src/persistence/` — `CareerSaveStore` (`user://career_save.json`) и `SettingsStore` (`user://settings.json`).
-- `src/application/` — `DuelController` (FSM + пауза) и `AudioSfxManager` (процедурный PCM).
+- `src/domain/` — чистое боевое ядро (`combat/`), генерация (`generation/`), карьера и династия (`career/`), асинхронные призраки (`ghost/`: `GhostChallenge`, `GhostCodec` `DC1-`): только `RefCounted`/`Resource`, без `Node`, сцен, UI, файлового I/O и скрытого RNG.
+- `src/ai/` — стратегии ботов (`RandomBotStrategy`, `ProfileBotStrategy`, `GhostBotStrategy`, детерминированный `RandomNumberGenerator` с явным `seed`, без доступа к скрытому ходу игрока).
+- `src/persistence/` — `CareerSaveStore` (`user://career_save.json`) и `SettingsStore` (`user://settings.json` — звук + язык `auto/ru/en`).
+- `src/network/` — транспортный шов `DuelTransport` / `LocalBotTransport` и платформенный хелпер `WebGhostLink` (`?ghost=`).
+- `src/application/` — `DuelController` (FSM + пауза + транспорт), `AudioSfxManager` (процедурный PCM) и `L10n` (`TranslationServer` ENG/RUS).
 - `src/presentation/` — экраны (`MainMenuScreen`, `BirthScreen`, `DuelScreen`, `RetirementScreen`, `HallOfAncestorsScreen`, `RulesOverlay`) и 4-слойный риг `DwarfView`.
-- `src/main.tscn`, `src/main.gd` — корневая сцена-композитор и навигатор.
-- `content/` — `.tres` ресурсы-конфиги (строго read-only во время боя).
+- `src/main.tscn`, `src/main.gd` — корневая сцена-композитор и навигатор (включая изолированный режим `GHOST_DUEL`).
+- `content/` — `.tres` ресурсы-конфиги (строго read-only во время боя) и локализация `content/l10n/strings.csv` → `.translation`.
 - `tests/`, `tools/simulate/` — автоматические тесты и headless-симулятор.
 
 Базовые ограничения для бесшовного экспорта в Web (HTML5) и Android (APK):
