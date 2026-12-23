@@ -7,15 +7,17 @@ extends Control
 signal inheritance_confirmed(inherited_slot: StringName)
 signal menu_requested
 
+const TAVERN_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
 const BASE_MARGIN_PX: int = 14
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
 const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
-const COLOR_CHAMPION_BG: Color = Color(0.20, 0.16, 0.12, 0.98)
-const COLOR_RETIRED_BG: Color = Color(0.18, 0.14, 0.21, 0.98)
+const COLOR_CHAMPION_BG: Color = Color(0.14, 0.10, 0.08, 0.72)
+const COLOR_RETIRED_BG: Color = Color(0.13, 0.10, 0.17, 0.74)
 const COLOR_RETIRED_BORDER: Color = Color(0.82, 0.58, 0.42, 1.0)
-const COLOR_OPTION_BG: Color = Color(0.18, 0.14, 0.22, 0.96)
-const COLOR_OPTION_SELECTED_BG: Color = Color(0.25, 0.20, 0.12, 0.98)
+const COLOR_OPTION_BG: Color = Color(0.14, 0.11, 0.19, 0.86)
+const COLOR_OPTION_SELECTED_BG: Color = Color(0.24, 0.19, 0.11, 0.94)
 
+@onready var _retirement_background: TextureRect = %RetirementBackground
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _menu_button: Button = %MenuButton
 @onready var _hero_card_panel: PanelContainer = %HeroCardPanel
@@ -60,6 +62,7 @@ var _selected_slot: StringName = DwarfSlots.TORSO
 
 
 func _ready() -> void:
+	_load_tavern_background()
 	_apply_static_styles()
 	if _select_head_button != null:
 		var _e1: Error = _select_head_button.pressed.connect(func() -> void: _select_slot(DwarfSlots.HEAD))
@@ -329,6 +332,19 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 	return " · ".join(chunks) if not chunks.is_empty() else "База"
 
 
+func _load_tavern_background() -> void:
+	if _retirement_background == null:
+		return
+	if ResourceLoader.exists(TAVERN_BG_PATH):
+		var res: Resource = ResourceLoader.load(TAVERN_BG_PATH)
+		if res is Texture2D:
+			_retirement_background.texture = res as Texture2D
+			_retirement_background.visible = true
+			return
+	_retirement_background.texture = null
+	_retirement_background.visible = false
+
+
 func _apply_static_styles() -> void:
 	if _menu_button != null:
 		_menu_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.18, 0.30, 0.96), COLOR_OUTLINE, 3, 10))
@@ -394,6 +410,6 @@ func _layout_card_dwarf() -> void:
 	var stage_size: Vector2 = _portrait_stage.size
 	if stage_size.x <= 1.0 or stage_size.y <= 1.0:
 		return
-	var dwarf_scale: float = clampf(minf(stage_size.x / 360.0, stage_size.y / 415.0), 0.42, 0.72)
+	var dwarf_scale: float = clampf(minf(stage_size.x / 420.0, (stage_size.y - 30.0) / 420.0), 0.56, 1.08)
 	_hero_dwarf_view.position = Vector2(stage_size.x * 0.5, stage_size.y - 24.0)
 	_hero_dwarf_view.scale = Vector2(dwarf_scale, dwarf_scale)

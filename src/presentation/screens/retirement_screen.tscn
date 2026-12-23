@@ -21,6 +21,29 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.1, 0.08, 0.13, 1)
 
+[node name="RetirementBackground" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.05, 0.035, 0.07, 0.44)
+
 [node name="SafeAreaMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -35,7 +58,7 @@ theme_override_constants/margin_bottom = 14
 
 [node name="MainVBox" type="VBoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="TopNavRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
@@ -53,8 +76,10 @@ text = "← Меню"
 [node name="TopNavLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopNavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.82, 0.92, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.92, 0.89, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
 text = "ИТОГИ КАРЬЕРЫ"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -70,7 +95,7 @@ size_flags_vertical = 3
 
 [node name="CardVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/HeroCardPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="CardHeaderRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox"]
 layout_mode = 2
@@ -89,34 +114,32 @@ text = "ЗАЛ ДОБЛЕСТИ"
 [node name="GenerationLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardHeaderRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.84, 0.94, 1)
+theme_override_colors/font_color = Color(0.9, 0.88, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 18
 text = "ПОКОЛЕНИЕ #1"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="CardBodyRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 14
-
-[node name="PortraitStage" type="Control" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow"]
+[node name="PortraitStage" type="Control" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox"]
 unique_name_in_owner = true
 clip_contents = true
-custom_minimum_size = Vector2(248, 296)
+custom_minimum_size = Vector2(0, 310)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
-[node name="PortraitBg" type="ColorRect" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/PortraitStage"]
+[node name="PortraitBg" type="ColorRect" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/PortraitStage"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.13, 0.1, 0.17, 0.92)
+color = Color(0.06, 0.04, 0.08, 0.16)
 
-[node name="PortraitFloor" type="ColorRect" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/PortraitStage"]
+[node name="PortraitFloor" type="ColorRect" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/PortraitStage"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -125,29 +148,40 @@ anchor_bottom = 1.0
 offset_top = -34.0
 grow_horizontal = 2
 grow_vertical = 0
-color = Color(0.28, 0.19, 0.14, 1)
+color = Color(0.24, 0.15, 0.1, 0.62)
 
-[node name="HeroDwarfView" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/PortraitStage" instance=ExtResource("2_dwarf")]
+[node name="PortraitFloorLine" type="ColorRect" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/PortraitStage"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.68, 0.52, 0.28, 0.65)
+
+[node name="HeroDwarfView" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/PortraitStage" instance=ExtResource("2_dwarf")]
 unique_name_in_owner = true
-position = Vector2(105, 214)
-scale = Vector2(0.5, 0.5)
+position = Vector2(326, 360)
+scale = Vector2(0.84, 0.84)
 
-[node name="CardInfoVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow"]
+[node name="CardInfoVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 8
+theme_override_constants/separation = 3
 
-[node name="HeroNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/CardInfoVBox"]
+[node name="HeroNameLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 30
 text = "Торвальд Ведроголовый"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="TitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/CardInfoVBox"]
+[node name="TitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
@@ -155,17 +189,21 @@ theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
 text = "Несдвигаемая Стена"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="EpitaphLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/CardInfoVBox"]
+[node name="EpitaphLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.84, 0.92, 1)
+theme_override_colors/font_color = Color(0.93, 0.91, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 15
 text = "Переждал все удары и забрал три кружки победителя."
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ScoreLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardBodyRow/CardInfoVBox"]
+[node name="ScoreLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.96, 0.84, 1)
@@ -173,25 +211,28 @@ theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 24
 text = "Счёт: 3–1"
+horizontal_alignment = 1
 
-[node name="StatsRowLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox"]
+[node name="StatsRowLabel" type="Label" parent="SafeAreaMargin/MainVBox/HeroCardPanel/CardVBox/CardInfoVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.86, 0.95, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.9, 0.88, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
 text = "Раундов: 34  ·  Урон: 140  ·  Блоков: 6  ·  Ход: Защита"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="ChoiceHeaderVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="ChoiceTitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/ChoiceHeaderVBox"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 21
 text = "ВЫБЕРИТЕ 1 ЧАСТЬ ДЛЯ ПОТОМКА"
 horizontal_alignment = 1
 
@@ -199,6 +240,8 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 15
 text = "★ Коронная часть: надёжный выбор для нового поколения"
 horizontal_alignment = 1
@@ -206,11 +249,11 @@ autowrap_mode = 3
 
 [node name="OptionsVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="SelectHeadButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 106)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 focus_mode = 0
 
@@ -294,7 +337,7 @@ vertical_alignment = 1
 
 [node name="SelectTorsoButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 106)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 focus_mode = 0
 
@@ -378,7 +421,7 @@ vertical_alignment = 1
 
 [node name="SelectLegsButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 106)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 focus_mode = 0
 
@@ -462,9 +505,9 @@ vertical_alignment = 1
 
 [node name="ConfirmInheritanceButton" type="Button" parent="SafeAreaMargin/MainVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 25
 text = "ПЕРЕДАТЬ ПОТОМКУ  [Enter]"
