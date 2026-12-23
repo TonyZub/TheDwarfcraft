@@ -373,3 +373,7 @@ UI_DUEL_LOG_ROAST_HIT,%s: обрушил Проклятие предков (-15 
 UI_DUEL_LOG_ROAST_CLASH,Громовая перебранка рогов!,Dueling war-horn roasts!
 UI_DUEL_LOG_ROAST_INTERRUPTED,%s: прервал Проклятие предков!,%s: cut off Ancestral Roast!
 UI_DUEL_LOG_ALE_IGNORES_ROAST,%s: эль заглушил Проклятие предков!,%s: ale shrugged off Ancestral Roast!
+UI_MENU_MUSIC_ON,Музыка: ВКЛ,Music: ON
+UI_MENU_MUSIC_OFF,Музыка: ВЫКЛ,Music: OFF
+UI_DUEL_MUSIC_ON,Муз.,Mus.
+UI_DUEL_MUSIC_OFF,Муз.×,Mus.×
