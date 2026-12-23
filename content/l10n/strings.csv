@@ -291,3 +291,26 @@ UI_DUEL_BTN_CAREER_SUMMARY,ИТОГИ КАРЬЕРЫ  [Enter],CAREER SUMMARY  [E
 UI_DUEL_BTN_NEXT_OPPONENT,СЛЕДУЮЩИЙ СОПЕРНИК  [Enter],NEXT RIVAL  [Enter]
 UI_DUEL_BTN_NEXT_DUEL,СЛЕДУЮЩИЙ БОЙ  [Enter],NEXT DUEL  [Enter]
 UI_DUEL_BTN_REMATCH,ЕЩЁ БОЙ  [Enter],REMATCH  [Enter]
+BOT_GHOST_NAME,Призрак,Ghost
+UI_GHOST_MENU_BTN,Дуэль с призраком,Ghost Duel
+UI_GHOST_BTN_CHALLENGE,Бросить вызов другу,Challenge a Friend
+UI_GHOST_COPIED_TOAST,Код вызова скопирован!,Challenge code copied!
+UI_GHOST_DIALOG_TITLE,Дуэль с призраком друга,Friend's Ghost Duel
+UI_GHOST_DIALOG_HINT,Вставь код DC1-... или ссылку от друга. Бой не влияет на твою карьеру.,Paste a friend's DC1-... code or link. This duel won't affect your career.
+UI_GHOST_INPUT_PLACEHOLDER,Код DC1-... или ссылка,DC1-... code or link
+UI_GHOST_BTN_PASTE,Из буфера,Paste
+UI_GHOST_BTN_FIGHT,В БОЙ!  [Enter],FIGHT!  [Enter]
+UI_GHOST_BTN_CLOSE,Закрыть,Close
+UI_GHOST_OPPONENT_NAME,Призрак: %s,Ghost: %s
+UI_GHOST_OPPONENT_BADGE,Призрак · Пок. #%d · %dВ–%dП,Ghost · Gen #%d · %dW–%dL
+UI_GHOST_PREVIEW_META,Пок. #%d · %dВ–%dП · %s,Gen #%d · %dW–%dL · %s
+UI_GHOST_PREVIEW_HABITS,Стиль: Удар %d%% · Защита %d%% · Насм. %d%%,Style: Strike %d%% · Guard %d%% · Taunt %d%%
+UI_GHOST_FINISH_NOTE,Бой с призраком · карьера не изменена,Ghost duel · career unchanged
+UI_GHOST_BTN_REMATCH,РЕВАНШ  [Enter],REMATCH  [Enter]
+UI_GHOST_BTN_BACK_MENU,В МЕНЮ,MAIN MENU
+GHOST_ERR_EMPTY_INPUT,Вставь код DC1-... или ссылку,Paste a DC1-... code or link
+GHOST_ERR_INVALID_FORMAT,Неверный формат кода (нужен DC1-...),Invalid code format (expected DC1-...)
+GHOST_ERR_UNSUPPORTED_VERSION,Код создан в другой версии игры,Code was created in another game version
+GHOST_ERR_BAD_CHECKSUM,Код повреждён или скопирован не полностью,Code is damaged or incomplete
+GHOST_ERR_UNKNOWN_PART,В коде указана неизвестная часть дварфа,Code references an unknown dwarf part
+GHOST_ERR_CATALOG_INCOMPLETE,Каталог частей не загружен,Part catalog is not loaded
