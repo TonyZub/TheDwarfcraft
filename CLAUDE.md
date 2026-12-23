@@ -59,7 +59,7 @@
 | `architect` | Тех-лид | `project.godot`, autoload, главная сцена, навигация; контроллер дуэли (FSM); сохранения; контракт между слоями; README и команды запуска; ревью | `project.godot`, `README.md`, `icon.svg`, `export_presets.cfg`, `default_bus_layout.tres`, `docs/architecture/`, `src/` (кроме зон ниже), `src/application/`, `src/persistence/`, `src/network/`, `addons/`, `tests/unit/application/`, `tests/unit/persistence/` |
 | `gameplay` | Программист игровой логики | правила боя (resolver), генерация дварфа, карьера и наследие, боты, headless-симулятор, их юнит-тесты | `src/domain/`, `src/ai/`, `tools/simulate/`, `tests/unit/` (кроме зон `architect`) |
 | `ui` | Программист презентации | экраны, HUD дуэли, кнопки и ввод, риг и анимации `DwarfView`, UI-темы и заглушки | `src/presentation/`, `assets/ui/`, `assets/fonts/` |
-| `art` | Художник / арт-пайплайн | стиль A (`DEC-001`), шаблон-манекен под 4 слоя (`DEC-002`), генерация и чистка спрайтов/арен, промпты и лицензии арта | `assets/art/`, `assets/dwarves/`, `assets/arenas/`, `docs/art/`, `tools/art/` |
+| `art` | Художник / арт-пайплайн | стиль A (`DEC-001`), шаблон-манекен под 4 слоя (`DEC-002`), генерация и чистка спрайтов/арен, аудио-ассеты (`assets/audio/`), промпты и лицензии | `assets/art/`, `assets/dwarves/`, `assets/arenas/`, `assets/audio/`, `docs/art/`, `tools/art/` |
 | `tester` | QA-инженер | раннер тестов, интеграционные и smoke-тесты, полный прогон, воспроизвести баг | `tests/` (кроме `tests/unit/`), `docs/qa/` |
 
 - В начале сессии прочитай `docs/inbox/<твоя роль>/` — там то, что пришло, пока тебя не было.

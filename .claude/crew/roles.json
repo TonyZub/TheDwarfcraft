@@ -67,7 +67,7 @@
       "effort": "high"
     },
     "art": {
-      "zones": ["assets/art", "assets/dwarves", "assets/arenas", "docs/art", "tools/art"],
+      "zones": ["assets/art", "assets/dwarves", "assets/arenas", "assets/audio", "docs/art", "tools/art"],
       "mcp": [],
       "prompt": [".claude/crew/roles/art.md"],
       "effort": "high"
