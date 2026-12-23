@@ -54,7 +54,7 @@
 | Роль | Должность | Звать, когда… | Зона записи |
 |---|---|---|---|
 | `manager` | Менеджер проекта | нужна задача или приоритет; вопрос о любой области (спросит лида); `[DONE]` и `[BLOCKED]`; приёмка | `docs/tasks/` |
-| `harness` | Инженер харнеса | новая роль; зона, хук, `crew` или офис мешают работе; правка `CLAUDE.md` или файла роли | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.claude/`, `.agents/`, `.codex/`, `docs/superpowers/` |
+| `harness` | Инженер харнеса | новая роль; зона, хук, `crew` или офис мешают работе; правка `CLAUDE.md`, `.github/` или файла роли | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.claude/`, `.agents/`, `.codex/`, `.github/`, `docs/superpowers/` |
 | `gdd` | Геймдизайнер, хранитель правил и баланса | правило неясно, его нет или спорит с GDD; числа баланса; способности, наследия, профили ботов (данные); плейтест | `docs/GDD.md`, `docs/DECISIONS.md`, `docs/PLAYTEST.md`, `docs/gdd/`, `content/` |
 | `architect` | Тех-лид | `project.godot`, autoload, главная сцена, навигация; контроллер дуэли (FSM); сохранения; контракт между слоями; README и команды запуска; ревью | `project.godot`, `README.md`, `icon.svg`, `export_presets.cfg`, `default_bus_layout.tres`, `docs/architecture/`, `src/` (кроме зон ниже), `src/application/`, `src/persistence/`, `src/network/`, `addons/`, `tests/unit/application/`, `tests/unit/persistence/` |
 | `gameplay` | Программист игровой логики | правила боя (resolver), генерация дварфа, карьера и наследие, боты, headless-симулятор, их юнит-тесты | `src/domain/`, `src/ai/`, `tools/simulate/`, `tests/unit/` (кроме зон `architect`) |

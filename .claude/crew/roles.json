@@ -36,7 +36,7 @@
       "effort": "medium"
     },
     "harness": {
-      "zones": ["CLAUDE.md", "AGENTS.md", ".gitignore", ".gitattributes", ".editorconfig", ".claude", ".agents", ".codex", "docs/superpowers"],
+      "zones": ["CLAUDE.md", "AGENTS.md", ".gitignore", ".gitattributes", ".editorconfig", ".claude", ".agents", ".codex", ".github", "docs/superpowers"],
       "mcp": [],
       "prompt": [".claude/crew/roles/harness.md"],
       "powers": ["auto_memory"],

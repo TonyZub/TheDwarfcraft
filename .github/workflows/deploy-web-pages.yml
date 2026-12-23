@@ -1,0 +1,118 @@
+name: Deploy Web Build to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "docs/**"
+      - "sandbox/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE_TAG: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+
+jobs:
+  build-and-test:
+    name: Test & Export WebGL 2 (single-threaded)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot 4.8 binary & Web export templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-${{ env.GODOT_RELEASE_TAG }}-web-templates-v1
+
+      - name: Install Godot 4.8 headless binary and Web export templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}" /tmp/godot-dl
+
+          echo "Downloading Godot ${GODOT_RELEASE_TAG} Linux binary..."
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/godot-dl/godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64.zip"
+          unzip -q -o /tmp/godot-dl/godot.zip -d /tmp/godot-dl
+          mv "/tmp/godot-dl/Godot_v${GODOT_RELEASE_TAG}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+
+          echo "Downloading Godot ${GODOT_RELEASE_TAG} export templates (extracting Web templates only)..."
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/godot-dl/templates.tpz \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE_TAG}/Godot_v${GODOT_RELEASE_TAG}_export_templates.tpz"
+          unzip -q -j -o /tmp/godot-dl/templates.tpz \
+            "templates/web_*" "templates/version.txt" \
+            -d "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+
+          rm -rf /tmp/godot-dl
+
+      - name: Verify Godot installation
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --version
+          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+
+      - name: Import project resources
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --headless --path . --import
+
+      - name: Run full automated test suite (blocks deploy on failure)
+        shell: bash
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          godot --headless --path . --script res://tests/run_tests.gd
+
+      - name: Export single-threaded Web build (no COOP/COEP)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          touch build/web/.nojekyll
+          test -f build/web/index.html
+          test -f build/web/index.wasm
+          test -f build/web/index.pck
+          ls -lh build/web
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Web build artifact for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
