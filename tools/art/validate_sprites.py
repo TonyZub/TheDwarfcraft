@@ -326,41 +326,63 @@ def validate_dwarf_dir(dwarf_dir: Path) -> Tuple[bool, List[str]]:
     return ok, messages
 
 
-STAGE2_PARTS_LAYOUT: Dict[str, List[Tuple[str, str]]] = {
+PARTS_CATALOG_LAYOUT: Dict[str, List[Tuple[str, str]]] = {
     "head": [
         ("head_bucket", "head/head_bucket.png"),
         ("head_bard", "head/head_bard.png"),
         ("head_horned", "head/head_horned.png"),
+        ("head_miner", "head/head_miner.png"),
+        ("head_crown", "head/head_crown.png"),
     ],
     "torso": [
         ("torso_blacksmith", "torso/torso_blacksmith_torso.png"),
         ("torso_brewer", "torso/torso_brewer_torso.png"),
         ("torso_bouncer", "torso/torso_bouncer_torso.png"),
+        ("torso_berserker", "torso/torso_berserker_torso.png"),
+        ("torso_skald", "torso/torso_skald_torso.png"),
     ],
     "front_arm": [
         ("torso_blacksmith", "torso/torso_blacksmith_front_arm.png"),
         ("torso_brewer", "torso/torso_brewer_front_arm.png"),
         ("torso_bouncer", "torso/torso_bouncer_front_arm.png"),
+        ("torso_berserker", "torso/torso_berserker_front_arm.png"),
+        ("torso_skald", "torso/torso_skald_front_arm.png"),
     ],
     "legs": [
         ("legs_iron_boots", "legs/legs_iron_boots.png"),
         ("legs_slippers", "legs/legs_slippers.png"),
         ("legs_pegleg", "legs/legs_pegleg.png"),
+        ("legs_spring_boots", "legs/legs_spring_boots.png"),
+        ("legs_kilt", "legs/legs_kilt.png"),
     ],
 }
 
+# Backwards-compatible alias for external scripts
+STAGE2_PARTS_LAYOUT = PARTS_CATALOG_LAYOUT
+
 
 def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
-    """Validate all 12 Stage 2 modular parts and all 27 (3x3x3) combinations."""
+    """Validate all 20 modular parts (5x5x5) and all 125 combinations."""
     messages: List[str] = []
     ok = True
     reports: Dict[str, SpriteReport] = {}
     alphas: Dict[str, np.ndarray] = {}
     total_all_kb = 0.0
 
-    messages.append(f"=== Validating Stage 2 modular parts catalog: {parts_dir} ===")
+    expected_sprites = sum(len(v) for v in PARTS_CATALOG_LAYOUT.values())
+    expected_combos = (
+        len(PARTS_CATALOG_LAYOUT["head"])
+        * len(PARTS_CATALOG_LAYOUT["torso"])
+        * len(PARTS_CATALOG_LAYOUT["legs"])
+    )
+
+    messages.append(
+        f"=== Validating modular parts catalog ({len(PARTS_CATALOG_LAYOUT['head'])}x"
+        f"{len(PARTS_CATALOG_LAYOUT['torso'])}x{len(PARTS_CATALOG_LAYOUT['legs'])} = "
+        f"{expected_combos} combos, {expected_sprites} PNG): {parts_dir} ==="
+    )
     for slot_key in ("head", "torso", "front_arm", "legs"):
-        for part_id, rel_path in STAGE2_PARTS_LAYOUT[slot_key]:
+        for part_id, rel_path in PARTS_CATALOG_LAYOUT[slot_key]:
             full_path = parts_dir / rel_path
             key = f"{slot_key}:{part_id}"
             rep, alpha = validate_single_sprite(full_path, require_transparency=True)
@@ -381,10 +403,10 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
                 messages.append(f"         ERR : {e}")
                 ok = False
 
-    messages.append(f"  [INFO] Total 12-sprite catalog size: {total_all_kb:.1f} KB")
+    messages.append(f"  [INFO] Total {expected_sprites}-sprite catalog size: {total_all_kb:.1f} KB")
 
-    if len(alphas) < 12:
-        messages.append(f"  [FAIL] Missing sprites: found {len(alphas)}/12")
+    if len(alphas) < expected_sprites:
+        messages.append(f"  [FAIL] Missing sprites: found {len(alphas)}/{expected_sprites}")
         return False, messages
 
     # Per-part rig anchor & bbox checks
@@ -393,7 +415,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
     waist = JOINTS["waist"]
     neck = JOINTS["neck"]
 
-    for part_id, _ in STAGE2_PARTS_LAYOUT["legs"]:
+    for part_id, _ in PARTS_CATALOG_LAYOUT["legs"]:
         k = f"legs:{part_id}"
         bbox = reports[k].bbox
         if bbox is not None:
@@ -405,7 +427,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
         if cov < 40:
             rig_errors.append(f"{part_id}: insufficient coverage near waist={waist} ({cov} px < 40)")
 
-    for part_id, _ in STAGE2_PARTS_LAYOUT["torso"]:
+    for part_id, _ in PARTS_CATALOG_LAYOUT["torso"]:
         k = f"torso:{part_id}"
         bbox = reports[k].bbox
         if bbox is not None:
@@ -418,7 +440,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
             if cov < 40:
                 rig_errors.append(f"{part_id}_torso: insufficient coverage near {jname}={JOINTS[jname]} ({cov} px < 40)")
 
-    for part_id, _ in STAGE2_PARTS_LAYOUT["head"]:
+    for part_id, _ in PARTS_CATALOG_LAYOUT["head"]:
         k = f"head:{part_id}"
         bbox = reports[k].bbox
         if bbox is not None:
@@ -430,7 +452,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
         if cov < 40:
             rig_errors.append(f"{part_id}: insufficient coverage near neck={neck} ({cov} px < 40)")
 
-    for part_id, _ in STAGE2_PARTS_LAYOUT["front_arm"]:
+    for part_id, _ in PARTS_CATALOG_LAYOUT["front_arm"]:
         k = f"front_arm:{part_id}"
         bbox = reports[k].bbox
         if bbox is not None and bbox[2] > 504:
@@ -439,7 +461,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
         if cov < 40:
             rig_errors.append(f"{part_id}_front_arm: insufficient coverage near shoulder={JOINTS['shoulder']} ({cov} px < 40)")
 
-    # Cross-check all 27 (3x3x3) combinations
+    # Cross-check all 125 (5x5x5) combinations
     combo_count = 0
     combo_fail = 0
     min_waist_ov = 10**9
@@ -447,9 +469,9 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
     min_sh_ov = 10**9
     max_combo_kb = 0.0
 
-    for h_id, _ in STAGE2_PARTS_LAYOUT["head"]:
-        for t_id, _ in STAGE2_PARTS_LAYOUT["torso"]:
-            for l_id, _ in STAGE2_PARTS_LAYOUT["legs"]:
+    for h_id, _ in PARTS_CATALOG_LAYOUT["head"]:
+        for t_id, _ in PARTS_CATALOG_LAYOUT["torso"]:
+            for l_id, _ in PARTS_CATALOG_LAYOUT["legs"]:
                 combo_count += 1
                 hk, tk, ak, lk = f"head:{h_id}", f"torso:{t_id}", f"front_arm:{t_id}", f"legs:{l_id}"
                 combo_kb = reports[hk].size_kb + reports[tk].size_kb + reports[ak].size_kb + reports[lk].size_kb
@@ -476,7 +498,7 @@ def validate_parts_dir(parts_dir: Path) -> Tuple[bool, List[str]]:
 
     if combo_fail == 0:
         messages.append(
-            f"  [PASS] All {combo_count}/27 combinations valid: max_dwarf_size={max_combo_kb:.1f} KB / {MAX_DWARF_TOTAL_KB:.0f} KB, "
+            f"  [PASS] All {combo_count}/{expected_combos} combinations valid: max_dwarf_size={max_combo_kb:.1f} KB / {MAX_DWARF_TOTAL_KB:.0f} KB, "
             f"min_overlaps waist={min_waist_ov}px neck={min_neck_ov}px shoulder={min_sh_ov}px"
         )
 
@@ -492,7 +514,7 @@ def main() -> int:
     parser.add_argument("files", nargs="*", type=Path, help="Individual PNG files to validate")
     parser.add_argument("--mannequin", type=Path, default=None, help="Validate a base mannequin template PNG")
     parser.add_argument("--dwarf-dir", type=Path, action="append", default=[], help="Validate a 4-layer dwarf directory")
-    parser.add_argument("--parts-dir", type=Path, default=None, help="Validate Stage 2 modular parts dir (12 PNG + 27 combos)")
+    parser.add_argument("--parts-dir", type=Path, default=None, help="Validate modular parts dir (20 PNG + 125 combos)")
     args = parser.parse_args()
 
     if not args.files and not args.mannequin and not args.dwarf_dir and args.parts_dir is None:

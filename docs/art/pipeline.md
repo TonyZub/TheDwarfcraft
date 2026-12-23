@@ -1,8 +1,8 @@
 # Dwarfcraft — Арт-пайплайн и реестр ассетов (`DEC-001` / `DEC-002` / `DEC-004` / `DEC-006`)
 
-**Версия:** `0.4-pve-mvp` (Этап 1 эталон `ref_dwarf` + Этап 2 модульный каталог `3×3×3` = 12 спрайтов + Этап 4 фон тавернской арены `720×1280`)  
+**Версия:** `0.7-expansion` (Этап 1 эталон `ref_dwarf` + модульный каталог `5×5×5 = 125` комбинаций = 20 спрайтов + фон тавернской арены `720×1280`)  
 **Владелец:** `art`  
-**Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`, `DEC-006`), `docs/GDD.md` (§4.3, §13), `docs/gdd/stage2-parts-catalog.md`, `docs/inbox/art/dwarf-rig-spec.md`
+**Связанные документы:** `docs/DECISIONS.md` (`DEC-001`, `DEC-002`, `DEC-004`, `DEC-006`), `docs/GDD.md` (§4.3, §13), `docs/gdd/stage2-parts-catalog.md`, `docs/gdd/stage5b-content-expansion.md`, `docs/inbox/art/dwarf-rig-spec.md`
 
 ---
 
@@ -72,13 +72,14 @@ python tools/art/clean_sprite.py <raw_torso.jpg>     assets/dwarves/ref_dwarf/to
 python tools/art/clean_sprite.py <raw_head.jpg>      assets/dwarves/ref_dwarf/head.png      --bg white --canvas 512 --anchor 260,302 --target-height 228 --align-x center --align-y bottom
 python tools/art/clean_sprite.py <raw_front_arm.jpg> assets/dwarves/ref_dwarf/front_arm.png --bg white --canvas 512 --anchor 185,218 --target-width 258  --align-x left   --align-y top
 
-# 3. Автоматическая валидация (манекен + ref_dwarf + все 12 частей и 27 комбинаций; выход 0 = PASS)
+# 3. Автоматическая валидация (манекен + ref_dwarf + все 20 частей и 125 комбинаций; выход 0 = PASS)
 python tools/art/validate_sprites.py
 python tools/art/validate_sprites.py --parts-dir assets/dwarves/parts
 
 # 4. Сборка компактного контакт-листа для визуальной проверки (<=768px JPEG, ~50-100 КБ, временный файл в sandbox/art/)
 python tools/art/assemble_preview.py --dwarf-dir assets/dwarves/ref_dwarf --output sandbox/art/ref_preview_sheet.jpg --tile-size 192 --quality 75
 python tools/art/assemble_preview.py --stage2-combos assets/dwarves/parts --output sandbox/art/preview_combos.jpg --tile-size 192 --quality 75
+python tools/art/assemble_preview.py --stage5b-combos assets/dwarves/parts --arena assets/arenas/tavern_arena.png --output sandbox/art/preview_stage5b_arena.jpg --tile-size 192 --quality 75
 
 # 5. Импорт ресурсов в Godot 4.8 (создаёт *.png.import)
 godot --headless --path . --import
@@ -174,9 +175,51 @@ godot --headless --path . --import
 
 ---
 
-## 6. Фоны арен (`assets/arenas/`, Этап 4 `PvE MVP`)
+## 6. Расширение каталога Этапа 5B (`0.7-expansion`, `5×5×5 = 125` комбинаций, +8 спрайтов)
 
-### 6.1. Метрики принятых фонов
+Все 8 новых спрайтов сгенерированы изолированными одиночными вызовами Nano Banana (`image-generator`) с компактными стилевыми референсами (`4.6–7.9 КБ` JPEG в `sandbox/art/refs/`), очищены через `tools/art/clean_sprite.py` (`--strip-white-holes` + `hard_defringe_ink`, строго `fringe = 0.00%`, `dust = 0.00%`, внутренних белых дырок = `0`), проверены глазами на компактных JPEG-превью поверх тёмной `assets/arenas/tavern_arena.png` (суммарно `< 0.2 МБ` медиа-бюджета сессии) и провалидированы обновлённым `tools/art/validate_sprites.py` (20/20 PNG и 125/125 комбинаций) + `godot --headless --path . --import`.
+
+**Лицензия:** оригинальные ассеты проекта Dwarfcraft, сгенерированные специально для репозитория (`Nano Banana` / `image-generator` + постобработка `tools/art/clean_sprite.py`). Сторонних несвободных ресурсов нет.
+
+### 6.1. Метрики 8 новых спрайтов (`assets/dwarves/parts/`)
+
+| Файл (`512×512` PNG RGBA) | Слот / `part_id` | Вес | BBox (`x0,y0,x1,y1`) | Альфа (`semi` / `dust` / `fringe`) | Посадка (`clean_sprite.py`) | Статус |
+|---|---|---:|---|---|---|---|
+| `assets/dwarves/parts/head/head_miner.png` | `head_miner` | `54.9 КБ` | `(186, 26, 329, 301)` | `3.2%` / `0.00%` / `0.00%` | `--anchor 258,302 --target-height 276 --align-x center --align-y bottom --strip-white-holes` | PASS |
+| `assets/dwarves/parts/head/head_crown.png` | `head_crown` | `80.8 КБ` | `(169, 46, 350, 301)` | `3.0%` / `0.00%` / `0.00%` | `--anchor 260,302 --target-height 256 --align-x center --align-y bottom --strip-white-holes` | PASS |
+| `assets/dwarves/parts/torso/torso_berserker_torso.png` | `torso_berserker` | `63.1 КБ` | `(170, 208, 341, 395)` | `2.0%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/torso/torso_berserker_front_arm.png` | `torso_berserker` | `50.9 КБ` | `(185, 222, 414, 376)` | `4.0%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/torso/torso_skald_torso.png` | `torso_skald` | `57.0 КБ` | `(174, 208, 338, 395)` | `2.5%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/torso/torso_skald_front_arm.png` | `torso_skald` | `44.7 КБ` | `(185, 222, 422, 341)` | `4.5%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 238 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/legs/legs_spring_boots.png` | `legs_spring_boots` | `31.6 КБ` | `(198, 326, 314, 471)` | `9.0%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 146 --align-x center --align-y bottom --strip-white-holes` | PASS |
+| `assets/dwarves/parts/legs/legs_kilt.png` | `legs_kilt` | `35.7 КБ` | `(193, 326, 319, 471)` | `4.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 146 --align-x center --align-y bottom --strip-white-holes` | PASS |
+
+- **Суммарный вес 8 новых спрайтов:** **`418.7 КБ`**; **полный каталог 20 спрайтов (`5×5×5`):** **`1052.2 КБ`** (~`1.03 МБ`, все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
+- **Проверка всех `125/125` комбинаций (`5×5×5`) в `validate_sprites.py`:**
+  - максимальный вес собранного дварфа: **`245.5 КБ`** (при бюджете `<= 350 КБ/дварф`);
+  - минимальный попиксельный перехлёст суставов среди всех 125 сборок: `waist = 4530 px`, `neck = 4006 px`, `shoulder = 9224 px` (требуется `>= 150 px`);
+  - внутренние замкнутые белые полости вычищены (`head_crown`: `-394 px`, `legs_spring_boots`: `-661 px`, `torso_berserker_front_arm`: `-150 px`), остаток белых дырок = `0`, `fringe = 0.00%` на всех 20/20 PNG.
+
+### 6.2. Резюме промптов расширения 5B (поверх общего стилевого блока §4.2, строго по `docs/gdd/stage5b-content-expansion.md` §7)
+
+- **Головы (`head`, референс стиля: `ref_head_style.jpg` `7.9 КБ`):**
+  - `head_miner`: побитая медная шахтёрская каска с клёпками и приклёпанной оплывшей кремово-восковой свечой с ярким жёлто-оранжевым огоньком в чёрной обводке (`y=26`), прищуренные глаза, чуть перемазанный сажей крупный нос и угольно-чёрная борода с серебристой косичкой.
+  - `head_crown`: комично набекрень сидящая кривая помятая жестяно-латунная корона с крупной рубиновой стекляшкой по центру, самодовольно задранный нос, хитрые полуприкрытые веки и пышная золотисто-пшеничная «царская» борода.
+- **Торсы (`torso`, референс стиля: `ref_torso_style.jpg` `6.7 КБ`, строго без передней руки):**
+  - `torso_berserker_torso`: коренастый мощный торс в рваной тёмно-бурой медвежьей шкуре-безрукавке, перекрещенные кожаные ремни, синяя тавернская татуировка на груди, тяжёлое железное кольцо на поясе.
+  - `torso_skald_torso`: нарядный королевско-синий камзол скальда с расшитым золотом воротником, перевязью с медными колокольчиками, тёмно-вишнёвым поясом и свёрнутым пергаментным свитком частушек за поясом.
+- **Передние руки (`front_arm`, `DEC-006` тавернская рукопашка без длинных топоров):**
+  - `torso_berserker_front_arm` (референс: `ref_arm_fist_style.jpg` `6.4 КБ`): мускулистая рука с меховым наплечником по центру `(216, 268)`, предплечье и огромный сжатый кулак обмотаны толстой тёмно-стальной цепью и верёвкой (`+X`).
+  - `torso_skald_front_arm` (референс: `ref_arm_prop_style.jpg` `6.9 КБ`): пышный синий рукав с золотой манжетой и отделкой на плече `(216, 268)`, кулак сжимает блестящий изогнутый латунный питейный/боевой рог с резным раструбом (`+X`, `x <= 422`).
+- **Ноги (`legs`, референс стиля: `ref_legs_style.jpg` `4.6 КБ`, строго без тени на земле):**
+  - `legs_spring_boots`: оливковые штаны-бриджи, тёмно-коричневые инженерные сапоги на толстых стальных спиральных пружинах под подошвами (нижний виток на `feet.y = 472`).
+  - `legs_kilt`: пышный красно-зелёный тартановый килт с латунной булавкой, коренастые колени, кремовые шерстяные гетры и тёмно-коричневые башмаки с пряжками (`feet.y = 472`).
+
+---
+
+## 7. Фоны арен (`assets/arenas/`, Этап 4 `PvE MVP`)
+
+### 7.1. Метрики принятых фонов
 
 | Файл | Инструмент | Размеры / формат | Вес | Зоны композиции (`720×1280`) | Статус |
 |---|---|---|---:|---|---|
@@ -189,7 +232,7 @@ godot --headless --path . --import
 
 ---
 
-## 7. Заметки для дальнейшего масштабирования (Этап 4+)
+## 8. Заметки для дальнейшего масштабирования (Этап 5B+)
 
 - Для новых частей (`head`, `torso`+`front_arm`, `legs`) и арен передавать максимум 1 компактный референс (`<= 150 КБ`) в изолированный вызов `image-generator` (1–2 спрайта за шаг), проверять метрики через `tools/art/validate_sprites.py`, а визуальный осмотр делать только через компактные JPEG-превью (`<= 768 px`, `quality=75`, ~`50–100 КБ`).
 - При приближении к страховочному лимиту хука (`16 МБ` накопленных превью за множество задач) фиксировать прогресс в `docs/art/` и issue и запрашивать `crew restart art --new` у `manager`.

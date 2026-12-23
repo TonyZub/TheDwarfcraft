@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 from PIL import Image, ImageDraw
 
@@ -35,13 +35,26 @@ def _rotate_around(img: Image.Image, pivot: Tuple[int, int], angle_deg: float) -
     return img.rotate(angle_deg, resample=Image.Resampling.BICUBIC, center=pivot, expand=False)
 
 
+def _load_arena_tile(arena_path: Optional[Path]) -> Optional[Image.Image]:
+    if arena_path is None or not arena_path.exists():
+        return None
+    arena = Image.open(arena_path).convert("RGBA")
+    aw, ah = arena.size
+    # Crop the playable middle-lower tavern wall + wood ring band where fighters stand (y ~ 340..980 on 720x1280)
+    y0 = int(ah * 0.30)
+    y1 = min(ah, y0 + aw)
+    crop = arena.crop((0, y0, aw, y1))
+    return crop.resize((CANVAS_WIDTH, CANVAS_HEIGHT), Image.Resampling.LANCZOS)
+
+
 def _compose_pose(
     layers: Dict[str, Image.Image],
     head_deg: float = 0.0,
     arm_deg: float = 0.0,
     draw_markers: bool = False,
+    bg_tile: Optional[Image.Image] = None,
 ) -> Image.Image:
-    canvas = _checkerboard(CANVAS_WIDTH, CANVAS_HEIGHT, cell=16)
+    canvas = bg_tile.copy() if bg_tile is not None else _checkerboard(CANVAS_WIDTH, CANVAS_HEIGHT, cell=16)
     canvas.alpha_composite(layers["legs"])
     canvas.alpha_composite(layers["torso"])
     canvas.alpha_composite(_rotate_around(layers["head"], JOINTS["neck"], head_deg))
@@ -108,8 +121,9 @@ def build_parts_preview(
     output: Path,
     tile_size: int = 192,
     quality: int = 75,
+    bg_tile: Optional[Image.Image] = None,
 ) -> None:
-    """Build compact <=768px wide JPEG preview: Row 0 = isolated parts on checkerboard, Row 1 = assembled on ref_dwarf."""
+    """Build compact <=768px wide JPEG preview: Row 0 = isolated parts on bg/checkerboard, Row 1 = assembled on ref_dwarf."""
     ref_layers = {n: Image.open(ref_dir / f"{n}.png").convert("RGBA") for n in LAYER_ORDER}
     cols = max(1, len(items))
     rows = 2
@@ -118,7 +132,7 @@ def build_parts_preview(
 
     for i, (label, path) in enumerate(items):
         img = Image.open(path).convert("RGBA")
-        tile = _checkerboard(CANVAS_WIDTH, CANVAS_HEIGHT, cell=24)
+        tile = bg_tile.copy() if bg_tile is not None else _checkerboard(CANVAS_WIDTH, CANVAS_HEIGHT, cell=24)
         tile.alpha_composite(img)
         tile_s = tile.resize((tile_size, tile_size), Image.Resampling.LANCZOS)
         sheet.paste(tile_s, (i * tile_size, 0))
@@ -128,7 +142,7 @@ def build_parts_preview(
 
         combo = dict(ref_layers)
         combo[slot] = img
-        pose = _compose_pose(combo, draw_markers=True)
+        pose = _compose_pose(combo, draw_markers=True, bg_tile=bg_tile)
         pose_s = pose.resize((tile_size, tile_size), Image.Resampling.LANCZOS)
         sheet.paste(pose_s, (i * tile_size, tile_size))
         draw.rectangle([i * tile_size, tile_size, (i + 1) * tile_size - 1, 2 * tile_size - 1], outline=(50, 56, 68, 255), width=2)
@@ -146,8 +160,9 @@ def build_combo_sheet(
     output: Path,
     tile_size: int = 192,
     quality: int = 75,
+    bg_tile: Optional[Image.Image] = None,
 ) -> None:
-    """Build compact 4-column x 2-row sheet: Row 0 = neutral + markers, Row 1 = action pose for each combo."""
+    """Build compact <=4-column x 2-row sheet: Row 0 = neutral + markers, Row 1 = action pose for each combo."""
     cols = len(combos)
     rows = 2
     sheet = Image.new("RGBA", (cols * tile_size, rows * tile_size), (32, 36, 44, 255))
@@ -166,14 +181,14 @@ def build_combo_sheet(
             "head": Image.open(parts_dir / f"head/{h_id}.png").convert("RGBA"),
             "front_arm": Image.open(parts_dir / f"torso/{t_id}_front_arm.png").convert("RGBA"),
         }
-        p0 = _compose_pose(layers, draw_markers=True).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        p0 = _compose_pose(layers, draw_markers=True, bg_tile=bg_tile).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
         sheet.paste(p0, (i * tile_size, 0))
         draw.rectangle([i * tile_size, 0, (i + 1) * tile_size - 1, tile_size - 1], outline=(50, 56, 68, 255), width=2)
         draw.rectangle([i * tile_size + 4, 4, i * tile_size + tile_size - 6, 22], fill=(24, 28, 36, 210))
         draw.text((i * tile_size + 8, 7), label, fill=(245, 245, 250, 255))
 
         s_label, hd, ad = stress[i % len(stress)]
-        p1 = _compose_pose(layers, head_deg=hd, arm_deg=ad, draw_markers=False).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
+        p1 = _compose_pose(layers, head_deg=hd, arm_deg=ad, draw_markers=False, bg_tile=bg_tile).resize((tile_size, tile_size), Image.Resampling.LANCZOS)
         sheet.paste(p1, (i * tile_size, tile_size))
         draw.rectangle([i * tile_size, tile_size, (i + 1) * tile_size - 1, 2 * tile_size - 1], outline=(50, 56, 68, 255), width=2)
         draw.rectangle([i * tile_size + 4, tile_size + 4, i * tile_size + tile_size - 6, tile_size + 22], fill=(24, 28, 36, 210))
@@ -190,21 +205,33 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("sandbox/art/ref_preview_sheet.jpg"))
     parser.add_argument("--tile-size", type=int, default=192)
     parser.add_argument("--quality", type=int, default=75)
+    parser.add_argument("--arena", type=Path, default=None, help="Optional arena PNG background (e.g. assets/arenas/tavern_arena.png)")
     parser.add_argument("--slot-preview", choices=["head", "legs", "torso", "front_arm"], default=None)
     parser.add_argument("--parts", nargs="*", type=Path, default=[])
     parser.add_argument("--stage2-combos", type=Path, default=None, help="Parts dir to render 3 Stage 2 combos")
+    parser.add_argument("--stage5b-combos", type=Path, default=None, help="Parts dir to render 4 Stage 5B expansion combos")
     args = parser.parse_args()
 
-    if args.stage2_combos is not None:
+    bg_tile = _load_arena_tile(args.arena)
+
+    if args.stage5b_combos is not None:
+        combos = [
+            ("Miner+Bruiser+Spring", "head_miner", "torso_berserker", "legs_spring_boots"),
+            ("Crown+Skald+Kilt", "head_crown", "torso_skald", "legs_kilt"),
+            ("Miner+Skald+Kilt", "head_miner", "torso_skald", "legs_kilt"),
+            ("Crown+Bruiser+Spring", "head_crown", "torso_berserker", "legs_spring_boots"),
+        ]
+        build_combo_sheet(args.stage5b_combos, combos, args.output, tile_size=args.tile_size, quality=args.quality, bg_tile=bg_tile)
+    elif args.stage2_combos is not None:
         combos = [
             ("Bucket+Smith+Boots", "head_bucket", "torso_blacksmith", "legs_iron_boots"),
             ("Bard+Brewer+Slip", "head_bard", "torso_brewer", "legs_slippers"),
             ("Horned+Bouncer+Peg", "head_horned", "torso_bouncer", "legs_pegleg"),
         ]
-        build_combo_sheet(args.stage2_combos, combos, args.output, tile_size=args.tile_size, quality=args.quality)
+        build_combo_sheet(args.stage2_combos, combos, args.output, tile_size=args.tile_size, quality=args.quality, bg_tile=bg_tile)
     elif args.slot_preview is not None:
         items = [(p.stem, p) for p in args.parts]
-        build_parts_preview(items, args.dwarf_dir, args.slot_preview, args.output, tile_size=args.tile_size, quality=args.quality)
+        build_parts_preview(items, args.dwarf_dir, args.slot_preview, args.output, tile_size=args.tile_size, quality=args.quality, bg_tile=bg_tile)
     else:
         build_contact_sheet(args.dwarf_dir, args.output, args.tile_size, args.quality)
     return 0
