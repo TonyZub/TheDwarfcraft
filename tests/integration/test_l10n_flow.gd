@@ -1,6 +1,6 @@
 extends TestCase
 ## Сквозные интеграционные тесты локализации ENG / RUS (v0.5-pve-mvp):
-## полнота всех 288 ключей content/l10n/strings.csv в ru и en + совпадение плейсхолдеров,
+## полнота всех 311 ключей content/l10n/strings.csv в ru и en + совпадение плейсхолдеров,
 ## мгновенное переключение RU <-> EN через %LanguageButton на MainMenuScreen,
 ## сохранение locale в изолированном settings.json после перезапуска Main,
 ## сквозная проверка английских текстов и отсутствия «сырых» ключей на всех 6 экранах.
@@ -23,6 +23,7 @@ const RAW_KEY_PREFIXES: Array[String] = [
 	"REASON_",
 	"NAME_FIRST_",
 	"NAME_EPITHET_",
+	"GHOST_",
 ]
 
 
@@ -191,7 +192,7 @@ func test_all_csv_keys_present_in_ru_and_en_with_matching_placeholders() -> void
 		})
 	file.close()
 
-	assert_eq(rows.size(), 288, "strings.csv must contain all 288 contract keys")
+	assert_eq(rows.size(), 311, "strings.csv must contain all 311 contract keys")
 
 	# Проверяем полноту и совпадение плейсхолдеров в RU и EN через L10n / TranslationServer.
 	L10n.ensure_loaded()
