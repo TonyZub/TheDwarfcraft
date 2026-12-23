@@ -10,6 +10,7 @@ signal retirement_requested
 signal rules_requested
 signal menu_requested
 signal sound_toggled(enabled: bool)
+signal music_toggled(enabled: bool)
 
 const ARENA_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
 const ARENA_BACKGROUND_PATHS: Array[String] = [
@@ -53,6 +54,7 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _phase_label: Label = %PhaseLabel
 @onready var _rules_button: Button = %RulesButton
 @onready var _sound_button: Button = %SoundButton
+@onready var _music_button: Button = %MusicButton
 @onready var _menu_button: Button = %MenuButton
 @onready var _header_reroll_button: Button = %HeaderRerollButton
 
@@ -145,6 +147,7 @@ var _locked_action: StringName = &""
 var _player_ability_id: StringName = &""
 var _is_variation_ui: bool = false
 var _sound_enabled: bool = true
+var _music_enabled: bool = true
 var _input_open: bool = false
 var _last_phase: DuelController.Phase = DuelController.Phase.IDLE
 var _last_timer_left: float = 4.0
@@ -180,6 +183,7 @@ func _ready() -> void:
 	_apply_mode_layout(false)
 	_apply_static_texts()
 	_refresh_sound_button()
+	_refresh_music_button()
 	_update_action_buttons()
 
 
@@ -265,6 +269,12 @@ func set_sound_enabled(enabled: bool) -> void:
 		_refresh_sound_button()
 
 
+func set_music_enabled(enabled: bool) -> void:
+	_music_enabled = enabled
+	if is_node_ready():
+		_refresh_music_button()
+
+
 func set_locale(_active_locale: String) -> void:
 	refresh_localization()
 
@@ -274,6 +284,7 @@ func refresh_localization() -> void:
 		return
 	_apply_static_texts()
 	_refresh_sound_button()
+	_refresh_music_button()
 	_refresh_phase_label()
 	_refresh_legend_label()
 	_refresh_career_ui()
@@ -626,6 +637,12 @@ func _on_sound_pressed() -> void:
 	sound_toggled.emit(_sound_enabled)
 
 
+func _on_music_pressed() -> void:
+	_music_enabled = not _music_enabled
+	_refresh_music_button()
+	music_toggled.emit(_music_enabled)
+
+
 static func get_available_arena_paths() -> Array[String]:
 	var available: Array[String] = []
 	for path: String in ARENA_BACKGROUND_PATHS:
@@ -726,6 +743,21 @@ func _refresh_sound_button() -> void:
 	_sound_button.add_theme_stylebox_override("normal", _make_compact_header_box(bg, border))
 	_sound_button.add_theme_stylebox_override("hover", _make_compact_header_box(bg.lightened(0.10), COLOR_LOCKED_BORDER))
 	_sound_button.add_theme_stylebox_override("pressed", _make_compact_header_box(bg.darkened(0.08), COLOR_LOCKED_BORDER))
+
+
+func _refresh_music_button() -> void:
+	if _music_button == null:
+		return
+	_music_button.text = (
+		L10n.t(&"UI_DUEL_MUSIC_ON", "Муз.")
+		if _music_enabled
+		else L10n.t(&"UI_DUEL_MUSIC_OFF", "Муз.×")
+	)
+	var bg: Color = Color(0.22, 0.36, 0.52, 0.96) if _music_enabled else Color(0.24, 0.20, 0.28, 0.96)
+	var border: Color = Color(0.56, 0.80, 1.0, 1.0) if _music_enabled else Color(0.46, 0.42, 0.54, 1.0)
+	_music_button.add_theme_stylebox_override("normal", _make_compact_header_box(bg, border))
+	_music_button.add_theme_stylebox_override("hover", _make_compact_header_box(bg.lightened(0.10), COLOR_LOCKED_BORDER))
+	_music_button.add_theme_stylebox_override("pressed", _make_compact_header_box(bg.darkened(0.08), COLOR_LOCKED_BORDER))
 
 
 func _make_compact_header_box(bg_color: Color, border_color: Color) -> StyleBoxFlat:
@@ -1835,6 +1867,8 @@ func _connect_ui_signals() -> void:
 		var _e7b: Error = _rules_button.pressed.connect(_on_rules_pressed)
 	if _sound_button != null:
 		var _e7c: Error = _sound_button.pressed.connect(_on_sound_pressed)
+	if _music_button != null:
+		var _e7ca: Error = _music_button.pressed.connect(_on_music_pressed)
 	if _menu_button != null:
 		var _e7d: Error = _menu_button.pressed.connect(_on_menu_pressed)
 	if _player_ability_chip != null:

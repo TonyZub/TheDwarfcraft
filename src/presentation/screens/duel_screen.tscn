@@ -117,7 +117,7 @@ vertical_alignment = 1
 
 [node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 32)
+custom_minimum_size = Vector2(34, 32)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
@@ -126,17 +126,26 @@ text = "?"
 
 [node name="SoundButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(54, 32)
+custom_minimum_size = Vector2(50, 32)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.94, 0.98, 0.94, 1)
 theme_override_font_sizes/font_size = 13
 text = "Звук"
 
+[node name="MusicButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Муз."
+
 [node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(58, 32)
+custom_minimum_size = Vector2(54, 32)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)

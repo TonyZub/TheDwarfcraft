@@ -8,6 +8,7 @@ signal new_dynasty_requested
 signal hall_requested
 signal rules_requested
 signal sound_toggled(enabled: bool)
+signal music_toggled(enabled: bool)
 signal locale_toggled
 signal ghost_duel_requested(challenge: GhostChallenge)
 
@@ -34,6 +35,7 @@ const COLOR_GHOST_CYAN: Color = Color(0.42, 0.82, 0.96, 1.0)
 @onready var _ghost_duel_button: Button = %GhostDuelButton
 @onready var _rules_button: Button = %RulesButton
 @onready var _sound_toggle_button: Button = %SoundToggleButton
+@onready var _music_button: Button = %MusicButton
 @onready var _language_button: Button = %LanguageButton
 
 @onready var _confirm_overlay: ColorRect = %NewDynastyConfirmOverlay
@@ -63,6 +65,7 @@ const COLOR_GHOST_CYAN: Color = Color(0.42, 0.82, 0.96, 1.0)
 var _dynasty: DynastyState = null
 var _showcase_profile: DwarfProfile = null
 var _sound_enabled: bool = true
+var _music_enabled: bool = true
 var _ghost_catalog: DwarfPartCatalog = null
 var _ghost_config: BalanceConfig = null
 var _preview_challenge: GhostChallenge = null
@@ -194,6 +197,12 @@ func set_sound_enabled(enabled: bool) -> void:
 		_refresh_sound_button()
 
 
+func set_music_enabled(enabled: bool) -> void:
+	_music_enabled = enabled
+	if is_node_ready():
+		_refresh_music_button()
+
+
 func set_locale(_active_locale: String) -> void:
 	refresh_localization()
 
@@ -275,6 +284,7 @@ func _refresh_view() -> void:
 		_confirm_new_dynasty_button.text = L10n.t(&"UI_MENU_CONFIRM_OK", "Сбросить и начать")
 
 	_refresh_sound_button()
+	_refresh_music_button()
 	_refresh_language_button()
 	_refresh_ghost_dialog()
 	_layout_showcase_dwarf()
@@ -289,6 +299,21 @@ func _refresh_sound_button() -> void:
 	_sound_toggle_button.add_theme_stylebox_override("normal", _make_cartoon_box(bg, border, 3, 12))
 	_sound_toggle_button.add_theme_stylebox_override("hover", _make_cartoon_box(bg.lightened(0.10), COLOR_GOLD, 3, 12))
 	_sound_toggle_button.add_theme_stylebox_override("pressed", _make_cartoon_box(bg.darkened(0.08), COLOR_GOLD, 4, 12))
+
+
+func _refresh_music_button() -> void:
+	if _music_button == null:
+		return
+	_music_button.text = (
+		L10n.t(&"UI_MENU_MUSIC_ON", "Музыка: ВКЛ")
+		if _music_enabled
+		else L10n.t(&"UI_MENU_MUSIC_OFF", "Музыка: ВЫКЛ")
+	)
+	var bg: Color = Color(0.22, 0.36, 0.52, 0.96) if _music_enabled else Color(0.24, 0.20, 0.28, 0.96)
+	var border: Color = Color(0.56, 0.80, 1.0, 1.0) if _music_enabled else Color(0.48, 0.44, 0.56, 1.0)
+	_music_button.add_theme_stylebox_override("normal", _make_cartoon_box(bg, border, 3, 12))
+	_music_button.add_theme_stylebox_override("hover", _make_cartoon_box(bg.lightened(0.10), COLOR_GOLD, 3, 12))
+	_music_button.add_theme_stylebox_override("pressed", _make_cartoon_box(bg.darkened(0.08), COLOR_GOLD, 4, 12))
 
 
 func _refresh_language_button() -> void:
@@ -348,6 +373,12 @@ func _on_sound_toggle_pressed() -> void:
 	_sound_enabled = not _sound_enabled
 	_refresh_sound_button()
 	sound_toggled.emit(_sound_enabled)
+
+
+func _on_music_toggle_pressed() -> void:
+	_music_enabled = not _music_enabled
+	_refresh_music_button()
+	music_toggled.emit(_music_enabled)
 
 
 func _on_language_pressed() -> void:
@@ -506,6 +537,8 @@ func _connect_signals() -> void:
 		var _e4: Error = _rules_button.pressed.connect(_on_rules_pressed)
 	if _sound_toggle_button != null:
 		var _e5: Error = _sound_toggle_button.pressed.connect(_on_sound_toggle_pressed)
+	if _music_button != null:
+		var _e5a: Error = _music_button.pressed.connect(_on_music_toggle_pressed)
 	if _language_button != null:
 		var _e5b: Error = _language_button.pressed.connect(_on_language_pressed)
 	if _confirm_new_dynasty_button != null:
