@@ -31,7 +31,7 @@ PASSIVE_THICK_SKULL_DESC,-2 входящего мент. урона (мин. 1),
 PASSIVE_THICK_SKULL_SHORT,-2 мент. ур.,-2 mnt dmg
 PASSIVE_HECKLER_MOMENTUM_NAME,Кураж заводилы,Crowd Roar
 PASSIVE_HECKLER_MOMENTUM_DESC,+5 SP за чистую насмешку,+5 SP on a clean Taunt
-PASSIVE_HECKLER_MOMENTUM_SHORT,+5 SP за насм.,+5 SP taunt
+PASSIVE_HECKLER_MOMENTUM_SHORT,+5 SP насм.,+5 SP taunt
 PASSIVE_RAM_CLASH_NAME,Лоб в лоб,Head-On
 PASSIVE_RAM_CLASH_DESC,+3 физ. урона при размене Ударов,+3 phys. dmg in Strike clash
 PASSIVE_RAM_CLASH_SHORT,+3 в размене,+3 clash
@@ -152,9 +152,9 @@ UI_MENU_SUBTITLE,"«Три хода, борода и честь таверны»
 UI_MENU_START_DYNASTY,Начать династию,Start Dynasty
 UI_MENU_START_SUB,Новый герой · Пок. #1,New Hero · Gen #1
 UI_MENU_CONTINUE_DYNASTY,Продолжить династию,Continue Dynasty
-UI_MENU_CONTINUE_RETIREMENT_SUB,Пок. #%d · Итоги пенсии,Gen #%d · Retirement
-UI_MENU_CONTINUE_RECORD_SUB,Пок. #%d · %dВ–%dП,Gen #%d · %dW–%dL
-UI_MENU_CONTINUE_RECORD_DRAWS_SUB,Пок. #%d · %dВ–%dП · %dН,Gen #%d · %dW–%dL · %dD
+UI_MENU_CONTINUE_RETIREMENT_SUB,#%d · Пенсия,#%d · Retired
+UI_MENU_CONTINUE_RECORD_SUB,#%d · %dВ–%dП,#%d · %dW–%dL
+UI_MENU_CONTINUE_RECORD_DRAWS_SUB,#%d · %dВ–%dП · %dН,#%d · %dW–%dL · %dD
 UI_MENU_NEW_DYNASTY,Новая династия,New Dynasty
 UI_MENU_HALL,Зал предков (%d),Hall of Ancestors (%d)
 UI_MENU_CONFIRM_TITLE,Начать новую династию?,Start a new dynasty?
@@ -174,28 +174,28 @@ UI_RULES_5_TITLE,5. Карьера и династия,5. Career & Dynasty
 UI_RULES_5_BODY,"3 победы — Зал Доблести, 3 поражения — Пенсия (ничьи не считаются). На Пенсии ты выбираешь 1 из 3 частей предка, и она переходит потомку!","3 wins for the Hall of Valor, 3 losses to retire (draws don't count). On retirement, pick 1 of 3 ancestor parts to pass to the heir!"
 UI_RULES_CLOSE,Понятно!  [Esc],Got it!  [Esc]
 UI_BIRTH_HEADER,НОВЫЙ ГЕРОЙ,NEW HERO
-UI_BIRTH_GEN,ПОКОЛЕНИЕ #%d,GENERATION #%d
+UI_BIRTH_GEN,#%d,#%d
 UI_BIRTH_INHERITANCE_BANNER,★ Наследие от %s: %s,★ Heirloom from %s: %s
-UI_BIRTH_INHERITED_TAG,★ НАСЛЕДИЕ,★ HEIRLOOM
-UI_BIRTH_STATS_SUMMARY,HP %d   ·   СИЛ %d   ·   ХАР %d   ·   SP %d/%d,HP %d   ·   STR %d   ·   CHA %d   ·   SP %d/%d
-UI_BIRTH_ABILITY_LINE,Активка: %s (%s · %d зар.%s) — %s,Special: %s (%s · %d chg.%s) — %s
+UI_BIRTH_INHERITED_TAG,★,★
+UI_BIRTH_STATS_SUMMARY,HP %d · СИЛ %d · ХАР %d · SP %d/%d,HP %d · STR %d · CHA %d · SP %d/%d
+UI_BIRTH_ABILITY_LINE,%s (%s · %d×%s) — %s,%s (%s · %d×%s) — %s
 UI_BIRTH_COOLDOWN_PART, · КД %d р., · CD %d r.
-UI_BIRTH_PASSIVE_LINE,Пассив: %s — %s,Passive: %s — %s
-UI_BIRTH_ENTER_TAVERN,В ТАВЕРНУ!  [Enter],ENTER TAVERN!  [Enter]
+UI_BIRTH_PASSIVE_LINE,%s — %s,%s — %s
+UI_BIRTH_ENTER_TAVERN,В ТАВЕРНУ!,ENTER TAVERN!
 UI_RETIRE_HEADER,ИТОГИ КАРЬЕРЫ,CAREER SUMMARY
 UI_RETIRE_CHAMPION_BANNER,ЗАЛ ДОБЛЕСТИ,HALL OF VALOR
-UI_RETIRE_RETIRED_BANNER,ЗАСЛУЖЕННАЯ ПЕНСИЯ,WELL-EARNED RETIREMENT
-UI_RETIRE_SCORE,Счёт: %d–%d,Record: %d–%d
-UI_RETIRE_SCORE_DRAWS,Счёт: %d–%d (%dН),Record: %d–%d (%dD)
-UI_RETIRE_STATS_ROW,Раундов: %d  ·  Урон: %d  ·  Блоков: %d  ·  Ход: %s,Rounds: %d  ·  Dmg: %d  ·  Blocks: %d  ·  Move: %s
-UI_RETIRE_PICK_PROMPT,ВЫБЕРИТЕ 1 ЧАСТЬ ДЛЯ ПОТОМКА,PICK 1 PART FOR THE HEIR
-UI_RETIRE_CROWN_TAG,★ Коронная часть,★ Signature part
-UI_RETIRE_SELECTED_TAG,ВЫБРАНО,SELECTED
-UI_RETIRE_ABILITY_LINE,Активка: %s — %s,Special: %s — %s
-UI_RETIRE_PASSIVE_LINE,Пассив: %s — %s,Passive: %s — %s
-UI_RETIRE_CONFIRM,ПЕРЕДАТЬ ПОТОМКУ  [Enter],PASS TO HEIR  [Enter]
+UI_RETIRE_RETIRED_BANNER,ПЕНСИЯ,RETIRED
+UI_RETIRE_SCORE,%d–%d,%d–%d
+UI_RETIRE_SCORE_DRAWS,%d–%d (%dН),%d–%d (%dD)
+UI_RETIRE_STATS_ROW,%d р. · %d ур. · %d бл. · %s,%d r. · %d dmg · %d blk · %s
+UI_RETIRE_PICK_PROMPT,ВЫБЕРИТЕ ЧАСТЬ ДЛЯ ПОТОМКА,PICK A PART FOR THE HEIR
+UI_RETIRE_CROWN_TAG,★,★
+UI_RETIRE_SELECTED_TAG,✓,✓
+UI_RETIRE_ABILITY_LINE,%s — %s,%s — %s
+UI_RETIRE_PASSIVE_LINE,%s — %s,%s — %s
+UI_RETIRE_CONFIRM,ПЕРЕДАТЬ ПОТОМКУ,PASS TO HEIR
 UI_HALL_HEADER,ЗАЛ ПРЕДКОВ,HALL OF ANCESTORS
-UI_HALL_SUMMARY,Поколений: %d · Чемпионов: %d · На пенсии: %d,Generations: %d · Champions: %d · Retired: %d
+UI_HALL_SUMMARY,%d пок. · ★%d · ◆%d,%d gen. · ★%d · ◆%d
 UI_HALL_EMPTY_TITLE,Зал пока пуст,The Hall Is Empty
 UI_HALL_EMPTY_BODY,Сыграй первую карьеру до 3 побед или 3 поражений — здесь появится твой первый легендарный предок.,Finish your first career to 3 wins or 3 losses — your first legendary ancestor will stand here.
 UI_HALL_EMPTY_BACK,Вернуться в меню,Back to Menu
@@ -204,14 +204,14 @@ UI_HALL_OUTCOME_CHAMP,★ Чемпион · %s,★ Champion · %s
 UI_HALL_OUTCOME_RETIRED,◆ Пенсия · %s,◆ Retired · %s
 UI_HALL_DRAWS_INLINE, · %dН, · %dD
 UI_HALL_DRAWS_PAREN, (%dН), (%dD)
-UI_HALL_STATS,Раундов: %d · Любимый ход: %s,Rounds: %d · Favorite: %s
-UI_HALL_PASSED,Передал потомку: %s (%s),Passed to heir: %s (%s)
-UI_HALL_INHERITED,Унаследовал от %s: %s,Inherited from %s: %s
+UI_HALL_STATS,%d р. · %s,%d r. · %s
+UI_HALL_PASSED,→ %s (%s),→ %s (%s)
+UI_HALL_INHERITED,← %s: %s,← %s: %s
 UI_HALL_LIST_HEADER,История династии (от свежего к первому):,Dynasty history (newest first):
-UI_DUEL_ROUND,РАУНД %d / %d,ROUND %d / %d
-UI_DUEL_ROUND_SHORT,РАУНД %d,ROUND %d
-UI_DUEL_CAREER_BADGE,Пок. #%d · %dВ–%dП,Gen #%d · %dW–%dL
-UI_DUEL_CAREER_BADGE_DRAWS,Пок. #%d · %dВ–%dП · %dН,Gen #%d · %dW–%dL · %dD
+UI_DUEL_ROUND,%d/%d,%d/%d
+UI_DUEL_ROUND_SHORT,Р%d,R%d
+UI_DUEL_CAREER_BADGE,#%d · %d–%d,#%d · %d–%d
+UI_DUEL_CAREER_BADGE_DRAWS,#%d · %d–%d · %dН,#%d · %d–%d · %dD
 UI_DUEL_RAGE_BADGE,ЯРОСТЬ +%d,RAGE +%d
 UI_DUEL_PHASE_YOUR_TURN,ВАШ ХОД,YOUR TURN
 UI_DUEL_PHASE_EXCHANGE,ОБМЕН,CLASH
@@ -220,8 +220,8 @@ UI_DUEL_PHASE_START,СТАРТ,START
 UI_DUEL_YOU_TAG,ВЫ,YOU
 UI_DUEL_READY_TAG,ГОТОВ,READY
 UI_DUEL_NEW_DWARF,Новый дварф,New Dwarf
-UI_DUEL_NEW_DWARF_BTN,НОВЫЙ ДВАРФ  [R],NEW DWARF  [R]
-UI_DUEL_STATS_LINE,СИЛ %d  ·  ХАР %d,STR %d  ·  CHA %d
+UI_DUEL_NEW_DWARF_BTN,НОВЫЙ ДВАРФ,NEW DWARF
+UI_DUEL_STATS_LINE,СИЛ %d · ХАР %d,STR %d · CHA %d
 UI_DUEL_ABILITY_STATUS_CD,%d/%d · КД %dр,%d/%d · CD %dr
 UI_DUEL_TIMER_SEC,%.1f с,%.1f s
 UI_DUEL_HISTORY_EMPTY,История раундов появится после 1-го хода,Round history appears after Turn 1
@@ -232,19 +232,19 @@ UI_DUEL_START_SUB_VAR,Тап по пассиву/активке в карточ�
 UI_DUEL_SELECT_TITLE,Раунд %d — выберите действие!,Round %d — pick your move!
 UI_DUEL_SELECT_RAGE_TITLE,Раунд %d — ЯРОСТЬ +%d урона!,Round %d — RAGE +%d dmg!
 UI_DUEL_SELECT_HINT,Нажмите действие (%s) — ввод в 1 касание,Tap a move (%s) — instant 1-tap input
-UI_DUEL_BTN_STRIKE,[1] УДАР,[1] STRIKE
-UI_DUEL_BTN_NO_SP,Нет выносливости (нужно %d SP),Out of stamina (needs %d SP)
-UI_DUEL_BTN_STRIKE_DESC_VAR,%d физ. · сбивает Насм./Эль,%d phys. · stops Taunt/Ale
-UI_DUEL_BTN_STRIKE_DESC_CORE,%d физ. урона · прерывает Насмешку · слаб к Защите,%d phys. dmg · stops Taunt · weak to Guard
-UI_DUEL_BTN_GUARD,[2] ЗАЩИТА,[2] GUARD
-UI_DUEL_BTN_GUARD_DESC_VAR,"Блок Удара: контр %d, +%d SP","Blocks Strike: %d cntr, +%d SP"
-UI_DUEL_BTN_GUARD_DESC_CORE,Блок Удара: контр %d и +%d SP · уязвима к Насмешке,Blocks Strike: %d cntr & +%d SP · weak to Taunt
-UI_DUEL_BTN_TAUNT,[3] НАСМЕШКА,[3] TAUNT
-UI_DUEL_BTN_TAUNT_DESC_VAR,%d мент. · пробивает Защиту,%d mnt. · beats Guard
-UI_DUEL_BTN_TAUNT_DESC_CORE,%d мент. урона · пробивает Защиту · слаба к Удару,%d mnt. dmg · beats Guard · weak to Strike
+UI_DUEL_BTN_STRIKE,УДАР,STRIKE
+UI_DUEL_BTN_NO_SP,! %d SP,! %d SP
+UI_DUEL_BTN_STRIKE_DESC_VAR,%d физ.,%d phys.
+UI_DUEL_BTN_STRIKE_DESC_CORE,%d физ.,%d phys.
+UI_DUEL_BTN_GUARD,ЗАЩИТА,GUARD
+UI_DUEL_BTN_GUARD_DESC_VAR,Контр %d · +%d SP,Cntr %d · +%d SP
+UI_DUEL_BTN_GUARD_DESC_CORE,Контр %d · +%d SP,Cntr %d · +%d SP
+UI_DUEL_BTN_TAUNT,НАСМЕШКА,TAUNT
+UI_DUEL_BTN_TAUNT_DESC_VAR,%d мент.,%d mnt.
+UI_DUEL_BTN_TAUNT_DESC_CORE,%d мент.,%d mnt.
 UI_DUEL_BTN_ABILITY_CD_COST,КД: %d р.,CD: %d r.
-UI_DUEL_BTN_ABILITY_NO_CHARGES,Заряды исчерпаны (0/%d),No charges left (0/%d)
-UI_DUEL_BTN_ABILITY_COOLDOWN,Перезарядка: ещё %d р.,Cooldown: %d r. left
+UI_DUEL_BTN_ABILITY_NO_CHARGES,0/%d зар.,0/%d chg.
+UI_DUEL_BTN_ABILITY_COOLDOWN,КД: %d р.,CD: %d r.
 UI_DUEL_LEGEND_VAR,Удар > Насмешка > Защита > Удар  ·  Клавиши 1–4,Strike > Taunt > Guard > Strike  ·  Keys 1–4
 UI_DUEL_LEGEND_CORE,Удар > Насмешка > Защита > Удар  ·  Клавиши 1 / 2 / 3,Strike > Taunt > Guard > Strike  ·  Keys 1 / 2 / 3
 UI_DUEL_POPUP_WASTED,ВПУСТУЮ,WASTED
@@ -287,10 +287,10 @@ UI_DUEL_FINISH_SUMMARY,"%s: %d/%d HP
 Сыграно раундов: %d","%s: %d/%d HP
 %s: %d/%d HP
 Rounds played: %d"
-UI_DUEL_BTN_CAREER_SUMMARY,ИТОГИ КАРЬЕРЫ  [Enter],CAREER SUMMARY  [Enter]
-UI_DUEL_BTN_NEXT_OPPONENT,СЛЕДУЮЩИЙ СОПЕРНИК  [Enter],NEXT RIVAL  [Enter]
-UI_DUEL_BTN_NEXT_DUEL,СЛЕДУЮЩИЙ БОЙ  [Enter],NEXT DUEL  [Enter]
-UI_DUEL_BTN_REMATCH,ЕЩЁ БОЙ  [Enter],REMATCH  [Enter]
+UI_DUEL_BTN_CAREER_SUMMARY,ИТОГИ КАРЬЕРЫ,CAREER SUMMARY
+UI_DUEL_BTN_NEXT_OPPONENT,СЛЕДУЮЩИЙ СОПЕРНИК,NEXT RIVAL
+UI_DUEL_BTN_NEXT_DUEL,СЛЕДУЮЩИЙ БОЙ,NEXT DUEL
+UI_DUEL_BTN_REMATCH,ЕЩЁ БОЙ,REMATCH
 BOT_GHOST_NAME,Призрак,Ghost
 UI_GHOST_MENU_BTN,Дуэль с призраком,Ghost Duel
 UI_GHOST_BTN_CHALLENGE,Бросить вызов другу,Challenge a Friend
@@ -299,14 +299,14 @@ UI_GHOST_DIALOG_TITLE,Дуэль с призраком друга,Friend's Ghost
 UI_GHOST_DIALOG_HINT,Вставь код DC1-... или ссылку от друга. Бой не влияет на твою карьеру.,Paste a friend's DC1-... code or link. This duel won't affect your career.
 UI_GHOST_INPUT_PLACEHOLDER,Код DC1-... или ссылка,DC1-... code or link
 UI_GHOST_BTN_PASTE,Из буфера,Paste
-UI_GHOST_BTN_FIGHT,В БОЙ!  [Enter],FIGHT!  [Enter]
+UI_GHOST_BTN_FIGHT,В БОЙ!,FIGHT!
 UI_GHOST_BTN_CLOSE,Закрыть,Close
 UI_GHOST_OPPONENT_NAME,Призрак: %s,Ghost: %s
 UI_GHOST_OPPONENT_BADGE,Призрак · Пок. #%d · %dВ–%dП,Ghost · Gen #%d · %dW–%dL
 UI_GHOST_PREVIEW_META,Пок. #%d · %dВ–%dП · %s,Gen #%d · %dW–%dL · %s
 UI_GHOST_PREVIEW_HABITS,Стиль: Удар %d%% · Защита %d%% · Насм. %d%%,Style: Strike %d%% · Guard %d%% · Taunt %d%%
 UI_GHOST_FINISH_NOTE,Бой с призраком · карьера не изменена,Ghost duel · career unchanged
-UI_GHOST_BTN_REMATCH,РЕВАНШ  [Enter],REMATCH  [Enter]
+UI_GHOST_BTN_REMATCH,РЕВАНШ,REMATCH
 UI_GHOST_BTN_BACK_MENU,В МЕНЮ,MAIN MENU
 GHOST_ERR_EMPTY_INPUT,Вставь код DC1-... или ссылку,Paste a DC1-... code or link
 GHOST_ERR_INVALID_FORMAT,Неверный формат кода (нужен DC1-...),Invalid code format (expected DC1-...)
@@ -377,3 +377,14 @@ UI_MENU_MUSIC_ON,Музыка: ВКЛ,Music: ON
 UI_MENU_MUSIC_OFF,Музыка: ВЫКЛ,Music: OFF
 UI_DUEL_MUSIC_ON,Муз.,Mus.
 UI_DUEL_MUSIC_OFF,Муз.×,Mus.×
+UI_LANG_SHORT,RU,EN
+UI_DUEL_BTN_NO_HP_SHORT,! >%d HP,! >%d HP
+UI_RETIRE_STATS_COMPACT,%d р. · %d ур. · %d бл.,%d r. · %d dmg · %d blk
+UI_HALL_PASSED_SHORT,→ %s,→ %s
+UI_DUEL_PASSIVE_BADGE,★ %s,★ %s
+UI_PART_FEATURE_SHORT,%s · %s,%s · %s
+ABILITY_THROWING_AXE_COMPACT,12 ур. · проб. блок,12 dmg · vs Guard
+ABILITY_ALE_GULP_COMPACT,+8 HP · +25 SP,+8 HP · +25 SP
+ABILITY_STONE_STANCE_COMPACT,Блок всего · +10 SP,Block all · +10 SP
+ABILITY_HEADBUTT_COMPACT,24 ур. · -8 HP,24 dmg · -8 HP
+ABILITY_ANCESTRAL_ROAST_COMPACT,18 мент. · -15 SP,18 mnt · -15 SP
