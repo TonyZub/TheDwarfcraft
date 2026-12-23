@@ -13,6 +13,7 @@ const REPORT_DIR: String = "reports"
 const REPORT_PATH: String = "reports/test_report.txt"
 const TEST_SAVE_PATH_OVERRIDE: String = "user://test_runner_career_save.json"
 const TEST_SETTINGS_PATH_OVERRIDE: String = "user://test_runner_settings.json"
+const TEST_SYSTEM_LOCALE_OVERRIDE: String = "ru"
 
 var _report_lines: Array[String] = []
 var _suites_run: int = 0
@@ -185,6 +186,8 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 	suite._reset_test_state()
 	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
 	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
+	L10n.test_system_locale_override = TEST_SYSTEM_LOCALE_OVERRIDE
+	var _loc: String = L10n.set_locale(L10n.LOCALE_AUTO)
 	suite.before_each()
 	var _call_result: Variant = suite.call(method_name)
 	suite.after_each()
@@ -206,6 +209,8 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 func _setup_isolated_save_store() -> void:
 	CareerSaveStore.test_save_path_override = TEST_SAVE_PATH_OVERRIDE
 	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
+	L10n.test_system_locale_override = TEST_SYSTEM_LOCALE_OVERRIDE
+	var _loc: String = L10n.set_locale(L10n.LOCALE_AUTO)
 	_clear_isolated_save_files()
 
 
@@ -213,6 +218,7 @@ func _cleanup_isolated_save_store() -> void:
 	_clear_isolated_save_files()
 	CareerSaveStore.test_save_path_override = ""
 	SettingsStore.test_settings_path_override = ""
+	L10n.test_system_locale_override = ""
 
 
 func _clear_isolated_save_files() -> void:
