@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+[ext_resource type="Resource" path="res://content/abilities/ancestral_roast.tres" id="2_ability"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"torso_skald"
+slot = &"torso"
+display_name = "Скальд-заводила"
+nicknames = PackedStringArray("Горлопан", "Трубач")
+description = "Рёвом рога пробивает Стойку и жжёт SP"
+hp_delta = -4
+strength_delta = 0
+charisma_delta = 2
+stamina_delta = 0
+ability = ExtResource("2_ability")
+passive_id = &""
+passive_name = ""
+passive_description = ""
+sprite_path = "res://assets/dwarves/parts/torso/torso_skald_torso.png"
+front_arm_sprite_path = "res://assets/dwarves/parts/torso/torso_skald_front_arm.png"

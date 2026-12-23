@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"legs_spring_boots"
+slot = &"legs"
+display_name = "Пружинные сапоги"
+nicknames = PackedStringArray("Попрыгун", "Пружина")
+description = "Сокрушительный физ. выпад в 1-м раунде"
+hp_delta = 0
+strength_delta = 0
+charisma_delta = 0
+stamina_delta = 0
+passive_id = &"opening_lunge"
+passive_name = "Первый выпад"
+passive_description = "+5 к физическому урону в 1-м раунде"
+sprite_path = "res://assets/dwarves/parts/legs/legs_spring_boots.png"
+front_arm_sprite_path = ""

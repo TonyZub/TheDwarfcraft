@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://bg6leidno4nhv" path="res://src/domain/combat/ability_definition.gd" id="1_ability_script"]
+
+[resource]
+script = ExtResource("1_ability_script")
+ability_id = &"ancestral_roast"
+display_name = "Проклятие предков"
+short_description = "18 мент. и -15 SP, бьёт Стойку"
+stamina_cost = 10
+max_charges = 1
+cooldown_rounds = 0
+damage = 18
+heal_hp = 0
+restore_stamina = 0
+self_damage_hp = 0
+drain_stamina = 15

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"head_miner"
+slot = &"head"
+display_name = "Шахтёрская каска"
+nicknames = PackedStringArray("Рудокоп", "Копчёный")
+description = "Быстрее переводит дух при низком SP"
+hp_delta = 0
+strength_delta = 2
+charisma_delta = -2
+stamina_delta = 0
+passive_id = &"candle_focus"
+passive_name = "Свет свечи"
+passive_description = "+3 SP в конце раунда, начатого при < 20 SP"
+sprite_path = "res://assets/dwarves/parts/head/head_miner.png"
+front_arm_sprite_path = ""

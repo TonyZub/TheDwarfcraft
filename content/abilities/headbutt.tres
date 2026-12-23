@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://bg6leidno4nhv" path="res://src/domain/combat/ability_definition.gd" id="1_ability_script"]
+
+[resource]
+script = ExtResource("1_ability_script")
+ability_id = &"headbutt"
+display_name = "Удар головой"
+short_description = "24 ур. за 8 HP, бьёт сквозь Удар"
+stamina_cost = 0
+max_charges = 1
+cooldown_rounds = 0
+damage = 24
+heal_hp = 0
+restore_stamina = 0
+self_damage_hp = 8
+drain_stamina = 0

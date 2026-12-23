@@ -1,20 +1,26 @@
-[gd_resource type="Resource" script_class="DwarfPartCatalog" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="DwarfPartCatalog" load_steps=18 format=3]
 
 [ext_resource type="Script" uid="uid://di3bvhjjstd8r" path="res://src/domain/generation/dwarf_part_catalog.gd" id="1_catalog_script"]
 [ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="2_part_script"]
 [ext_resource type="Resource" path="res://content/parts/head/head_bucket.tres" id="3_head_bucket"]
 [ext_resource type="Resource" path="res://content/parts/head/head_bard.tres" id="4_head_bard"]
 [ext_resource type="Resource" path="res://content/parts/head/head_horned.tres" id="5_head_horned"]
+[ext_resource type="Resource" path="res://content/parts/head/head_miner.tres" id="12_head_miner"]
+[ext_resource type="Resource" path="res://content/parts/head/head_crown.tres" id="13_head_crown"]
 [ext_resource type="Resource" path="res://content/parts/torso/torso_blacksmith.tres" id="6_torso_blacksmith"]
 [ext_resource type="Resource" path="res://content/parts/torso/torso_brewer.tres" id="7_torso_brewer"]
 [ext_resource type="Resource" path="res://content/parts/torso/torso_bouncer.tres" id="8_torso_bouncer"]
+[ext_resource type="Resource" path="res://content/parts/torso/torso_berserker.tres" id="14_torso_berserker"]
+[ext_resource type="Resource" path="res://content/parts/torso/torso_skald.tres" id="15_torso_skald"]
 [ext_resource type="Resource" path="res://content/parts/legs/legs_iron_boots.tres" id="9_legs_iron_boots"]
 [ext_resource type="Resource" path="res://content/parts/legs/legs_slippers.tres" id="10_legs_slippers"]
 [ext_resource type="Resource" path="res://content/parts/legs/legs_pegleg.tres" id="11_legs_pegleg"]
+[ext_resource type="Resource" path="res://content/parts/legs/legs_spring_boots.tres" id="16_legs_spring_boots"]
+[ext_resource type="Resource" path="res://content/parts/legs/legs_kilt.tres" id="17_legs_kilt"]
 
 [resource]
 script = ExtResource("1_catalog_script")
-heads = Array[ExtResource("2_part_script")]([ExtResource("3_head_bucket"), ExtResource("4_head_bard"), ExtResource("5_head_horned")])
-torsos = Array[ExtResource("2_part_script")]([ExtResource("6_torso_blacksmith"), ExtResource("7_torso_brewer"), ExtResource("8_torso_bouncer")])
-legs = Array[ExtResource("2_part_script")]([ExtResource("9_legs_iron_boots"), ExtResource("10_legs_slippers"), ExtResource("11_legs_pegleg")])
+heads = Array[ExtResource("2_part_script")]([ExtResource("3_head_bucket"), ExtResource("4_head_bard"), ExtResource("5_head_horned"), ExtResource("12_head_miner"), ExtResource("13_head_crown")])
+torsos = Array[ExtResource("2_part_script")]([ExtResource("6_torso_blacksmith"), ExtResource("7_torso_brewer"), ExtResource("8_torso_bouncer"), ExtResource("14_torso_berserker"), ExtResource("15_torso_skald")])
+legs = Array[ExtResource("2_part_script")]([ExtResource("9_legs_iron_boots"), ExtResource("10_legs_slippers"), ExtResource("11_legs_pegleg"), ExtResource("16_legs_spring_boots"), ExtResource("17_legs_kilt")])
 base_names = PackedStringArray("Торвальд", "Брин", "Гримнир", "Дургин", "Хальвор", "Борин", "Снорри", "Ульфрик", "Рагнар", "Кнуд", "Фрости", "Бруни", "Трод", "Харальд", "Скильд", "Гуннар")

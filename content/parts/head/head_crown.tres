@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"head_crown"
+slot = &"head"
+display_name = "Жестяная корона"
+nicknames = PackedStringArray("Самозванец", "Король Кабака")
+description = "Бьёт больнее в раундах Ярости"
+hp_delta = -4
+strength_delta = 0
+charisma_delta = 0
+stamina_delta = 10
+passive_id = &"royal_boast"
+passive_name = "Царский гонор"
+passive_description = "+2 к любому урону в раундах Ярости"
+sprite_path = "res://assets/dwarves/parts/head/head_crown.png"
+front_arm_sprite_path = ""

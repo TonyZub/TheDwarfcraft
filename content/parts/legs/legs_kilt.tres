@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DwarfPartDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://b1o3cwvtnpocg" path="res://src/domain/generation/dwarf_part_definition.gd" id="1_part_script"]
+
+[resource]
+script = ExtResource("1_part_script")
+part_id = &"legs_kilt"
+slot = &"legs"
+display_name = "Клетчатый килт"
+nicknames = PackedStringArray("Горец", "Килтоносец")
+description = "Сильнее наказывает прерванный ход Ударом"
+hp_delta = 4
+strength_delta = 0
+charisma_delta = 0
+stamina_delta = -5
+passive_id = &"grit_guard"
+passive_name = "Упрямый норов"
+passive_description = "+3 физ. урона, когда Удар прерывает ход врага"
+sprite_path = "res://assets/dwarves/parts/legs/legs_kilt.png"
+front_arm_sprite_path = ""

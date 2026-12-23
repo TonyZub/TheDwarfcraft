@@ -314,3 +314,62 @@ GHOST_ERR_UNSUPPORTED_VERSION,Код создан в другой версии �
 GHOST_ERR_BAD_CHECKSUM,Код повреждён или скопирован не полностью,Code is damaged or incomplete
 GHOST_ERR_UNKNOWN_PART,В коде указана неизвестная часть дварфа,Code references an unknown dwarf part
 GHOST_ERR_CATALOG_INCOMPLETE,Каталог частей не загружен,Part catalog is not loaded
+PART_HEAD_MINER_NAME,Шахтёрская каска,Miner's Helmet
+PART_HEAD_MINER_DESC,Быстрее переводит дух при низком SP,Recovers faster when low on SP
+PART_HEAD_CROWN_NAME,Жестяная корона,Tin Crown
+PART_HEAD_CROWN_DESC,Бьёт больнее в раундах Ярости,Hits harder during Rage rounds
+PART_TORSO_BERSERKER_NAME,Кабацкий буян,Tavern Bruiser
+PART_TORSO_BERSERKER_DESC,Бешеный таран за цену HP вместо SP,Reckless HP-fueled ramming brawler
+PART_TORSO_SKALD_NAME,Скальд-заводила,Tavern Skald
+PART_TORSO_SKALD_DESC,Рёвом рога пробивает Стойку и жжёт SP,War horn shatters Stance and burns SP
+PART_LEGS_SPRING_BOOTS_NAME,Пружинные сапоги,Spring Boots
+PART_LEGS_SPRING_BOOTS_DESC,Сокрушительный физ. выпад в 1-м раунде,Explosive physical burst on Round 1
+PART_LEGS_KILT_NAME,Клетчатый килт,Battle Kilt
+PART_LEGS_KILT_DESC,Сильнее наказывает прерванный ход Ударом,Punishes interrupted moves harder
+ABILITY_HEADBUTT_NAME,Удар головой,Headbutt
+ABILITY_HEADBUTT_SHORT,Таран,Headbutt
+ABILITY_HEADBUTT_DESC,"24 ур. за 8 HP, бьёт сквозь Удар","24 dmg for 8 HP, beats Strike"
+ABILITY_ANCESTRAL_ROAST_NAME,Проклятие предков,Ancestral Roast
+ABILITY_ANCESTRAL_ROAST_SHORT,Проклятие,Roast
+ABILITY_ANCESTRAL_ROAST_DESC,"18 мент. и -15 SP, бьёт Стойку","18 mnt & -15 SP, breaks Stance"
+PASSIVE_CANDLE_FOCUS_NAME,Свет свечи,Candle Focus
+PASSIVE_CANDLE_FOCUS_DESC,"+3 SP в конце раунда, начатого при < 20 SP",+3 SP after a round started below 20 SP
+PASSIVE_CANDLE_FOCUS_SHORT,+3 SP при <20,+3 SP low-SP
+PASSIVE_ROYAL_BOAST_NAME,Царский гонор,Royal Boast
+PASSIVE_ROYAL_BOAST_DESC,+2 к любому урону в раундах Ярости,+2 to all damage during Rage rounds
+PASSIVE_ROYAL_BOAST_SHORT,+2 в Ярости,+2 in Rage
+PASSIVE_OPENING_LUNGE_NAME,Первый выпад,First Lunge
+PASSIVE_OPENING_LUNGE_DESC,+5 к физическому урону в 1-м раунде,+5 physical damage on Round 1
+PASSIVE_OPENING_LUNGE_SHORT,+5 физ. Р1,+5 phys R1
+PASSIVE_GRIT_GUARD_NAME,Упрямый норов,Stubborn Grit
+PASSIVE_GRIT_GUARD_DESC,"+3 физ. урона, когда Удар прерывает ход врага",+3 phys. dmg when Strike interrupts foe
+PASSIVE_GRIT_GUARD_SHORT,+3 прерыв.,+3 interrupt
+NAME_EPITHET_BRUISER,Буян,the Bruiser
+NAME_EPITHET_CHAINFIST,Цепной Кулак,Chainfist
+NAME_EPITHET_LOUDMOUTH,Горлопан,Loudmouth
+NAME_EPITHET_HORNBLOWER,Трубач,Hornblower
+NAME_EPITHET_DIGGER,Рудокоп,Digger
+NAME_EPITHET_SOOTBEARD,Копчёный,Sootbeard
+NAME_EPITHET_PRETENDER,Самозванец,Pretender
+NAME_EPITHET_TAVERN_KING,Король Кабака,Tavern King
+NAME_EPITHET_SPRINGHEEL,Попрыгун,Springheel
+NAME_EPITHET_COILSPRING,Пружина,Coilspring
+NAME_EPITHET_HIGHLANDER,Горец,Highlander
+NAME_EPITHET_KILTED,Килтоносец,Kilted
+UI_CALLOUT_HEADBUTT,ТАРАН,HEADBUTT
+UI_CALLOUT_ANCESTRAL_ROAST,ПРОКЛЯТИЕ,ROAST
+UI_DUEL_BTN_NO_HP,Мало HP (нужно > %d HP),Too low HP (needs > %d HP)
+UI_DUEL_POPUP_ROAST_PIERCE,ПРОБИЛ!,SHATTER!
+UI_DUEL_NOTE_OPENING_LUNGE,Первый выпад +%d,First Lunge +%d
+UI_DUEL_NOTE_GRIT_GUARD,Упрямый норов +%d,Stubborn Grit +%d
+UI_DUEL_NOTE_ROYAL_BOAST,Царский гонор +%d,Royal Boast +%d
+UI_DUEL_NOTE_CANDLE_FOCUS,Свет свечи +%d SP,Candle Focus +%d SP
+UI_DUEL_LOG_HEADBUTT_OVERPOWER,%s: Удар головой проломил атаку!,%s: Headbutt overpowered the strike!
+UI_DUEL_LOG_HEADBUTT_HIT,%s: впечатал Удар головой!,%s: smashed with a Headbutt!
+UI_DUEL_LOG_HEADBUTT_CLASH,Лоб в лоб — двойной Удар головой!,Double Headbutt collision!
+UI_DUEL_LOG_HEADBUTT_BLOCKED,%s: блок и контратака против Удара головой!,%s: blocked & countered the Headbutt!
+UI_DUEL_LOG_ROAST_PIERCES_STONE,%s: Проклятие предков пробило Стойку!,%s: Ancestral Roast shattered Stone Stance!
+UI_DUEL_LOG_ROAST_HIT,%s: обрушил Проклятие предков (-15 SP)!,%s: unleashed Ancestral Roast (-15 SP)!
+UI_DUEL_LOG_ROAST_CLASH,Громовая перебранка рогов!,Dueling war-horn roasts!
+UI_DUEL_LOG_ROAST_INTERRUPTED,%s: прервал Проклятие предков!,%s: cut off Ancestral Roast!
+UI_DUEL_LOG_ALE_IGNORES_ROAST,%s: эль заглушил Проклятие предков!,%s: ale shrugged off Ancestral Roast!
