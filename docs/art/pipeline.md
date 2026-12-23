@@ -142,14 +142,14 @@ godot --headless --path . --import
 | `assets/dwarves/parts/torso/torso_blacksmith_torso.png` | `torso_blacksmith` | `49.7 КБ` | `(185, 208, 326, 395)` | `2.4%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
 | `assets/dwarves/parts/torso/torso_blacksmith_front_arm.png` | `torso_blacksmith` | `44.2 КБ` | `(185, 222, 414, 352)` | `3.4%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top` | PASS |
 | `assets/dwarves/parts/torso/torso_brewer_torso.png` | `torso_brewer` | `59.8 КБ` | `(178, 208, 334, 395)` | `2.2%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_brewer_front_arm.png` | `torso_brewer` | `45.7 КБ` | `(185, 222, 419, 348)` | `3.9%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 235 --align-x left --align-y top --strip-white-holes` | PASS |
+| `assets/dwarves/parts/torso/torso_brewer_front_arm.png` | `torso_brewer` | `43.2 КБ` | `(185, 222, 419, 330)` | `4.6%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 235 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
 | `assets/dwarves/parts/torso/torso_bouncer_torso.png` | `torso_bouncer` | `64.1 КБ` | `(168, 208, 343, 395)` | `1.7%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom` | PASS |
-| `assets/dwarves/parts/torso/torso_bouncer_front_arm.png` | `torso_bouncer` | `57.8 КБ` | `(185, 220, 422, 374)` | `2.8%` / `0.00%` / `0.00%` | `--anchor 185,220 --target-width 238 --align-x left --align-y top` | PASS |
+| `assets/dwarves/parts/torso/torso_bouncer_front_arm.png` | `torso_bouncer` | `57.2 КБ` | `(185, 220, 422, 360)` | `3.0%` / `0.00%` / `0.00%` | `--anchor 185,220 --target-width 238 --align-x left --align-y top --strip-white-holes` | PASS |
 | `assets/dwarves/parts/legs/legs_iron_boots.png` | `legs_iron_boots` | `30.4 КБ` | `(178, 338, 333, 471)` | `4.3%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
 | `assets/dwarves/parts/legs/legs_slippers.png` | `legs_slippers` | `40.2 КБ` | `(180, 338, 332, 471)` | `3.1%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom --strip-white-holes` | PASS |
 | `assets/dwarves/parts/legs/legs_pegleg.png` | `legs_pegleg` | `28.0 КБ` | `(187, 338, 324, 471)` | `3.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 134 --align-x center --align-y bottom` | PASS |
 
-- **Суммарный вес каталога (12 спрайтов):** **`633.7 КБ`** (все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
+- **Суммарный вес каталога (12 спрайтов):** **`630.6 КБ`** (все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
 - **Проверка всех `27/27` комбинаций (`3×3×3`):**
   - максимальный вес собранного дварфа: **`245.5 КБ`** (при бюджете `<= 350 КБ/дварф`);
   - минимальный попиксельный перехлёст суставов среди всех 27 сборок: `waist = 4732 px`, `neck = 5126 px`, `shoulder = 9224 px` (требуется `>= 150 px`).
@@ -167,9 +167,10 @@ godot --headless --path . --import
   - `torso_brewer_torso`: кремовая шнурованная рубаха, изумрудно-зелёный жилет на латунных пуговицах, кожаный ремень с маленьким деревянным краником и фляжкой.
   - `torso_bouncer_torso`: распиленная дубовая пивная бочка-кираса с клёпаными стальными обручами, кожаными подтяжками через плечи и широким бордовым кушаком по нижнему краю.
 - **Передние руки (`front_arm`, `DEC-006` тавернская рукопашка БЕЗ длинных топоров, референс позы/стиля: `ref_front_arm_style.jpg` `11 КБ`):**
-  - `torso_blacksmith_front_arm`: округлый железный наплечник с медными заклёпками, короткий угольный рукав, массивная кованая железная перчатка-кастет с заклёпками, сжатая в огромный кулак (`+X`).
-  - `torso_brewer_front_arm`: кремовый закатанный рукав с кожаной накладкой на плече, крепкое предплечье, большая дубовая кружка эля с железными обручами и пышной белой пеной (`+X`).
-  - `torso_bouncer_front_arm`: дубово-кожаный наплечник, наруч с бордовой отделкой, круглая толстая крышка от дубовой бочки с железным ободом и скобой как импровизированный баклэр (`+X`).
+  - **Анатомическое правило (#60):** дварф стоит лицом вправо (`+X`), поэтому `FrontArm` — его ближняя **правая рука**, видимая с внешней/тыльной стороны (костяшки вправо, пальцы заворачиваются от зрителя, большой палец скрыт со внутренней/верхней стороны; без ладони и внутренней ручки щита на камеру).
+  - `torso_blacksmith_front_arm`: округлый железный наплечник с медными заклёпками, короткий угольный рукав, массивная кованая железная перчатка-кастет с заклёпками, сжатая в огромный кулак (тыльная сторона правой кисти, `+X`).
+  - `torso_brewer_front_arm`: перегенерирована (#60) с тыльной стороной правой кисти — кремовый закатанный рукав с кожаной накладкой на плече, кожаный наруч/ремешок на запястье, большая дубовая кружка эля с железными обручами и пышной белой пеной (`+X`, вырезана белая полость ручки `814 px`).
+  - `torso_bouncer_front_arm`: перегенерирована (#60) с внешней стороной щита — дубово-кожаный наплечник с бордовой отделкой, наруч, круглая толстая крышка от дубовой бочки в ракурсе 3/4 лицевой бронированной стороной вперёд-вправо (железный обод, заклёпки, центральный умбон; рука скрыта за левой кромкой щита).
 - **Ноги (`legs`, референс стиля: `ref_legs_style.jpg` `7 КБ`, строго без тени на земле):**
   - `legs_iron_boots`: тёмно-синие плотные штаны, массивные кованые стальные сапоги-латы с клёпаными носками и толстыми подошвами.
   - `legs_slippers`: красно-белые полосатые шерстяные панталоны и пушистые кремово-белые тавернские тапки-зайцы с ушками на мягкой подошве.
@@ -190,17 +191,17 @@ godot --headless --path . --import
 | `assets/dwarves/parts/head/head_miner.png` | `head_miner` | `54.9 КБ` | `(186, 26, 329, 301)` | `3.2%` / `0.00%` / `0.00%` | `--anchor 258,302 --target-height 276 --align-x center --align-y bottom --strip-white-holes` | PASS |
 | `assets/dwarves/parts/head/head_crown.png` | `head_crown` | `80.8 КБ` | `(169, 46, 350, 301)` | `3.0%` / `0.00%` / `0.00%` | `--anchor 260,302 --target-height 256 --align-x center --align-y bottom --strip-white-holes` | PASS |
 | `assets/dwarves/parts/torso/torso_berserker_torso.png` | `torso_berserker` | `63.1 КБ` | `(170, 208, 341, 395)` | `2.0%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom --strip-white-holes` + `--defringe-only` | PASS |
-| `assets/dwarves/parts/torso/torso_berserker_front_arm.png` | `torso_berserker` | `50.9 КБ` | `(185, 222, 414, 376)` | `4.0%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/torso/torso_berserker_front_arm.png` | `torso_berserker` | `49.4 КБ` | `(185, 222, 414, 372)` | `4.1%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 230 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
 | `assets/dwarves/parts/torso/torso_skald_torso.png` | `torso_skald` | `57.0 КБ` | `(174, 208, 338, 395)` | `2.5%` / `0.00%` / `0.00%` | `--anchor 256,396 --target-height 188 --align-x center --align-y bottom --strip-white-holes` + `--defringe-only` | PASS |
-| `assets/dwarves/parts/torso/torso_skald_front_arm.png` | `torso_skald` | `44.7 КБ` | `(185, 222, 422, 341)` | `4.5%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 238 --align-x left --align-y top --strip-white-holes` + `--defringe-only` | PASS |
+| `assets/dwarves/parts/torso/torso_skald_front_arm.png` | `torso_skald` | `41.4 КБ` | `(185, 222, 422, 342)` | `4.6%` / `0.00%` / `0.00%` | `--anchor 185,222 --target-width 238 --align-x left --align-y top --strip-white-holes` | PASS |
 | `assets/dwarves/parts/legs/legs_spring_boots.png` | `legs_spring_boots` | `31.6 КБ` | `(198, 326, 314, 471)` | `9.0%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 146 --align-x center --align-y bottom --strip-white-holes` | PASS |
 | `assets/dwarves/parts/legs/legs_kilt.png` | `legs_kilt` | `35.7 КБ` | `(193, 326, 319, 471)` | `4.6%` / `0.00%` / `0.00%` | `--anchor 256,472 --target-height 146 --align-x center --align-y bottom --strip-white-holes` | PASS |
 
-- **Суммарный вес 8 новых спрайтов:** **`418.7 КБ`**; **полный каталог 20 спрайтов (`5×5×5`):** **`1052.2 КБ`** (~`1.03 МБ`, все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
+- **Суммарный вес 8 новых спрайтов:** **`413.8 КБ`**; **полный каталог 20 спрайтов (`5×5×5`):** **`1044.4 КБ`** (~`1.02 МБ`, все `*.png.import` сгенерированы `godot --headless --path . --import`, exit 0).
 - **Проверка всех `125/125` комбинаций (`5×5×5`) в `validate_sprites.py`:**
-  - максимальный вес собранного дварфа: **`245.5 КБ`** (при бюджете `<= 350 КБ/дварф`);
-  - минимальный попиксельный перехлёст суставов среди всех 125 сборок: `waist = 4530 px`, `neck = 4006 px`, `shoulder = 9224 px` (требуется `>= 150 px`);
-  - внутренние замкнутые белые полости вычищены (`head_crown`: `-394 px`, `legs_spring_boots`: `-661 px`, `torso_berserker_front_arm`: `-150 px`), остаток белых дырок = `0`, `fringe = 0.00%` на всех 20/20 PNG.
+  - максимальный вес собранного дварфа: **`244.9 КБ`** (при бюджете `<= 350 КБ/дварф`);
+  - минимальный попиксельный перехлёст суставов среди всех 125 сборок: `waist = 4530 px`, `neck = 4006 px`, `shoulder = 8209 px` (требуется `>= 150 px`);
+  - внутренние замкнутые белые полости вычищены (`head_crown`: `-394 px`, `legs_spring_boots`: `-661 px`, `torso_brewer_front_arm`: `-814 px` после перегенерации #60), остаток белых дырок = `0`, `fringe = 0.00%` на всех 20/20 PNG.
 
 ### 6.2. Резюме промптов расширения 5B (поверх общего стилевого блока §4.2, строго по `docs/gdd/stage5b-content-expansion.md` §7)
 
@@ -210,9 +211,9 @@ godot --headless --path . --import
 - **Торсы (`torso`, референс стиля: `ref_torso_style.jpg` `6.7 КБ`, строго без передней руки):**
   - `torso_berserker_torso`: коренастый мощный торс в рваной тёмно-бурой медвежьей шкуре-безрукавке, перекрещенные кожаные ремни, синяя тавернская татуировка на груди, тяжёлое железное кольцо на поясе.
   - `torso_skald_torso`: нарядный королевско-синий камзол скальда с расшитым золотом воротником, перевязью с медными колокольчиками, тёмно-вишнёвым поясом и свёрнутым пергаментным свитком частушек за поясом.
-- **Передние руки (`front_arm`, `DEC-006` тавернская рукопашка без длинных топоров):**
-  - `torso_berserker_front_arm` (референс: `ref_arm_fist_style.jpg` `6.4 КБ`): мускулистая рука с меховым наплечником по центру `(216, 268)`, предплечье и огромный сжатый кулак обмотаны толстой тёмно-стальной цепью и верёвкой (`+X`).
-  - `torso_skald_front_arm` (референс: `ref_arm_prop_style.jpg` `6.9 КБ`): пышный синий рукав с золотой манжетой и отделкой на плече `(216, 268)`, кулак сжимает блестящий изогнутый латунный питейный/боевой рог с резным раструбом (`+X`, `x <= 422`).
+- **Передние руки (`front_arm`, `DEC-006` тавернская рукопашка без длинных топоров, анатомия #60 — правая рука с тыльной стороны):**
+  - `torso_berserker_front_arm` (перегенерирована #60; референсы: `ref_right_arm_pose.jpg` + `ref_torso_berserker.jpg`): мускулистая правая рука с меховым наплечником по центру `(216, 268)`, предплечье и огромный сжатый кулак с тыльной стороны (костяшки вправо, пальцы заворачиваются от зрителя) обмотаны толстой тёмно-стальной цепью и верёвкой (`+X`).
+  - `torso_skald_front_arm` (перегенерирована #60; референсы: `ref_right_arm_pose.jpg` + `ref_torso_skald.jpg`): пышный синий рукав с золотой манжетой и отделкой на плече `(216, 268)`, правая кисть с тыльной стороны сжимает блестящий изогнутый латунный питейный/боевой рог с резным раструбом вперёд-вправо (`+X`, `x <= 422`).
 - **Ноги (`legs`, референс стиля: `ref_legs_style.jpg` `4.6 КБ`, строго без тени на земле):**
   - `legs_spring_boots`: оливковые штаны-бриджи, тёмно-коричневые инженерные сапоги на толстых стальных спиральных пружинах под подошвами (нижний виток на `feet.y = 472`).
   - `legs_kilt`: пышный красно-зелёный тартановый килт с латунной булавкой, коренастые колени, кремовые шерстяные гетры и тёмно-коричневые башмаки с пряжками (`feet.y = 472`).
