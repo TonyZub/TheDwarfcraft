@@ -358,8 +358,7 @@ func test_headbutt_duel_screen_shows_hp_cost_1tap_works_and_disables_on_insuffic
 
 	assert_true(ability_btn.visible)
 	assert_false(ability_btn.disabled)
-	assert_has(ability_title_lbl.text, "[4]")
-	assert_has(ability_title_lbl.text, "Удар головой")
+	assert_eq(ability_title_lbl.text, "Удар головой")
 	assert_eq(ability_cost_lbl.text, "8 HP · 1/1", "Headbutt button must show HP cost instead of SP")
 	_assert_dwarf_sprites_loaded(screen.get_node_or_null("%PlayerDwarf") as DwarfView, "Headbutt PlayerDwarf")
 	_assert_no_raw_keys_in_tree(screen, "DuelScreen headbutt R1 RU")
@@ -438,7 +437,7 @@ func test_headbutt_duel_screen_shows_hp_cost_1tap_works_and_disables_on_insuffic
 	)
 	assert_true(ability_btn.disabled, "Headbutt button must be disabled when HP <= 8")
 	assert_eq(ability_cost_lbl.text, "8 HP · 1/1")
-	assert_eq(ability_desc_lbl.text, "Мало HP (нужно > 8 HP)")
+	assert_eq(ability_desc_lbl.text, "! >8 HP")
 	_assert_no_raw_keys_in_tree(screen, "DuelScreen headbutt low HP RU")
 
 	# Ни клик, ни хоткей 4 не срабатывают при ERR_INSUFFICIENT_HP.
@@ -450,7 +449,7 @@ func test_headbutt_duel_screen_shows_hp_cost_1tap_works_and_disables_on_insuffic
 	# Проверяем локализацию ошибки ERR_INSUFFICIENT_HP в EN.
 	var _loc_en: String = L10n.set_locale(L10n.LOCALE_EN)
 	screen.refresh_localization()
-	assert_eq(ability_desc_lbl.text, "Too low HP (needs > 8 HP)")
+	assert_eq(ability_desc_lbl.text, "! >8 HP")
 	assert_has(ability_title_lbl.text, "Headbutt")
 	_assert_no_raw_keys_in_tree(screen, "DuelScreen headbutt low HP EN")
 

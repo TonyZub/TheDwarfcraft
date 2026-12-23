@@ -397,11 +397,15 @@ func test_main_boots_in_variation_mode_showing_passives_bot_style_and_sprites() 
 	var o_badges: Array[Node] = _get_active_children(opp_passives_box)
 	assert_eq(p_badges.size(), 2, "Player must show 2 passive badges (head + legs)")
 	assert_eq(o_badges.size(), 2, "Opponent must show 2 passive badges (head + legs)")
+	var outcome_banner: Control = _get_control(screen, "%OutcomeBanner")
+	assert_false(outcome_banner.visible, "OutcomeBanner must start hidden during SELECTING")
 	if p_badges.size() == 2 and p_badges[0] is Button:
 		var first_badge: Button = p_badges[0] as Button
 		var expected_part: DwarfPartDefinition = state.fighter_a.profile.get_passive_parts()[0]
-		assert_has(first_badge.text, expected_part.passive_name)
+		var expected_short: String = L10n.passive_short(expected_part.passive_id, expected_part.passive_description)
+		assert_eq(first_badge.text, "★ %s" % expected_short, "Passive badge must show compact ★ short text")
 		first_badge.pressed.emit()
+		assert_true(outcome_banner.visible, "Tapping passive badge must reveal OutcomeBanner with details")
 		var outcome_title: Label = _get_label(screen, "%OutcomeTitleLabel")
 		var outcome_detail: Label = _get_label(screen, "%OutcomeDetailLabel")
 		assert_has(outcome_title.text, expected_part.passive_name, "Tapping passive badge must show details in banner")
@@ -462,8 +466,7 @@ func test_fourth_ability_button_one_tap_spends_charge_and_disables_next_round() 
 
 	assert_true(ability_btn.visible)
 	assert_false(ability_btn.disabled)
-	assert_has(ability_title_lbl.text, "[4]")
-	assert_has(ability_title_lbl.text, "Метательный топор")
+	assert_eq(ability_title_lbl.text, "Метательный топор")
 	assert_eq(ability_cost_lbl.text, "10 SP · 1/1")
 
 	# 1-тап по 4-й кнопке: сразу резолвит раунд 1, тратит единственный заряд, пробивает Защиту.
@@ -544,7 +547,7 @@ func test_fourth_ability_hotkey_4_and_cooldown_lifecycle_for_ale_gulp() -> void:
 	var pres_step: float = config.presentation_timeout_sec + 0.05
 
 	assert_false(ability_btn.disabled)
-	assert_eq(ability_cost_lbl.text, "0 SP · 2/2")
+	assert_eq(ability_cost_lbl.text, "2/2")
 
 	# Раунд 1: активация хоткеем KEY_4.
 	screen._unhandled_input(_make_key_press(KEY_4))
@@ -560,9 +563,9 @@ func test_fourth_ability_hotkey_4_and_cooldown_lifecycle_for_ale_gulp() -> void:
 	assert_eq(controller.get_state().round_index, 2)
 	assert_eq(controller.get_player_ability_unavailable_reason(), RoundResult.ERR_ABILITY_ON_COOLDOWN)
 	assert_true(ability_btn.disabled, "Ability button must be disabled on cooldown (round 2)")
-	assert_eq(ability_cost_lbl.text, "КД: 2 р.")
-	assert_has(ability_desc_lbl.text, "2 р.")
-	assert_has(player_ab_chip.text, "КД 2р")
+	assert_eq(ability_cost_lbl.text, "CD 2")
+	assert_eq(ability_desc_lbl.text, "CD 2")
+	assert_has(player_ab_chip.text, "CD 2")
 
 	screen._unhandled_input(_make_key_press(KEY_4))
 	assert_eq(controller.get_phase(), DuelController.Phase.SELECTING, "Hotkey 4 must be ignored while on cooldown")
@@ -574,7 +577,7 @@ func test_fourth_ability_hotkey_4_and_cooldown_lifecycle_for_ale_gulp() -> void:
 	assert_eq(controller.get_state().round_index, 3)
 	assert_eq(controller.get_player_ability_unavailable_reason(), RoundResult.ERR_ABILITY_ON_COOLDOWN)
 	assert_true(ability_btn.disabled, "Ability button must stay disabled on cooldown (round 3)")
-	assert_eq(ability_cost_lbl.text, "КД: 1 р.")
+	assert_eq(ability_cost_lbl.text, "CD 1")
 
 	# Проходим раунд 3 Защитой -> раунд 4: КД спал, 2-й заряд снова доступен!
 	guard_btn.pressed.emit()
@@ -583,7 +586,7 @@ func test_fourth_ability_hotkey_4_and_cooldown_lifecycle_for_ale_gulp() -> void:
 	assert_eq(controller.get_state().round_index, 4)
 	assert_eq(controller.get_player_ability_unavailable_reason(), RoundResult.ERR_NONE)
 	assert_false(ability_btn.disabled, "Ability button must re-enable on round 4 after cooldown expires")
-	assert_eq(ability_cost_lbl.text, "0 SP · 1/2")
+	assert_eq(ability_cost_lbl.text, "1/2")
 
 	# Активация 2-го заряда через KEY_KP_4.
 	screen._unhandled_input(_make_key_press(KEY_KP_4))

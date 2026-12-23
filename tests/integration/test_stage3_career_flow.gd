@@ -228,7 +228,7 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	var gen1_profile: DwarfProfile = gen1_career_start.profile
 	assert_eq(gen1_profile.generation, 1)
 	assert_false(gen1_profile.has_inheritance())
-	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #1")
+	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "#1")
 	assert_eq(_lbl(birth_screen, "%HeroNameLabel").text, gen1_profile.display_name)
 	assert_false(_ctrl(birth_screen, "%InheritanceBanner").visible, "Gen #1 must not show InheritanceBanner")
 	_assert_dwarf_sprites_loaded(birth_screen.get_node_or_null("%HeroDwarfView") as DwarfView, "BirthScreen Gen1")
@@ -241,7 +241,7 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 
 	# Проверка карьерного HUD в DuelScreen.
 	assert_true(_ctrl(duel_screen, "%CareerBadgePanel").visible, "CareerBadgePanel must be visible in CAREER mode")
-	assert_eq(_lbl(duel_screen, "%CareerBadgeLabel").text, "Пок. #1 · 0В–0П")
+	assert_eq(_lbl(duel_screen, "%CareerBadgeLabel").text, "#1 · 0–0")
 	assert_false(_btn(duel_screen, "%HeaderRerollButton").visible, "Reroll button must be hidden in CAREER mode")
 	assert_false(_btn(duel_screen, "%NewDwarfButton").visible, "NewDwarfButton must be hidden in CAREER mode")
 
@@ -250,7 +250,7 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	assert_true(gen1_finished.stats.wins == 3 or gen1_finished.stats.losses == 3)
 	assert_has(
 		_lbl(duel_screen, "%CareerBadgeLabel").text,
-		"Пок. #1 · %dВ–%dП" % [gen1_finished.stats.wins, gen1_finished.stats.losses]
+		"#1 · %d–%d" % [gen1_finished.stats.wins, gen1_finished.stats.losses]
 	)
 
 	# Переход на экран Пенсии по кнопке «ИТОГИ КАРЬЕРЫ».
@@ -259,10 +259,10 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	assert_false(duel_screen.visible)
 	assert_true(ret_screen.visible)
 
-	# Проверка карточки-визитки и бейджа «★ Коронная часть».
-	var expected_banner: String = "ЗАЛ ДОБЛЕСТИ" if gen1_finished.is_champion() else "ЗАСЛУЖЕННАЯ ПЕНСИЯ"
+	# Проверка карточки-визитки и бейджа «★» (коронная часть).
+	var expected_banner: String = "ЗАЛ ДОБЛЕСТИ" if gen1_finished.is_champion() else "ПЕНСИЯ"
 	assert_eq(_lbl(ret_screen, "%OutcomeBannerLabel").text, expected_banner)
-	assert_eq(_lbl(ret_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #1")
+	assert_eq(_lbl(ret_screen, "%GenerationLabel").text, "#1")
 	assert_eq(_lbl(ret_screen, "%HeroNameLabel").text, gen1_profile.display_name)
 	assert_eq(_lbl(ret_screen, "%TitleLabel").text, gen1_finished.career_title)
 	assert_eq(_lbl(ret_screen, "%EpitaphLabel").text, gen1_finished.career_epitaph)
@@ -272,9 +272,9 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	)
 	assert_has(
 		_lbl(ret_screen, "%StatsRowLabel").text,
-		"Раундов: %d" % gen1_finished.stats.total_rounds
+		"%d р." % gen1_finished.stats.total_rounds
 	)
-	assert_has(_lbl(ret_screen, "%RecommendedReasonLabel").text, "Коронная часть")
+	assert_false(_lbl(ret_screen, "%RecommendedReasonLabel").visible, "Decluttered RetirementScreen hides verbose reason label")
 	_assert_dwarf_sprites_loaded(ret_screen.get_node_or_null("%HeroDwarfView") as DwarfView, "RetirementScreen Gen1")
 
 	var rec_slot: StringName = gen1_finished.recommended_slot
@@ -337,7 +337,7 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	)
 
 	# Проверка отображения наследия на BirthScreen.
-	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #2")
+	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "#2")
 	assert_true(_ctrl(birth_screen, "%InheritanceBanner").visible)
 	assert_has(_lbl(birth_screen, "%InheritanceLabel").text, gen1_profile.display_name)
 	assert_eq(_lbl(birth_screen, "%HeadInheritedTag").visible, chosen_slot_gen2 == DwarfSlots.HEAD)
@@ -348,12 +348,12 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 	# === ПОКОЛЕНИЕ #2 -> ПОКОЛЕНИЕ #3 (нет накопления наследия) ===
 	_btn(birth_screen, "%EnterTavernButton").pressed.emit()
 	assert_eq(main_node.get_screen_state(), Main.ScreenState.DUEL)
-	assert_eq(_lbl(duel_screen, "%CareerBadgeLabel").text, "Пок. #2 · 0В–0П")
+	assert_eq(_lbl(duel_screen, "%CareerBadgeLabel").text, "#2 · 0–0")
 
 	var _gen2_finished: CareerState = _finish_active_career_via_ui(main_node, duel_screen, true)
 	_btn(duel_screen, "%RetirementButton").pressed.emit()
 	assert_eq(main_node.get_screen_state(), Main.ScreenState.RETIREMENT)
-	assert_eq(_lbl(ret_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #2")
+	assert_eq(_lbl(ret_screen, "%GenerationLabel").text, "#2")
 
 	var chosen_slot_gen3: StringName = DwarfSlots.TORSO
 	_slot_select_button(ret_screen, chosen_slot_gen3).pressed.emit()
@@ -370,7 +370,7 @@ func test_full_multi_generation_career_cycle_via_real_ui_buttons() -> void:
 		gen3_profile.get_part_for_slot(chosen_slot_gen3).part_id,
 		gen2_profile.get_part_for_slot(chosen_slot_gen3).part_id
 	)
-	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #3")
+	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "#3")
 	assert_eq(_lbl(birth_screen, "%HeadInheritedTag").visible, false)
 	assert_eq(_lbl(birth_screen, "%TorsoInheritedTag").visible, true)
 	assert_eq(_lbl(birth_screen, "%LegsInheritedTag").visible, false)
@@ -453,7 +453,7 @@ func test_restart_main_mid_career_restores_exact_score_and_career_stats() -> voi
 
 	assert_has(
 		_lbl(duel2, "%CareerBadgeLabel").text,
-		"Пок. #%d · %dВ–%dП" % [
+		"#%d · %d–%d" % [
 			restored_career.get_generation(),
 			restored_career.stats.wins,
 			restored_career.stats.losses,
@@ -538,7 +538,7 @@ func test_corrupt_json_save_creates_backup_and_starts_fresh_generation_1() -> vo
 	assert_eq(fresh_career.get_generation(), 1, "Corrupt save recovery must start Generation #1")
 	assert_eq(fresh_career.stats.duels_played, 0)
 	assert_false(fresh_career.profile.has_inheritance())
-	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "ПОКОЛЕНИЕ #1")
+	assert_eq(_lbl(birth_screen, "%GenerationLabel").text, "#1")
 	assert_false(_ctrl(birth_screen, "%InheritanceBanner").visible)
 
 	# Бэкап .corrupt.json создан и хранит исходный битый текст.

@@ -1,6 +1,6 @@
 extends TestCase
 ## Сквозные интеграционные тесты локализации ENG / RUS (v0.5-pve-mvp):
-## полнота всех ключей content/l10n/strings.csv (370+) в ru и en + совпадение плейсхолдеров,
+## полнота всех ключей content/l10n/strings.csv (385+) в ru и en + совпадение плейсхолдеров,
 ## мгновенное переключение RU <-> EN через %LanguageButton на MainMenuScreen,
 ## сохранение locale в изолированном settings.json после перезапуска Main,
 ## сквозная проверка английских текстов и отсутствия «сырых» ключей на всех 6 экранах.
@@ -107,6 +107,18 @@ func _contains_raw_key(text: String) -> bool:
 	return false
 
 
+func _find_action_icon(root: Node) -> ActionIcon:
+	if root == null:
+		return null
+	if root is ActionIcon:
+		return root as ActionIcon
+	for child: Node in root.get_children():
+		var found: ActionIcon = _find_action_icon(child)
+		if found != null:
+			return found
+	return null
+
+
 func _assert_no_raw_keys_in_tree(root: Node, screen_label: String) -> void:
 	if root == null or root.is_queued_for_deletion():
 		return
@@ -123,6 +135,11 @@ func _assert_no_raw_keys_in_tree(root: Node, screen_label: String) -> void:
 			assert_false(
 				_contains_raw_key(btn.text),
 				"%s Button '%s' contains raw l10n key: '%s'" % [screen_label, btn.name, btn.text]
+			)
+		if not btn.tooltip_text.is_empty():
+			assert_false(
+				_contains_raw_key(btn.tooltip_text),
+				"%s Button '%s' tooltip contains raw l10n key: '%s'" % [screen_label, btn.name, btn.tooltip_text]
 			)
 	for child: Node in root.get_children():
 		_assert_no_raw_keys_in_tree(child, screen_label)
@@ -193,8 +210,8 @@ func test_all_csv_keys_present_in_ru_and_en_with_matching_placeholders() -> void
 	file.close()
 
 	assert_true(
-		rows.size() >= 370,
-		"strings.csv must contain at least 370 contract keys (got %d)" % rows.size()
+		rows.size() >= 385,
+		"strings.csv must contain at least 385 contract keys (got %d)" % rows.size()
 	)
 
 	# Проверяем полноту и совпадение плейсхолдеров в RU и EN через L10n / TranslationServer.
@@ -237,36 +254,68 @@ func test_live_language_toggle_ru_en_ru_updates_main_menu_immediately() -> void:
 	if menu == null:
 		return
 
-	# Начальное состояние: RU.
+	# Начальное состояние: RU (иконочный UtilityBar + локализованные tooltip).
+	var lang_btn: Button = _btn(menu, "%LanguageButton")
+	var rules_btn: Button = _btn(menu, "%RulesButton")
+	var sound_btn: Button = _btn(menu, "%SoundToggleButton")
+	var music_btn: Button = _btn(menu, "%MusicButton")
+	var sound_icon: ActionIcon = _find_action_icon(sound_btn)
+	var music_icon: ActionIcon = _find_action_icon(music_btn)
+	var lang_icon: ActionIcon = _find_action_icon(lang_btn)
+	assert_not_null(sound_icon, "SoundToggleButton must carry vector ActionIcon")
+	assert_not_null(music_icon, "MusicButton must carry vector ActionIcon")
+	assert_not_null(lang_icon, "LanguageButton must carry vector globe ActionIcon")
+	if sound_icon != null:
+		assert_eq(sound_icon.icon_kind, ActionIcon.ICON_SPEAKER_ON)
+	if music_icon != null:
+		assert_eq(music_icon.icon_kind, ActionIcon.ICON_MUSIC_ON)
+	if lang_icon != null:
+		assert_eq(lang_icon.icon_kind, ActionIcon.ICON_GLOBE)
+
 	assert_eq(L10n.get_active_locale(), L10n.LOCALE_RU)
-	assert_eq(_btn(menu, "%LanguageButton").text, "Язык: РУС")
+	assert_eq(lang_btn.text, "RU")
+	assert_eq(lang_btn.tooltip_text, "Язык: РУС")
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Начать династию")
-	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "Новый герой · Пок. #1")
+	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "#1")
 	assert_eq(_btn(menu, "%HallButton").text, "Зал предков (0)")
-	assert_eq(_btn(menu, "%RulesButton").text, "Правила")
-	assert_eq(_btn(menu, "%SoundToggleButton").text, "Звук: ВКЛ")
+	assert_eq(rules_btn.text, "?")
+	assert_eq(rules_btn.tooltip_text, "Правила")
+	assert_eq(sound_btn.text, "")
+	assert_eq(sound_btn.tooltip_text, "Звук: ВКЛ")
+	assert_eq(music_btn.text, "")
+	assert_eq(music_btn.tooltip_text, "Музыка: ВКЛ")
 	_assert_no_raw_keys_in_tree(menu, "MainMenu (RU initial)")
 
 	# Переключение на лету: RU -> EN.
-	_btn(menu, "%LanguageButton").pressed.emit()
+	lang_btn.pressed.emit()
 	assert_eq(L10n.get_active_locale(), L10n.LOCALE_EN)
-	assert_eq(_btn(menu, "%LanguageButton").text, "Lang: ENG")
+	assert_eq(lang_btn.text, "EN")
+	assert_eq(lang_btn.tooltip_text, "Lang: ENG")
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Start Dynasty")
-	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "New Hero · Gen #1")
+	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "#1")
 	assert_eq(_btn(menu, "%HallButton").text, "Hall of Ancestors (0)")
-	assert_eq(_btn(menu, "%RulesButton").text, "Rules")
-	assert_eq(_btn(menu, "%SoundToggleButton").text, "Sound: ON")
+	assert_eq(rules_btn.text, "?")
+	assert_eq(rules_btn.tooltip_text, "Rules")
+	assert_eq(sound_btn.text, "")
+	assert_eq(sound_btn.tooltip_text, "Sound: ON")
+	assert_eq(music_btn.text, "")
+	assert_eq(music_btn.tooltip_text, "Music: ON")
 	_assert_no_raw_keys_in_tree(menu, "MainMenu (EN live)")
 
 	# Обратное переключение на лету: EN -> RU.
-	_btn(menu, "%LanguageButton").pressed.emit()
+	lang_btn.pressed.emit()
 	assert_eq(L10n.get_active_locale(), L10n.LOCALE_RU)
-	assert_eq(_btn(menu, "%LanguageButton").text, "Язык: РУС")
+	assert_eq(lang_btn.text, "RU")
+	assert_eq(lang_btn.tooltip_text, "Язык: РУС")
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Начать династию")
-	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "Новый герой · Пок. #1")
+	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "#1")
 	assert_eq(_btn(menu, "%HallButton").text, "Зал предков (0)")
-	assert_eq(_btn(menu, "%RulesButton").text, "Правила")
-	assert_eq(_btn(menu, "%SoundToggleButton").text, "Звук: ВКЛ")
+	assert_eq(rules_btn.text, "?")
+	assert_eq(rules_btn.tooltip_text, "Правила")
+	assert_eq(sound_btn.text, "")
+	assert_eq(sound_btn.tooltip_text, "Звук: ВКЛ")
+	assert_eq(music_btn.text, "")
+	assert_eq(music_btn.tooltip_text, "Музыка: ВКЛ")
 	_assert_no_raw_keys_in_tree(menu, "MainMenu (RU restored)")
 
 
@@ -305,7 +354,8 @@ func test_locale_persists_across_restart_and_all_screens_render_in_english() -> 
 		return
 
 	assert_eq(L10n.get_active_locale(), L10n.LOCALE_EN, "Restarted Main must restore locale='en' from settings.json")
-	assert_eq(_btn(menu, "%LanguageButton").text, "Lang: ENG")
+	assert_eq(_btn(menu, "%LanguageButton").text, "EN")
+	assert_eq(_btn(menu, "%LanguageButton").tooltip_text, "Lang: ENG")
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Start Dynasty")
 	_assert_no_raw_keys_in_tree(menu, "MainMenu (EN restart)")
 
@@ -315,7 +365,7 @@ func test_locale_persists_across_restart_and_all_screens_render_in_english() -> 
 	var gen1_profile: DwarfProfile = main2.get_active_career().profile
 	var expected_en_name: String = L10n.dwarf_display_name(gen1_profile.display_name)
 	assert_ne(expected_en_name, gen1_profile.display_name, "Generated RU dwarf name must translate into English")
-	assert_eq(_lbl(birth, "%GenerationLabel").text, "GENERATION #1")
+	assert_eq(_lbl(birth, "%GenerationLabel").text, "#1")
 	assert_eq(_lbl(birth, "%HeroNameLabel").text, expected_en_name)
 	assert_has(_lbl(birth, "%HeadTitleLabel").text, L10n.part_name(gen1_profile.head))
 	assert_has(_lbl(birth, "%TorsoTitleLabel").text, L10n.part_name(gen1_profile.torso))
@@ -323,19 +373,23 @@ func test_locale_persists_across_restart_and_all_screens_render_in_english() -> 
 	assert_has(_lbl(birth, "%TorsoFeatureLabel").text, L10n.ability_name(gen1_profile.torso.ability))
 	assert_has(_lbl(birth, "%HeadFeatureLabel").text, L10n.passive_name(gen1_profile.head))
 	assert_has(_lbl(birth, "%LegsFeatureLabel").text, L10n.passive_name(gen1_profile.legs))
-	assert_eq(_btn(birth, "%EnterTavernButton").text, "ENTER TAVERN!  [Enter]")
+	assert_eq(_btn(birth, "%EnterTavernButton").text, "ENTER TAVERN!")
 	_assert_no_raw_keys_in_tree(birth, "BirthScreen (EN)")
 
-	# 4. DuelScreen (EN): раунд, 4 кнопки, стиль бота, имя игрока.
+	# 4. DuelScreen (EN): раунд, 4 кнопки, стиль бота, имя игрока, скрытый баннер при выборе.
 	_btn(birth, "%EnterTavernButton").pressed.emit()
 	assert_eq(main2.get_screen_state(), Main.ScreenState.DUEL)
-	assert_eq(_lbl(duel, "%RoundLabel").text, "ROUND 1 / 15")
-	assert_eq(_lbl(duel, "%CareerBadgeLabel").text, "Gen #1 · 0W–0L")
+	assert_eq(_lbl(duel, "%RoundLabel").text, "1/15")
+	assert_eq(_lbl(duel, "%CareerBadgeLabel").text, "#1 · 0–0")
 	assert_eq(_lbl(duel, "%PlayerNameLabel").text, expected_en_name)
-	assert_eq(_lbl(duel, "%StrikeTitleLabel").text, "[1] STRIKE")
-	assert_eq(_lbl(duel, "%GuardTitleLabel").text, "[2] GUARD")
-	assert_eq(_lbl(duel, "%TauntTitleLabel").text, "[3] TAUNT")
+	assert_eq(_lbl(duel, "%StrikeTitleLabel").text, "STRIKE")
+	assert_eq(_lbl(duel, "%GuardTitleLabel").text, "GUARD")
+	assert_eq(_lbl(duel, "%TauntTitleLabel").text, "TAUNT")
 	assert_has(_lbl(duel, "%AbilityTitleLabel").text, L10n.ability_name_by_id(gen1_profile.ability_id))
+	var outcome_banner: Control = duel.get_node_or_null("%OutcomeBanner") as Control
+	assert_not_null(outcome_banner)
+	if outcome_banner != null:
+		assert_false(outcome_banner.visible, "OutcomeBanner must be hidden while waiting for player choice")
 	var en_bots: Array[String] = ["Aggressor", "Defender", "Provoker"]
 	assert_has(en_bots, _lbl(duel, "%OpponentBotStyleLabel").text, "Opponent bot style must be localized to EN")
 	_assert_no_raw_keys_in_tree(duel, "DuelScreen (EN)")
@@ -351,22 +405,23 @@ func test_locale_persists_across_restart_and_all_screens_render_in_english() -> 
 	# 6. Завершаем карьеру -> RetirementScreen (EN) -> Наследие -> Пок. #2 -> HallOfAncestorsScreen (EN).
 	var gen1_finished: CareerState = _finish_career_via_ui(main2, duel)
 	assert_true(gen1_finished.is_finished())
-	assert_eq(_btn(duel, "%RetirementButton").text, "CAREER SUMMARY  [Enter]")
+	assert_eq(_btn(duel, "%RetirementButton").text, "CAREER SUMMARY")
 	_btn(duel, "%RetirementButton").pressed.emit()
 	assert_eq(main2.get_screen_state(), Main.ScreenState.RETIREMENT)
-	assert_eq(_lbl(ret, "%GenerationLabel").text, "GENERATION #1")
+	assert_eq(_lbl(ret, "%GenerationLabel").text, "#1")
 	assert_eq(_lbl(ret, "%HeroNameLabel").text, expected_en_name)
 	assert_eq(_lbl(ret, "%TitleLabel").text, L10n.title_text(gen1_finished.title_id, gen1_finished.career_title))
 	assert_eq(_lbl(ret, "%EpitaphLabel").text, L10n.epitaph_text(gen1_finished.title_id, gen1_finished.career_epitaph))
-	assert_has(_lbl(ret, "%RecommendedReasonLabel").text, "Signature part")
-	assert_eq(_btn(ret, "%ConfirmInheritanceButton").text, "PASS TO HEIR  [Enter]")
+	assert_false(_lbl(ret, "%RecommendedReasonLabel").visible, "Decluttered RetirementScreen hides verbose RecommendedReasonLabel")
+	assert_eq(_btn(ret, "%ConfirmInheritanceButton").text, "PASS TO HEIR")
 	_assert_no_raw_keys_in_tree(ret, "RetirementScreen (EN)")
 
 	_btn(ret, "%ConfirmInheritanceButton").pressed.emit()
 	assert_eq(main2.get_screen_state(), Main.ScreenState.BIRTH)
-	assert_eq(_lbl(birth, "%GenerationLabel").text, "GENERATION #2")
-	assert_has(_lbl(birth, "%InheritanceLabel").text, "Heirloom from")
+	assert_eq(_lbl(birth, "%GenerationLabel").text, "#2")
+	assert_has(_lbl(birth, "%InheritanceLabel").text, "★ ")
 	assert_has(_lbl(birth, "%InheritanceLabel").text, expected_en_name)
+	assert_has(_lbl(birth, "%InheritanceLabel").text, "→")
 	_assert_no_raw_keys_in_tree(birth, "BirthScreen Gen2 (EN)")
 
 	# 7. HallOfAncestorsScreen (EN).
@@ -374,11 +429,11 @@ func test_locale_persists_across_restart_and_all_screens_render_in_english() -> 
 	assert_eq(_btn(menu, "%HallButton").text, "Hall of Ancestors (1)")
 	_btn(menu, "%HallButton").pressed.emit()
 	assert_eq(main2.get_screen_state(), Main.ScreenState.HALL_OF_ANCESTORS)
-	assert_has(_lbl(hall, "%SummaryLabel").text, "Generations: 1")
+	assert_eq(_lbl(hall, "%SummaryLabel").text, "1 gen · ★0 · ◆1")
 	assert_eq(_lbl(hall, "%SelectedNameLabel").text, expected_en_name)
-	assert_eq(_lbl(hall, "%SelectedGenerationLabel").text, "Generation #1")
+	assert_eq(_lbl(hall, "%SelectedGenerationLabel").text, "#1")
 	assert_eq(_lbl(hall, "%SelectedTitleLabel").text, L10n.title_text(gen1_finished.title_id, gen1_finished.career_title))
-	assert_has(_lbl(hall, "%SelectedPassedPartLabel").text, "Passed to heir:")
+	assert_true(_lbl(hall, "%SelectedPassedPartLabel").text.begins_with("→ "))
 	_assert_no_raw_keys_in_tree(hall, "HallOfAncestorsScreen (EN)")
 
 
@@ -389,7 +444,8 @@ func test_auto_locale_respects_system_locale_and_falls_back_to_en() -> void:
 	if main_en != null:
 		var menu_en: MainMenuScreen = main_en.get_node_or_null("MainMenuScreen") as MainMenuScreen
 		assert_eq(L10n.get_active_locale(), L10n.LOCALE_EN)
-		assert_eq(_btn(menu_en, "%LanguageButton").text, "Lang: ENG")
+		assert_eq(_btn(menu_en, "%LanguageButton").text, "EN")
+		assert_eq(_btn(menu_en, "%LanguageButton").tooltip_text, "Lang: ENG")
 		_free_node_now(main_en)
 
 	L10n.test_system_locale_override = "de_DE"
@@ -397,7 +453,8 @@ func test_auto_locale_respects_system_locale_and_falls_back_to_en() -> void:
 	if main_de != null:
 		var menu_de: MainMenuScreen = main_de.get_node_or_null("MainMenuScreen") as MainMenuScreen
 		assert_eq(L10n.get_active_locale(), L10n.LOCALE_EN, "Non-Russian system locale must fall back to EN")
-		assert_eq(_btn(menu_de, "%LanguageButton").text, "Lang: ENG")
+		assert_eq(_btn(menu_de, "%LanguageButton").text, "EN")
+		assert_eq(_btn(menu_de, "%LanguageButton").tooltip_text, "Lang: ENG")
 		_free_node_now(main_de)
 
 	L10n.test_system_locale_override = "ru_RU"
@@ -405,5 +462,6 @@ func test_auto_locale_respects_system_locale_and_falls_back_to_en() -> void:
 	if main_ru != null:
 		var menu_ru: MainMenuScreen = main_ru.get_node_or_null("MainMenuScreen") as MainMenuScreen
 		assert_eq(L10n.get_active_locale(), L10n.LOCALE_RU)
-		assert_eq(_btn(menu_ru, "%LanguageButton").text, "Язык: РУС")
+		assert_eq(_btn(menu_ru, "%LanguageButton").text, "RU")
+		assert_eq(_btn(menu_ru, "%LanguageButton").tooltip_text, "Язык: РУС")
 		_free_node_now(main_ru)

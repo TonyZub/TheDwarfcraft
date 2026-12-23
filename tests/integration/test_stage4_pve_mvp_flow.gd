@@ -75,6 +75,18 @@ func _ctrl(root: Node, unique_name: String) -> Control:
 	return node as Control if node is Control else null
 
 
+func _find_action_icon(root: Node) -> ActionIcon:
+	if root == null:
+		return null
+	if root is ActionIcon:
+		return root as ActionIcon
+	for child: Node in root.get_children():
+		var found: ActionIcon = _find_action_icon(child)
+		if found != null:
+			return found
+	return null
+
+
 func _assert_dwarf_sprites_loaded(dwarf: DwarfView, label: String) -> void:
 	assert_not_null(dwarf, "DwarfView must exist: %s" % label)
 	if dwarf == null:
@@ -158,10 +170,16 @@ func test_boot_without_save_shows_main_menu_and_empty_hall() -> void:
 	assert_false(rules.visible)
 	assert_eq(_lbl(menu, "%TitleLabel").text, "DWARFCRAFT")
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Начать династию")
-	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "Новый герой · Пок. #1")
+	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "#1")
 	assert_false(_btn(menu, "%NewDynastyButton").visible, "NewDynastyButton must be hidden when there is no save")
 	assert_eq(_btn(menu, "%HallButton").text, "Зал предков (0)")
-	assert_eq(_btn(menu, "%SoundToggleButton").text, "Звук: ВКЛ")
+	var sound_btn: Button = _btn(menu, "%SoundToggleButton")
+	var sound_icon: ActionIcon = _find_action_icon(sound_btn)
+	assert_eq(sound_btn.text, "")
+	assert_eq(sound_btn.tooltip_text, "Звук: ВКЛ")
+	assert_not_null(sound_icon)
+	if sound_icon != null:
+		assert_eq(sound_icon.icon_kind, ActionIcon.ICON_SPEAKER_ON)
 
 	var menu_bg: TextureRect = menu.get_node_or_null("%MenuBackground") as TextureRect
 	assert_not_null(menu_bg)
@@ -178,7 +196,7 @@ func test_boot_without_save_shows_main_menu_and_empty_hall() -> void:
 	assert_true(_ctrl(hall, "%EmptyStatePanel").visible, "Empty hall must show EmptyStatePanel")
 	assert_false(_ctrl(hall, "%ContentContainer").visible, "Empty hall must hide ContentContainer")
 	assert_eq(hall.get_selected_ancestor_index(), -1)
-	assert_eq(_lbl(hall, "%SummaryLabel").text, "Поколений: 0 · Чемпионов: 0 · На пенсии: 0")
+	assert_eq(_lbl(hall, "%SummaryLabel").text, "0 пок. · ★0 · ◆0")
 
 	# Возврат из пустого зала в меню.
 	_btn(hall, "%EmptyBackButton").pressed.emit()
@@ -260,15 +278,23 @@ func test_sound_mute_persists_across_restart_and_survives_new_dynasty_reset() ->
 	if menu1 == null:
 		return
 
+	var sound_btn1: Button = _btn(menu1, "%SoundToggleButton")
+	var sound_icon1: ActionIcon = _find_action_icon(sound_btn1)
 	assert_true(main1.is_sound_enabled())
 	assert_true(main1.get_audio_sfx_manager().is_enabled())
-	assert_eq(_btn(menu1, "%SoundToggleButton").text, "Звук: ВКЛ")
+	assert_eq(sound_btn1.text, "")
+	assert_eq(sound_btn1.tooltip_text, "Звук: ВКЛ")
+	if sound_icon1 != null:
+		assert_eq(sound_icon1.icon_kind, ActionIcon.ICON_SPEAKER_ON)
 
 	# Переключаем звук в ВЫКЛ через UI-кнопку Главного меню.
-	_btn(menu1, "%SoundToggleButton").pressed.emit()
+	sound_btn1.pressed.emit()
 	assert_false(main1.is_sound_enabled(), "Main sound flag must become false")
 	assert_false(main1.get_audio_sfx_manager().is_enabled(), "AudioSfxManager must be muted")
-	assert_eq(_btn(menu1, "%SoundToggleButton").text, "Звук: ВЫКЛ")
+	assert_eq(sound_btn1.text, "")
+	assert_eq(sound_btn1.tooltip_text, "Звук: ВЫКЛ")
+	if sound_icon1 != null:
+		assert_eq(sound_icon1.icon_kind, ActionIcon.ICON_SPEAKER_OFF)
 	assert_true(main1.get_settings_store().has_settings(), "SettingsStore must save settings.json immediately")
 
 	# Создадим династию и проведём 1 бой, чтобы затем проверить подтверждение «Новая династия».
@@ -290,9 +316,14 @@ func test_sound_mute_persists_across_restart_and_survives_new_dynasty_reset() ->
 		return
 
 	# Mute обязан сохраниться после перезапуска.
+	var sound_btn2: Button = _btn(menu2, "%SoundToggleButton")
+	var sound_icon2: ActionIcon = _find_action_icon(sound_btn2)
 	assert_false(main2.is_sound_enabled(), "Muted state must persist across Main restart")
 	assert_false(main2.get_audio_sfx_manager().is_enabled(), "AudioSfxManager must boot muted from settings.json")
-	assert_eq(_btn(menu2, "%SoundToggleButton").text, "Звук: ВЫКЛ")
+	assert_eq(sound_btn2.text, "")
+	assert_eq(sound_btn2.tooltip_text, "Звук: ВЫКЛ")
+	if sound_icon2 != null:
+		assert_eq(sound_icon2.icon_kind, ActionIcon.ICON_SPEAKER_OFF)
 	assert_true(_btn(menu2, "%NewDynastyButton").visible)
 
 	# «Новая династия» при наличии прогресса открывает подтверждение, а сброс НЕ сбрасывает mute.
@@ -343,7 +374,7 @@ func test_complete_career_hall_of_ancestors_card_and_continue_generation_2() -> 
 	assert_eq(main_node.get_screen_state(), Main.ScreenState.MAIN_MENU)
 	assert_true(menu.visible)
 	assert_eq(_lbl(menu, "%ContinueTitleLabel").text, "Продолжить династию")
-	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "Пок. #2 · 0В–0П")
+	assert_eq(_lbl(menu, "%ContinueSubLabel").text, "#2 · 0–0")
 	assert_eq(_btn(menu, "%HallButton").text, "Зал предков (1)")
 
 	# Открываем Зал предков: проверяем карточку предка #1 и 4-слойный DwarfView.
@@ -353,9 +384,9 @@ func test_complete_career_hall_of_ancestors_card_and_continue_generation_2() -> 
 	assert_false(_ctrl(hall, "%EmptyStatePanel").visible)
 	assert_true(_ctrl(hall, "%ContentContainer").visible)
 	assert_eq(hall.get_selected_ancestor_index(), 0)
-	assert_has(_lbl(hall, "%SummaryLabel").text, "Поколений: 1")
+	assert_eq(_lbl(hall, "%SummaryLabel").text, "1 пок. · ★0 · ◆1")
 	assert_eq(_lbl(hall, "%SelectedNameLabel").text, gen1_profile.display_name)
-	assert_eq(_lbl(hall, "%SelectedGenerationLabel").text, "Поколение #1")
+	assert_eq(_lbl(hall, "%SelectedGenerationLabel").text, "#1")
 	assert_eq(_lbl(hall, "%SelectedTitleLabel").text, gen1_finished.career_title)
 	assert_has(_lbl(hall, "%SelectedEpitaphLabel").text, gen1_finished.career_epitaph)
 	assert_has(_lbl(hall, "%SelectedPassedPartLabel").text, passed_part.display_name)
@@ -368,7 +399,7 @@ func test_complete_career_hall_of_ancestors_card_and_continue_generation_2() -> 
 	_btn(menu, "%ContinueButton").pressed.emit()
 	assert_eq(main_node.get_screen_state(), Main.ScreenState.BIRTH)
 	assert_true(birth.visible)
-	assert_eq(_lbl(birth, "%GenerationLabel").text, "ПОКОЛЕНИЕ #2")
+	assert_eq(_lbl(birth, "%GenerationLabel").text, "#2")
 	assert_eq(_lbl(birth, "%HeroNameLabel").text, gen2_profile.display_name)
 	assert_true(_ctrl(birth, "%InheritanceBanner").visible)
 

@@ -418,7 +418,7 @@ func test_full_ghost_duel_rematch_back_to_menu_preserves_career_save_byte_identi
 
 	# Проверяем честную маркировку призрака на DuelScreen (RU) и скрытие карьерных элементов.
 	assert_eq(_lbl(duel, "%OpponentNameLabel").text, "Призрак: Торвальд Костолом")
-	assert_eq(_lbl(duel, "%OpponentBotStyleLabel").text, "Призрак · Пок. #4 · 3В–1П")
+	assert_eq(_lbl(duel, "%OpponentBotStyleLabel").text, "#4 · 3–1")
 	assert_false(_ctrl(duel, "%CareerBadgePanel").visible, "CareerBadgePanel must be hidden in ghost duel")
 	assert_false(_btn(duel, "%HeaderRerollButton").visible)
 	assert_false(_btn(duel, "%NewDwarfButton").visible)
@@ -430,7 +430,7 @@ func test_full_ghost_duel_rematch_back_to_menu_preserves_career_save_byte_identi
 	assert_true(_ctrl(duel, "%FinishOverlay").visible)
 	assert_true(_lbl(duel, "%GhostFinishNoteLabel").visible)
 	assert_eq(_lbl(duel, "%GhostFinishNoteLabel").text, "Бой с призраком · карьера не изменена")
-	assert_eq(_btn(duel, "%RematchButton").text, "РЕВАНШ  [Enter]")
+	assert_eq(_btn(duel, "%RematchButton").text, "РЕВАНШ")
 	assert_true(_btn(duel, "%FinishMenuButton").visible)
 	assert_eq(_btn(duel, "%FinishMenuButton").text, "В МЕНЮ")
 	assert_false(_btn(duel, "%RetirementButton").visible)
@@ -493,17 +493,17 @@ func test_ghost_ui_english_localization_has_zero_raw_keys() -> void:
 	assert_has(_lbl(menu, "%GhostPreviewMetaLabel").text, "Gen #4 · 3W–1L")
 	assert_has(_lbl(menu, "%GhostPreviewMetaLabel").text, "Hall of Valor Bonebreaker")
 	assert_has(_lbl(menu, "%GhostPreviewHabitsLabel").text, "Style: Strike 55% · Guard 25% · Taunt 20%")
-	assert_eq(_btn(menu, "%StartGhostDuelButton").text, "FIGHT!  [Enter]")
+	assert_eq(_btn(menu, "%StartGhostDuelButton").text, "FIGHT!")
 	_assert_no_raw_keys_in_tree(overlay, "GhostOverlay (preview EN)")
 
 	# Экран боя с призраком в EN + FinishOverlay.
 	_btn(menu, "%StartGhostDuelButton").pressed.emit()
 	assert_eq(_lbl(duel, "%OpponentNameLabel").text, "Ghost: Torvald Bonebreaker")
-	assert_eq(_lbl(duel, "%OpponentBotStyleLabel").text, "Ghost · Gen #4 · 3W–1L")
+	assert_eq(_lbl(duel, "%OpponentBotStyleLabel").text, "#4 · 3–1")
 	_assert_no_raw_keys_in_tree(duel, "DuelScreen (ghost EN)")
 
 	_play_single_duel(main_node, duel, false)
 	assert_eq(_lbl(duel, "%GhostFinishNoteLabel").text, "Ghost duel · career unchanged")
-	assert_eq(_btn(duel, "%RematchButton").text, "REMATCH  [Enter]")
+	assert_eq(_btn(duel, "%RematchButton").text, "REMATCH")
 	assert_eq(_btn(duel, "%FinishMenuButton").text, "MAIN MENU")
 	_assert_no_raw_keys_in_tree(duel, "DuelScreen FinishOverlay (ghost EN)")
