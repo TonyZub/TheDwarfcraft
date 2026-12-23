@@ -16,6 +16,7 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _menu_button: Button = %MenuButton
+@onready var _screen_subtitle_label: Label = $SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow/ScreenSubtitle
 @onready var _rules_button: Button = %RulesButton
 @onready var _generation_badge: PanelContainer = %GenerationBadge
 @onready var _generation_label: Label = %GenerationLabel
@@ -68,6 +69,7 @@ func _ready() -> void:
 		_hero_dwarf_view.set_facing_right(true)
 	_apply_safe_area_margins()
 	_layout_portrait_dwarf()
+	_apply_static_texts()
 	if _current_career != null:
 		_refresh_view()
 
@@ -76,6 +78,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_portrait_dwarf()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh_localization()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -98,6 +102,34 @@ func show_hero(career: CareerState, config: BalanceConfig) -> void:
 		_refresh_view()
 
 
+func set_locale(_active_locale: String) -> void:
+	refresh_localization()
+
+
+func refresh_localization() -> void:
+	if not is_node_ready():
+		return
+	_apply_static_texts()
+	if _current_career != null:
+		_refresh_view()
+
+
+func _apply_static_texts() -> void:
+	if _menu_button != null:
+		_menu_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+	if _screen_subtitle_label != null:
+		_screen_subtitle_label.text = L10n.t(&"UI_BIRTH_HEADER", "НОВЫЙ ГЕРОЙ")
+	var inh_tag_text: String = L10n.t(&"UI_BIRTH_INHERITED_TAG", "★ НАСЛЕДИЕ")
+	if _head_inherited_tag != null:
+		_head_inherited_tag.text = inh_tag_text
+	if _torso_inherited_tag != null:
+		_torso_inherited_tag.text = inh_tag_text
+	if _legs_inherited_tag != null:
+		_legs_inherited_tag.text = inh_tag_text
+	if _enter_tavern_button != null:
+		_enter_tavern_button.text = L10n.t(&"UI_BIRTH_ENTER_TAVERN", "В ТАВЕРНУ!  [Enter]")
+
+
 func _on_enter_tavern_pressed() -> void:
 	enter_tavern_requested.emit()
 
@@ -111,24 +143,37 @@ func _on_rules_pressed() -> void:
 
 
 func _refresh_view() -> void:
+	_apply_static_texts()
 	if _current_career == null or _current_career.profile == null:
 		return
 	var profile: DwarfProfile = _current_career.profile
 	var gen_num: int = maxi(1, profile.generation)
 
 	if _generation_label != null:
-		_generation_label.text = "ПОКОЛЕНИЕ #%d" % gen_num
+		_generation_label.text = L10n.tf(&"UI_BIRTH_GEN", [gen_num], "ПОКОЛЕНИЕ #%d")
 	if _hero_name_label != null:
-		_hero_name_label.text = profile.display_name
+		_hero_name_label.text = L10n.dwarf_display_name(profile.display_name)
 
 	var has_inh: bool = profile.has_inheritance()
 	if _inheritance_banner != null:
 		_inheritance_banner.visible = has_inh
 	if _inheritance_label != null and has_inh:
-		var parent_name: String = profile.parent_display_name if not profile.parent_display_name.is_empty() else "предка"
+		var parent_name: String = (
+			L10n.dwarf_display_name(profile.parent_display_name)
+			if not profile.parent_display_name.is_empty()
+			else L10n.t(&"UI_ANCESTOR_FALLBACK", "предка")
+		)
 		var inh_part: DwarfPartDefinition = profile.get_inherited_part()
-		var part_label: String = inh_part.display_name if inh_part != null else String(profile.inherited_part_id)
-		_inheritance_label.text = "★ Наследие от %s: %s" % [parent_name, part_label]
+		var part_label: String = (
+			L10n.part_name(inh_part)
+			if inh_part != null
+			else L10n.part_name_by_id(profile.inherited_part_id)
+		)
+		_inheritance_label.text = L10n.tf(
+			&"UI_BIRTH_INHERITANCE_BANNER",
+			[parent_name, part_label],
+			"★ Наследие от %s: %s"
+		)
 
 	if _hero_dwarf_view != null:
 		_hero_dwarf_view.set_facing_right(true)
@@ -137,13 +182,17 @@ func _refresh_view() -> void:
 
 	if _stats_summary_label != null and profile.stats != null:
 		var start_sp: int = _compute_starting_sp(profile)
-		_stats_summary_label.text = "HP %d   ·   СИЛ %d   ·   ХАР %d   ·   SP %d/%d" % [
-			profile.stats.max_hp,
-			profile.stats.strength,
-			profile.stats.charisma,
-			start_sp,
-			profile.stats.max_stamina,
-		]
+		_stats_summary_label.text = L10n.tf(
+			&"UI_BIRTH_STATS_SUMMARY",
+			[
+				profile.stats.max_hp,
+				profile.stats.strength,
+				profile.stats.charisma,
+				start_sp,
+				profile.stats.max_stamina,
+			],
+			"HP %d   ·   СИЛ %d   ·   ХАР %d   ·   SP %d/%d"
+		)
 
 	_populate_part_card(
 		_head_part_card,
@@ -151,7 +200,7 @@ func _refresh_view() -> void:
 		_head_inherited_tag,
 		_head_deltas_label,
 		_head_feature_label,
-		"ГОЛОВА",
+		L10n.slot_name(DwarfSlots.HEAD, true),
 		profile.head,
 		has_inh and profile.inherited_slot == DwarfSlots.HEAD
 	)
@@ -161,7 +210,7 @@ func _refresh_view() -> void:
 		_torso_inherited_tag,
 		_torso_deltas_label,
 		_torso_feature_label,
-		"ТОРС",
+		L10n.slot_name(DwarfSlots.TORSO, true),
 		profile.torso,
 		has_inh and profile.inherited_slot == DwarfSlots.TORSO
 	)
@@ -171,7 +220,7 @@ func _refresh_view() -> void:
 		_legs_inherited_tag,
 		_legs_deltas_label,
 		_legs_feature_label,
-		"НОГИ",
+		L10n.slot_name(DwarfSlots.LEGS, true),
 		profile.legs,
 		has_inh and profile.inherited_slot == DwarfSlots.LEGS
 	)
@@ -210,27 +259,39 @@ func _populate_part_card(
 		return
 
 	if title_lbl != null:
-		title_lbl.text = "%s · %s" % [slot_title, part.display_name]
+		title_lbl.text = "%s · %s" % [slot_title, L10n.part_name(part)]
 	if deltas_lbl != null:
 		deltas_lbl.text = _format_part_deltas(part)
 	if feature_lbl != null:
 		if part.ability != null:
 			var ab: AbilityDefinition = part.ability
 			var cost_text: String = "%d SP" % ab.stamina_cost
-			var cd_text: String = (" · КД %d р." % ab.cooldown_rounds) if ab.cooldown_rounds > 0 else ""
-			feature_lbl.text = "Активка: %s (%s · %d зар.%s) — %s" % [
-				ab.display_name,
-				cost_text,
-				ab.max_charges,
-				cd_text,
-				ab.short_description,
-			]
+			var cd_text: String = (
+				L10n.tf(&"UI_BIRTH_COOLDOWN_PART", [ab.cooldown_rounds], " · КД %d р.")
+				if ab.cooldown_rounds > 0
+				else ""
+			)
+			feature_lbl.text = L10n.tf(
+				&"UI_BIRTH_ABILITY_LINE",
+				[
+					L10n.ability_name(ab),
+					cost_text,
+					ab.max_charges,
+					cd_text,
+					L10n.ability_desc(ab),
+				],
+				"Активка: %s (%s · %d зар.%s) — %s"
+			)
 			feature_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62, 1.0))
 		elif part.passive_id != &"":
-			feature_lbl.text = "Пассив: %s — %s" % [part.passive_name, part.passive_description]
+			feature_lbl.text = L10n.tf(
+				&"UI_BIRTH_PASSIVE_LINE",
+				[L10n.passive_name(part), L10n.passive_desc(part)],
+				"Пассив: %s — %s"
+			)
 			feature_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 1.0, 1.0))
 		else:
-			feature_lbl.text = part.description
+			feature_lbl.text = L10n.part_desc(part)
 			feature_lbl.add_theme_color_override("font_color", Color(0.82, 0.80, 0.88, 1.0))
 
 
@@ -248,12 +309,12 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 	if part.hp_delta != 0:
 		chunks.append("%+d HP" % part.hp_delta)
 	if part.strength_delta != 0:
-		chunks.append("%+d СИЛ" % part.strength_delta)
+		chunks.append("%+d %s" % [part.strength_delta, L10n.t(&"UI_STAT_STR_SHORT", "СИЛ")])
 	if part.charisma_delta != 0:
-		chunks.append("%+d ХАР" % part.charisma_delta)
+		chunks.append("%+d %s" % [part.charisma_delta, L10n.t(&"UI_STAT_CHA_SHORT", "ХАР")])
 	if part.stamina_delta != 0:
 		chunks.append("%+d SP" % part.stamina_delta)
-	return " · ".join(chunks) if not chunks.is_empty() else "Базовые статы"
+	return " · ".join(chunks) if not chunks.is_empty() else L10n.t(&"UI_STAT_BASE_FULL", "Базовые статы")
 
 
 func _apply_visual_styles() -> void:

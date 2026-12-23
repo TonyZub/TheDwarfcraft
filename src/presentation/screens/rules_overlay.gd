@@ -10,6 +10,7 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 
 @onready var _backdrop: Button = %Backdrop
 @onready var _rules_card: PanelContainer = %RulesCard
+@onready var _header_label: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/HeaderLabel
 @onready var _close_button: Button = %CloseButton
 
 @onready var _icon_slot_1: CenterContainer = %RuleIcon1
@@ -24,6 +25,17 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 @onready var _block_4: PanelContainer = %RuleBlock4
 @onready var _block_5: PanelContainer = %RuleBlock5
 
+@onready var _title_1: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1/Text1/Title1
+@onready var _body_1: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock1/Row1/Text1/Body1
+@onready var _title_2: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2/Text2/Title2
+@onready var _body_2: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock2/Row2/Text2/Body2
+@onready var _title_3: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3/Text3/Title3
+@onready var _body_3: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock3/Row3/Text3/Body3
+@onready var _title_4: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4/Text4/Title4
+@onready var _body_4: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock4/Row4/Text4/Body4
+@onready var _title_5: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5/Text5/Title5
+@onready var _body_5: Label = $CenterMargin/CardCenter/RulesCard/CardVBox/RuleBlock5/Row5/Text5/Body5
+
 
 func _ready() -> void:
 	_setup_icons()
@@ -32,6 +44,12 @@ func _ready() -> void:
 		var _e1: Error = _backdrop.pressed.connect(_on_close_triggered)
 	if _close_button != null:
 		var _e2: Error = _close_button.pressed.connect(_on_close_triggered)
+	refresh_localization()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh_localization()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -49,12 +67,46 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func open_overlay() -> void:
 	visible = true
+	refresh_localization()
 	if _close_button != null and is_inside_tree():
 		_close_button.grab_focus()
 
 
 func close_overlay() -> void:
 	visible = false
+
+
+func set_locale(_active_locale: String) -> void:
+	refresh_localization()
+
+
+func refresh_localization() -> void:
+	if not is_node_ready():
+		return
+	if _header_label != null:
+		_header_label.text = L10n.t(&"UI_RULES_TITLE", "Правила тавернской драки")
+	if _title_1 != null:
+		_title_1.text = L10n.t(&"UI_RULES_1_TITLE", "1. Три хода за 4 секунды")
+	if _body_1 != null:
+		_body_1.text = L10n.t(&"UI_RULES_1_BODY", "Оба дварфа выбирают ход одновременно в 1 тап: Удар > Насмешка > Защита > Удар. Одинаковые атаки сталкиваются вполсилы (1/2 урона).")
+	if _title_2 != null:
+		_title_2.text = L10n.t(&"UI_RULES_2_TITLE", "2. Выносливость (SP) и блок")
+	if _body_2 != null:
+		_body_2.text = L10n.t(&"UI_RULES_2_BODY", "Удар стоит 20 SP (реген +5 SP каждый раунд). Защита бесплатна: блокирует Удар, бьёт в ответ на 8 HP и даёт +10 SP. При SP < 20 доступны Защита и Насмешка.")
+	if _title_3 != null:
+		_title_3.text = L10n.t(&"UI_RULES_3_TITLE", "3. Ярость с 8-го раунда")
+	if _body_3 != null:
+		_body_3.text = L10n.t(&"UI_RULES_3_BODY", "С 8-го раунда любой урон растёт на +5 HP каждый раунд (+5, +10, +15…). Затягивать бой опасно!")
+	if _title_4 != null:
+		_title_4.text = L10n.t(&"UI_RULES_4_TITLE", "4. Три части: активка + 2 пассива")
+	if _body_4 != null:
+		_body_4.text = L10n.t(&"UI_RULES_4_BODY", "Торс даёт 4-ю кнопку: Топор > Эль > Стойка > Топор. Голова и Ноги дают пассивы — смотри их бейджи в карточках обоих бойцов.")
+	if _title_5 != null:
+		_title_5.text = L10n.t(&"UI_RULES_5_TITLE", "5. Карьера и династия")
+	if _body_5 != null:
+		_body_5.text = L10n.t(&"UI_RULES_5_BODY", "3 победы — Зал Доблести, 3 поражения — Пенсия (ничьи не считаются). На Пенсии ты выбираешь 1 из 3 частей предка, и она переходит потомку!")
+	if _close_button != null:
+		_close_button.text = L10n.t(&"UI_RULES_CLOSE", "Понятно!  [Esc]")
 
 
 func _on_close_triggered() -> void:

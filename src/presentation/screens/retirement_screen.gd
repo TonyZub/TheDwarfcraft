@@ -20,6 +20,7 @@ const COLOR_OPTION_SELECTED_BG: Color = Color(0.24, 0.19, 0.11, 0.94)
 @onready var _retirement_background: TextureRect = %RetirementBackground
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _menu_button: Button = %MenuButton
+@onready var _top_nav_label: Label = $SafeAreaMargin/MainVBox/TopNavRow/TopNavLabel
 @onready var _hero_card_panel: PanelContainer = %HeroCardPanel
 @onready var _outcome_banner_label: Label = %OutcomeBannerLabel
 @onready var _generation_label: Label = %GenerationLabel
@@ -31,6 +32,7 @@ const COLOR_OPTION_SELECTED_BG: Color = Color(0.24, 0.19, 0.11, 0.94)
 @onready var _score_label: Label = %ScoreLabel
 @onready var _stats_row_label: Label = %StatsRowLabel
 
+@onready var _choice_title_label: Label = $SafeAreaMargin/MainVBox/ChoiceHeaderVBox/ChoiceTitleLabel
 @onready var _recommended_reason_label: Label = %RecommendedReasonLabel
 
 @onready var _select_head_button: Button = %SelectHeadButton
@@ -80,6 +82,7 @@ func _ready() -> void:
 		_hero_dwarf_view.set_facing_right(true)
 	_apply_safe_area_margins()
 	_layout_card_dwarf()
+	_apply_static_texts()
 	if _current_career != null:
 		_refresh_view()
 	else:
@@ -90,6 +93,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_card_dwarf()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh_localization()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -131,6 +136,45 @@ func get_selected_slot() -> StringName:
 	return _selected_slot
 
 
+func set_locale(_active_locale: String) -> void:
+	refresh_localization()
+
+
+func refresh_localization() -> void:
+	if not is_node_ready():
+		return
+	_apply_static_texts()
+	if _current_career != null:
+		_refresh_view()
+	else:
+		_update_selection_visuals()
+
+
+func _apply_static_texts() -> void:
+	if _menu_button != null:
+		_menu_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+	if _top_nav_label != null:
+		_top_nav_label.text = L10n.t(&"UI_RETIRE_HEADER", "ИТОГИ КАРЬЕРЫ")
+	if _choice_title_label != null:
+		_choice_title_label.text = L10n.t(&"UI_RETIRE_PICK_PROMPT", "ВЫБЕРИТЕ 1 ЧАСТЬ ДЛЯ ПОТОМКА")
+	var crown_text: String = L10n.t(&"UI_RETIRE_CROWN_TAG", "★ Коронная часть")
+	if _head_crown_label != null:
+		_head_crown_label.text = crown_text
+	if _torso_crown_label != null:
+		_torso_crown_label.text = crown_text
+	if _legs_crown_label != null:
+		_legs_crown_label.text = crown_text
+	var selected_text: String = L10n.t(&"UI_RETIRE_SELECTED_TAG", "ВЫБРАНО")
+	if _head_selected_label != null:
+		_head_selected_label.text = selected_text
+	if _torso_selected_label != null:
+		_torso_selected_label.text = selected_text
+	if _legs_selected_label != null:
+		_legs_selected_label.text = selected_text
+	if _confirm_inheritance_button != null:
+		_confirm_inheritance_button.text = L10n.t(&"UI_RETIRE_CONFIRM", "ПЕРЕДАТЬ ПОТОМКУ  [Enter]")
+
+
 func _select_slot(slot: StringName) -> void:
 	if not DwarfSlots.is_valid_slot(slot):
 		return
@@ -149,6 +193,7 @@ func _on_menu_pressed() -> void:
 
 
 func _refresh_view() -> void:
+	_apply_static_texts()
 	if _current_career == null or _current_career.profile == null:
 		return
 	var career: CareerState = _current_career
@@ -162,33 +207,49 @@ func _refresh_view() -> void:
 		_hero_card_panel.add_theme_stylebox_override("panel", _make_cartoon_box(card_bg, card_border, 4, 16))
 
 	if _outcome_banner_label != null:
-		_outcome_banner_label.text = "ЗАЛ ДОБЛЕСТИ" if is_champ else "ЗАСЛУЖЕННАЯ ПЕНСИЯ"
+		_outcome_banner_label.text = (
+			L10n.t(&"UI_RETIRE_CHAMPION_BANNER", "ЗАЛ ДОБЛЕСТИ")
+			if is_champ
+			else L10n.t(&"UI_RETIRE_RETIRED_BANNER", "ЗАСЛУЖЕННАЯ ПЕНСИЯ")
+		)
 		_outcome_banner_label.add_theme_color_override(
 			"font_color",
 			COLOR_GOLD if is_champ else Color(0.96, 0.76, 0.58, 1.0)
 		)
 
 	if _generation_label != null:
-		_generation_label.text = "ПОКОЛЕНИЕ #%d" % maxi(1, profile.generation)
+		_generation_label.text = L10n.tf(&"UI_BIRTH_GEN", [maxi(1, profile.generation)], "ПОКОЛЕНИЕ #%d")
 	if _hero_name_label != null:
-		_hero_name_label.text = profile.display_name
+		_hero_name_label.text = L10n.dwarf_display_name(profile.display_name)
 	if _title_label != null:
-		_title_label.text = career.career_title if not career.career_title.is_empty() else "Ветеран Таверны"
+		_title_label.text = L10n.title_text(career.title_id, career.career_title)
 	if _epitaph_label != null:
-		_epitaph_label.text = career.career_epitaph
+		_epitaph_label.text = L10n.epitaph_text(career.title_id, career.career_epitaph)
 	if _score_label != null:
 		if stats.draws > 0:
-			_score_label.text = "Счёт: %d–%d (%dН)" % [stats.wins, stats.losses, stats.draws]
+			_score_label.text = L10n.tf(
+				&"UI_RETIRE_SCORE_DRAWS",
+				[stats.wins, stats.losses, stats.draws],
+				"Счёт: %d–%d (%dН)"
+			)
 		else:
-			_score_label.text = "Счёт: %d–%d" % [stats.wins, stats.losses]
+			_score_label.text = L10n.tf(
+				&"UI_RETIRE_SCORE",
+				[stats.wins, stats.losses],
+				"Счёт: %d–%d"
+			)
 	if _stats_row_label != null:
 		var total_dmg: int = stats.physical_damage_dealt + stats.mental_damage_dealt
-		_stats_row_label.text = "Раундов: %d  ·  Урон: %d  ·  Блоков: %d  ·  Ход: %s" % [
-			stats.total_rounds,
-			total_dmg,
-			stats.successful_blocks,
-			_format_favorite_action(career.favorite_action),
-		]
+		_stats_row_label.text = L10n.tf(
+			&"UI_RETIRE_STATS_ROW",
+			[
+				stats.total_rounds,
+				total_dmg,
+				stats.successful_blocks,
+				L10n.action_name(career.favorite_action),
+			],
+			"Раундов: %d  ·  Урон: %d  ·  Блоков: %d  ·  Ход: %s"
+		)
 
 	if _hero_dwarf_view != null:
 		_hero_dwarf_view.set_facing_right(true)
@@ -196,7 +257,7 @@ func _refresh_view() -> void:
 		_hero_dwarf_view.reset_to_idle()
 
 	if _recommended_reason_label != null:
-		_recommended_reason_label.text = _reason_code_to_text(career.recommended_reason_code)
+		_recommended_reason_label.text = L10n.recommend_reason_text(career.recommended_reason_code)
 
 	var rec_slot: StringName = career.recommended_slot
 	_populate_option_button(
@@ -204,7 +265,7 @@ func _refresh_view() -> void:
 		_head_crown_label,
 		_head_deltas_label,
 		_head_feature_label,
-		"[1] ГОЛОВА",
+		"[1] %s" % L10n.slot_name(DwarfSlots.HEAD, true),
 		profile.head,
 		rec_slot == DwarfSlots.HEAD
 	)
@@ -213,7 +274,7 @@ func _refresh_view() -> void:
 		_torso_crown_label,
 		_torso_deltas_label,
 		_torso_feature_label,
-		"[2] ТОРС",
+		"[2] %s" % L10n.slot_name(DwarfSlots.TORSO, true),
 		profile.torso,
 		rec_slot == DwarfSlots.TORSO
 	)
@@ -222,7 +283,7 @@ func _refresh_view() -> void:
 		_legs_crown_label,
 		_legs_deltas_label,
 		_legs_feature_label,
-		"[3] НОГИ",
+		"[3] %s" % L10n.slot_name(DwarfSlots.LEGS, true),
 		profile.legs,
 		rec_slot == DwarfSlots.LEGS
 	)
@@ -255,17 +316,25 @@ func _populate_option_button(
 		return
 
 	if name_lbl != null:
-		name_lbl.text = "%s · %s" % [slot_prefix, part.display_name]
+		name_lbl.text = "%s · %s" % [slot_prefix, L10n.part_name(part)]
 	if deltas_lbl != null:
 		deltas_lbl.text = _format_part_deltas(part)
 	if feature_lbl != null:
 		if part.ability != null:
 			var ab: AbilityDefinition = part.ability
-			feature_lbl.text = "Активка: %s — %s" % [ab.display_name, ab.short_description]
+			feature_lbl.text = L10n.tf(
+				&"UI_RETIRE_ABILITY_LINE",
+				[L10n.ability_name(ab), L10n.ability_desc(ab)],
+				"Активка: %s — %s"
+			)
 		elif part.passive_id != &"":
-			feature_lbl.text = "Пассив: %s — %s" % [part.passive_name, part.passive_description]
+			feature_lbl.text = L10n.tf(
+				&"UI_RETIRE_PASSIVE_LINE",
+				[L10n.passive_name(part), L10n.passive_desc(part)],
+				"Пассив: %s — %s"
+			)
 		else:
-			feature_lbl.text = part.description
+			feature_lbl.text = L10n.part_desc(part)
 
 
 func _update_selection_visuals() -> void:
@@ -291,45 +360,17 @@ func _style_option_button(btn: Button, selected_lbl: Label, is_selected: bool) -
 	btn.add_theme_stylebox_override("focus", hover_style)
 
 
-func _reason_code_to_text(reason_code: StringName) -> String:
-	match reason_code:
-		CareerService.REASON_STYLE_TORSO:
-			return "★ Коронная часть: тащил силовыми ударами и спецприёмом"
-		CareerService.REASON_STYLE_HEAD:
-			return "★ Коронная часть: задавил соперников острым языком"
-		CareerService.REASON_STYLE_LEGS:
-			return "★ Коронная часть: выстоял в глухой защите и на блоках"
-		_:
-			return "★ Коронная часть: надёжный выбор для нового поколения"
-
-
-func _format_favorite_action(action_id: StringName) -> String:
-	match action_id:
-		CombatActions.STRIKE:
-			return "Удар"
-		CombatActions.GUARD:
-			return "Защита"
-		CombatActions.TAUNT:
-			return "Насмешка"
-		&"ability":
-			return "Спецприём"
-		CombatActions.PASS:
-			return "Пропуск"
-		_:
-			return String(action_id) if action_id != &"" else "—"
-
-
 func _format_part_deltas(part: DwarfPartDefinition) -> String:
 	var chunks: Array[String] = []
 	if part.hp_delta != 0:
 		chunks.append("%+d HP" % part.hp_delta)
 	if part.strength_delta != 0:
-		chunks.append("%+d СИЛ" % part.strength_delta)
+		chunks.append("%+d %s" % [part.strength_delta, L10n.t(&"UI_STAT_STR_SHORT", "СИЛ")])
 	if part.charisma_delta != 0:
-		chunks.append("%+d ХАР" % part.charisma_delta)
+		chunks.append("%+d %s" % [part.charisma_delta, L10n.t(&"UI_STAT_CHA_SHORT", "ХАР")])
 	if part.stamina_delta != 0:
 		chunks.append("%+d SP" % part.stamina_delta)
-	return " · ".join(chunks) if not chunks.is_empty() else "База"
+	return " · ".join(chunks) if not chunks.is_empty() else L10n.t(&"UI_STAT_BASE_SHORT", "База")
 
 
 func _load_tavern_background() -> void:

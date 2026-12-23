@@ -15,13 +15,17 @@ const COLOR_CARD_RETIRED: Color = Color(0.18, 0.14, 0.22, 0.98)
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _back_button: Button = %BackButton
+@onready var _header_title_label: Label = $SafeAreaMargin/MainVBox/HeaderRow/HeaderTitle
 @onready var _summary_panel: PanelContainer = %SummaryPanel
 @onready var _summary_label: Label = %SummaryLabel
 
 @onready var _empty_state_panel: PanelContainer = %EmptyStatePanel
+@onready var _empty_title_label: Label = $SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter/EmptyVBox/EmptyTitle
+@onready var _empty_desc_label: Label = $SafeAreaMargin/MainVBox/EmptyStatePanel/EmptyCenter/EmptyVBox/EmptyDesc
 @onready var _empty_back_button: Button = %EmptyBackButton
 
 @onready var _content_container: VBoxContainer = %ContentContainer
+@onready var _list_header_label: Label = $SafeAreaMargin/MainVBox/ContentContainer/ListHeaderLabel
 @onready var _selected_card_panel: PanelContainer = %SelectedCardPanel
 @onready var _portrait_stage: Control = %PortraitStage
 @onready var _selected_dwarf_view: DwarfView = %SelectedDwarfView
@@ -61,6 +65,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_selected_dwarf()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh_localization()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,6 +108,34 @@ func get_selected_ancestor_index() -> int:
 	return _selected_index
 
 
+func set_locale(_active_locale: String) -> void:
+	refresh_localization()
+
+
+func refresh_localization() -> void:
+	if not is_node_ready():
+		return
+	_refresh_view()
+
+
+func _apply_static_texts() -> void:
+	if _back_button != null:
+		_back_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+	if _header_title_label != null:
+		_header_title_label.text = L10n.t(&"UI_HALL_HEADER", "ЗАЛ ПРЕДКОВ")
+	if _empty_title_label != null:
+		_empty_title_label.text = L10n.t(&"UI_HALL_EMPTY_TITLE", "Зал пока пуст")
+	if _empty_desc_label != null:
+		_empty_desc_label.text = L10n.t(
+			&"UI_HALL_EMPTY_BODY",
+			"Сыграй первую карьеру до 3 побед или 3 поражений — здесь появится твой первый легендарный предок."
+		)
+	if _empty_back_button != null:
+		_empty_back_button.text = L10n.t(&"UI_HALL_EMPTY_BACK", "Вернуться в меню")
+	if _list_header_label != null:
+		_list_header_label.text = L10n.t(&"UI_HALL_LIST_HEADER", "История династии (от свежего к первому):")
+
+
 func _on_back_pressed() -> void:
 	back_requested.emit()
 
@@ -115,6 +149,7 @@ func _select_ancestor(index: int) -> void:
 
 
 func _refresh_view() -> void:
+	_apply_static_texts()
 	var total: int = _sorted_ancestors.size()
 	var champs: int = 0
 	var retired: int = 0
@@ -125,7 +160,11 @@ func _refresh_view() -> void:
 			retired += 1
 
 	if _summary_label != null:
-		_summary_label.text = "Поколений: %d · Чемпионов: %d · На пенсии: %d" % [total, champs, retired]
+		_summary_label.text = L10n.tf(
+			&"UI_HALL_SUMMARY",
+			[total, champs, retired],
+			"Поколений: %d · Чемпионов: %d · На пенсии: %d"
+		)
 
 	var is_empty: bool = _sorted_ancestors.is_empty()
 	if _empty_state_panel != null:
@@ -159,36 +198,55 @@ func _refresh_selected_card() -> void:
 		_selected_card_panel.add_theme_stylebox_override("panel", _make_box(bg, border, 4, 16))
 
 	if _selected_name_label != null:
-		_selected_name_label.text = rec.display_name
+		_selected_name_label.text = L10n.dwarf_display_name(rec.display_name)
 	if _selected_generation_label != null:
-		_selected_generation_label.text = "Поколение #%d" % rec.generation
+		_selected_generation_label.text = L10n.tf(&"UI_HALL_GEN", [rec.generation], "Поколение #%d")
 	if _selected_outcome_label != null:
 		var score_str: String = "%d–%d" % [rec.wins, rec.losses]
 		if rec.draws > 0:
-			score_str += " · %dН" % rec.draws
-		_selected_outcome_label.text = ("★ Чемпион · %s" if is_champ else "◆ Пенсия · %s") % score_str
+			score_str += L10n.tf(&"UI_HALL_DRAWS_INLINE", [rec.draws], " · %dН")
+		_selected_outcome_label.text = (
+			L10n.tf(&"UI_HALL_OUTCOME_CHAMP", [score_str], "★ Чемпион · %s")
+			if is_champ
+			else L10n.tf(&"UI_HALL_OUTCOME_RETIRED", [score_str], "◆ Пенсия · %s")
+		)
 		_selected_outcome_label.add_theme_color_override("font_color", COLOR_GOLD if is_champ else Color(0.96, 0.78, 0.58, 1.0))
 
 	if _selected_title_label != null:
-		_selected_title_label.text = rec.career_title if not rec.career_title.is_empty() else "Ветеран Таверны"
+		_selected_title_label.text = L10n.title_text(rec.title_id, rec.career_title)
 	if _selected_epitaph_label != null:
-		_selected_epitaph_label.text = "«%s»" % rec.career_epitaph if not rec.career_epitaph.is_empty() else ""
+		var ep_text: String = L10n.epitaph_text(rec.title_id, rec.career_epitaph)
+		if ep_text.is_empty():
+			_selected_epitaph_label.text = ""
+		elif L10n.get_active_locale() == L10n.LOCALE_EN:
+			_selected_epitaph_label.text = "\"%s\"" % ep_text
+		else:
+			_selected_epitaph_label.text = "«%s»" % ep_text
 	if _selected_stats_label != null:
-		_selected_stats_label.text = "Раундов: %d · Любимый ход: %s" % [
-			rec.total_rounds,
-			_format_favorite_action(rec.favorite_action),
-		]
+		_selected_stats_label.text = L10n.tf(
+			&"UI_HALL_STATS",
+			[rec.total_rounds, L10n.action_name(rec.favorite_action)],
+			"Раундов: %d · Любимый ход: %s"
+		)
 	if _selected_passed_part_label != null:
-		var passed_name: String = _part_display_name(rec.passed_part_id)
-		var passed_slot: String = _slot_russian_name(rec.passed_slot)
-		_selected_passed_part_label.text = "Передал потомку: %s (%s)" % [passed_name, passed_slot]
+		var passed_name: String = L10n.part_name_by_id(rec.passed_part_id, _catalog)
+		var passed_slot: String = L10n.slot_name(rec.passed_slot)
+		_selected_passed_part_label.text = L10n.tf(
+			&"UI_HALL_PASSED",
+			[passed_name, passed_slot],
+			"Передал потомку: %s (%s)"
+		)
 
 	if _selected_inherited_label != null:
 		var has_inh: bool = not rec.parent_display_name.is_empty() and rec.inherited_part_id != &""
 		_selected_inherited_label.visible = has_inh
 		if has_inh:
-			var inh_name: String = _part_display_name(rec.inherited_part_id)
-			_selected_inherited_label.text = "Унаследовал от %s: %s" % [rec.parent_display_name, inh_name]
+			var inh_name: String = L10n.part_name_by_id(rec.inherited_part_id, _catalog)
+			_selected_inherited_label.text = L10n.tf(
+				&"UI_HALL_INHERITED",
+				[L10n.dwarf_display_name(rec.parent_display_name), inh_name],
+				"Унаследовал от %s: %s"
+			)
 
 	if _selected_dwarf_view != null:
 		var prof: DwarfProfile = _build_record_profile(rec)
@@ -235,7 +293,7 @@ func _rebuild_ancestors_list() -> void:
 		name_lbl.clip_text = true
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.add_theme_font_size_override("font_size", 18)
-		name_lbl.text = "#%d · %s" % [rec.generation, rec.display_name]
+		name_lbl.text = "#%d · %s" % [rec.generation, L10n.dwarf_display_name(rec.display_name)]
 		top_row.add_child(name_lbl)
 
 		var badge_lbl: Label = Label.new()
@@ -244,7 +302,7 @@ func _rebuild_ancestors_list() -> void:
 		badge_lbl.add_theme_color_override("font_color", COLOR_GOLD if is_champ else COLOR_BRONZE)
 		var score_str: String = "%d–%d" % [rec.wins, rec.losses]
 		if rec.draws > 0:
-			score_str += " (%dН)" % rec.draws
+			score_str += L10n.tf(&"UI_HALL_DRAWS_PAREN", [rec.draws], " (%dН)")
 		badge_lbl.text = ("%s %s" % ["★" if is_champ else "◆", score_str])
 		top_row.add_child(badge_lbl)
 
@@ -254,7 +312,7 @@ func _rebuild_ancestors_list() -> void:
 		title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		title_lbl.add_theme_font_size_override("font_size", 14)
 		title_lbl.add_theme_color_override("font_color", Color(0.84, 0.82, 0.90, 1.0))
-		title_lbl.text = rec.career_title
+		title_lbl.text = L10n.title_text(rec.title_id, rec.career_title)
 		vbox.add_child(title_lbl)
 
 		var captured_idx: int = i
@@ -296,44 +354,6 @@ func _build_record_profile(rec: AncestorRecord) -> DwarfProfile:
 	if head == null or torso == null or legs == null:
 		return null
 	return DwarfGenerator.build_profile(head, torso, legs, _config, rec.display_name, 0, rec.dwarf_id)
-
-
-func _part_display_name(part_id: StringName) -> String:
-	if part_id == &"":
-		return "—"
-	if _catalog != null:
-		var part: DwarfPartDefinition = _catalog.find_part(part_id)
-		if part != null and not part.display_name.is_empty():
-			return part.display_name
-	return String(part_id)
-
-
-func _slot_russian_name(slot: StringName) -> String:
-	match slot:
-		DwarfSlots.HEAD:
-			return "Голова"
-		DwarfSlots.TORSO:
-			return "Торс"
-		DwarfSlots.LEGS:
-			return "Ноги"
-		_:
-			return String(slot)
-
-
-func _format_favorite_action(action_id: StringName) -> String:
-	match action_id:
-		CombatActions.STRIKE:
-			return "Удар"
-		CombatActions.GUARD:
-			return "Защита"
-		CombatActions.TAUNT:
-			return "Насмешка"
-		&"ability":
-			return "Спецприём"
-		CombatActions.PASS:
-			return "Пропуск"
-		_:
-			return String(action_id) if action_id != &"" else "—"
 
 
 func _apply_static_styles() -> void:

@@ -978,23 +978,7 @@ func _clear_transient_vfx() -> void:
 
 
 func _action_label(action_id: StringName) -> String:
-	match action_id:
-		CombatActions.STRIKE:
-			return "УДАР"
-		CombatActions.GUARD:
-			return "ЗАЩИТА"
-		CombatActions.TAUNT:
-			return "НАСМЕШКА"
-		CombatActions.THROWING_AXE:
-			return "ТОПОР"
-		CombatActions.ALE_GULP:
-			return "ЭЛЬ"
-		CombatActions.STONE_STANCE:
-			return "СТОЙКА"
-		CombatActions.PASS:
-			return "ПРОПУСК"
-		_:
-			return String(action_id)
+	return L10n.action_callout(action_id)
 
 
 func _action_color(action_id: StringName) -> Color:

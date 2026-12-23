@@ -8,6 +8,7 @@ signal new_dynasty_requested
 signal hall_requested
 signal rules_requested
 signal sound_toggled(enabled: bool)
+signal locale_toggled
 
 const TAVERN_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
 const BASE_MARGIN_PX: int = 18
@@ -28,9 +29,12 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 @onready var _hall_button: Button = %HallButton
 @onready var _rules_button: Button = %RulesButton
 @onready var _sound_toggle_button: Button = %SoundToggleButton
+@onready var _language_button: Button = %LanguageButton
 
 @onready var _confirm_overlay: ColorRect = %NewDynastyConfirmOverlay
 @onready var _confirm_card: PanelContainer = %ConfirmCard
+@onready var _confirm_title_label: Label = $NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox/ConfirmTitle
+@onready var _confirm_body_label: Label = $NewDynastyConfirmOverlay/ConfirmCenter/ConfirmCard/ConfirmMargin/ConfirmVBox/ConfirmBody
 @onready var _confirm_new_dynasty_button: Button = %ConfirmNewDynastyButton
 @onready var _cancel_new_dynasty_button: Button = %CancelNewDynastyButton
 
@@ -56,6 +60,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_showcase_dwarf()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		refresh_localization()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -98,11 +104,21 @@ func set_sound_enabled(enabled: bool) -> void:
 		_refresh_sound_button()
 
 
+func set_locale(_active_locale: String) -> void:
+	refresh_localization()
+
+
+func refresh_localization() -> void:
+	if not is_node_ready():
+		return
+	_refresh_view()
+
+
 func _refresh_view() -> void:
 	if _title_label != null:
-		_title_label.text = "DWARFCRAFT"
+		_title_label.text = L10n.t(&"UI_MENU_TITLE", "DWARFCRAFT")
 	if _subtitle_label != null:
-		_subtitle_label.text = "«Три хода, борода и честь таверны»"
+		_subtitle_label.text = L10n.t(&"UI_MENU_SUBTITLE", "«Три хода, борода и честь таверны»")
 
 	var display_profile: DwarfProfile = _showcase_profile
 	if display_profile == null and _dynasty != null and _dynasty.active_career != null:
@@ -115,9 +131,9 @@ func _refresh_view() -> void:
 	var has_save: bool = _dynasty != null and _dynasty.active_career != null
 	if not has_save:
 		if _continue_title_label != null:
-			_continue_title_label.text = "Начать династию"
+			_continue_title_label.text = L10n.t(&"UI_MENU_START_DYNASTY", "Начать династию")
 		if _continue_sub_label != null:
-			_continue_sub_label.text = "Новый герой · Пок. #1"
+			_continue_sub_label.text = L10n.t(&"UI_MENU_START_SUB", "Новый герой · Пок. #1")
 		if _new_dynasty_button != null:
 			_new_dynasty_button.visible = false
 	else:
@@ -125,36 +141,68 @@ func _refresh_view() -> void:
 		var stats: CareerStats = career.stats if career.stats != null else CareerStats.new()
 		var gen_num: int = career.get_generation()
 		if _continue_title_label != null:
-			_continue_title_label.text = "Продолжить династию"
+			_continue_title_label.text = L10n.t(&"UI_MENU_CONTINUE_DYNASTY", "Продолжить династию")
 		if _continue_sub_label != null:
 			if career.is_finished():
-				_continue_sub_label.text = "Пок. #%d · Итоги пенсии" % gen_num
+				_continue_sub_label.text = L10n.tf(
+					&"UI_MENU_CONTINUE_RETIREMENT_SUB",
+					[gen_num],
+					"Пок. #%d · Итоги пенсии"
+				)
 			elif stats.draws > 0:
-				_continue_sub_label.text = "Пок. #%d · %dВ–%dП · %dН" % [gen_num, stats.wins, stats.losses, stats.draws]
+				_continue_sub_label.text = L10n.tf(
+					&"UI_MENU_CONTINUE_RECORD_DRAWS_SUB",
+					[gen_num, stats.wins, stats.losses, stats.draws],
+					"Пок. #%d · %dВ–%dП · %dН"
+				)
 			else:
-				_continue_sub_label.text = "Пок. #%d · %dВ–%dП" % [gen_num, stats.wins, stats.losses]
+				_continue_sub_label.text = L10n.tf(
+					&"UI_MENU_CONTINUE_RECORD_SUB",
+					[gen_num, stats.wins, stats.losses],
+					"Пок. #%d · %dВ–%dП"
+				)
 		if _new_dynasty_button != null:
 			_new_dynasty_button.visible = true
+			_new_dynasty_button.text = L10n.t(&"UI_MENU_NEW_DYNASTY", "Новая династия")
 
 	var ancestor_count: int = _dynasty.ancestors.size() if _dynasty != null else 0
 	if _hall_button != null:
-		_hall_button.text = "Зал предков (%d)" % ancestor_count
+		_hall_button.text = L10n.tf(&"UI_MENU_HALL", [ancestor_count], "Зал предков (%d)")
 	if _rules_button != null:
-		_rules_button.text = "Правила"
+		_rules_button.text = L10n.t(&"UI_RULES", "Правила")
+	if _confirm_title_label != null:
+		_confirm_title_label.text = L10n.t(&"UI_MENU_CONFIRM_TITLE", "Начать новую династию?")
+	if _confirm_body_label != null:
+		_confirm_body_label.text = L10n.t(
+			&"UI_MENU_CONFIRM_BODY",
+			"Текущий дварф и весь Зал предков будут сброшены. Начать с 1-го поколения?"
+		)
+	if _cancel_new_dynasty_button != null:
+		_cancel_new_dynasty_button.text = L10n.t(&"UI_MENU_CONFIRM_CANCEL", "Отмена")
+	if _confirm_new_dynasty_button != null:
+		_confirm_new_dynasty_button.text = L10n.t(&"UI_MENU_CONFIRM_OK", "Сбросить и начать")
 
 	_refresh_sound_button()
+	_refresh_language_button()
 	_layout_showcase_dwarf()
 
 
 func _refresh_sound_button() -> void:
 	if _sound_toggle_button == null:
 		return
-	_sound_toggle_button.text = "Звук: ВКЛ" if _sound_enabled else "Звук: ВЫКЛ"
+	_sound_toggle_button.text = L10n.t(&"UI_SOUND_ON", "Звук: ВКЛ") if _sound_enabled else L10n.t(&"UI_SOUND_OFF", "Звук: ВЫКЛ")
 	var bg: Color = Color(0.20, 0.44, 0.34, 0.96) if _sound_enabled else Color(0.24, 0.20, 0.28, 0.96)
 	var border: Color = Color(0.46, 0.88, 0.62, 1.0) if _sound_enabled else Color(0.48, 0.44, 0.56, 1.0)
 	_sound_toggle_button.add_theme_stylebox_override("normal", _make_cartoon_box(bg, border, 3, 12))
 	_sound_toggle_button.add_theme_stylebox_override("hover", _make_cartoon_box(bg.lightened(0.10), COLOR_GOLD, 3, 12))
 	_sound_toggle_button.add_theme_stylebox_override("pressed", _make_cartoon_box(bg.darkened(0.08), COLOR_GOLD, 4, 12))
+
+
+func _refresh_language_button() -> void:
+	if _language_button == null:
+		return
+	var fallback_lang: String = "Lang: ENG" if L10n.get_active_locale() == L10n.LOCALE_EN else "Язык: РУС"
+	_language_button.text = L10n.t(&"UI_LANG_BUTTON", fallback_lang)
 
 
 func _has_dynasty_progress() -> bool:
@@ -209,6 +257,10 @@ func _on_sound_toggle_pressed() -> void:
 	sound_toggled.emit(_sound_enabled)
 
 
+func _on_language_pressed() -> void:
+	locale_toggled.emit()
+
+
 func _load_menu_background() -> void:
 	if _menu_background == null:
 		return
@@ -232,6 +284,8 @@ func _connect_signals() -> void:
 		var _e4: Error = _rules_button.pressed.connect(_on_rules_pressed)
 	if _sound_toggle_button != null:
 		var _e5: Error = _sound_toggle_button.pressed.connect(_on_sound_toggle_pressed)
+	if _language_button != null:
+		var _e5b: Error = _language_button.pressed.connect(_on_language_pressed)
 	if _confirm_new_dynasty_button != null:
 		var _e6: Error = _confirm_new_dynasty_button.pressed.connect(_on_confirm_new_dynasty_pressed)
 	if _cancel_new_dynasty_button != null:
@@ -258,6 +312,10 @@ func _apply_visual_styles() -> void:
 		_rules_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE, 3, 12))
 		_rules_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.26, 0.42, 0.60, 1.0), COLOR_GOLD, 3, 12))
 		_rules_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.16, 0.26, 0.40, 1.0), COLOR_GOLD, 4, 12))
+	if _language_button != null:
+		_language_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.28, 0.24, 0.44, 0.96), Color(0.64, 0.56, 0.84, 1.0), 3, 12))
+		_language_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.36, 0.30, 0.56, 1.0), COLOR_GOLD, 3, 12))
+		_language_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.22, 0.18, 0.36, 1.0), COLOR_GOLD, 4, 12))
 	if _confirm_card != null:
 		_confirm_card.add_theme_stylebox_override("panel", _make_cartoon_box(Color(0.16, 0.12, 0.21, 0.98), COLOR_GOLD, 4, 16))
 	if _cancel_new_dynasty_button != null:

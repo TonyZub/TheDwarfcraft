@@ -171,7 +171,7 @@ text = "Зал предков (0)"
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
 unique_name_in_owner = true
@@ -180,7 +180,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 19
 text = "Правила"
 
 [node name="SoundToggleButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
@@ -190,8 +190,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 19
 text = "Звук: ВКЛ"
+
+[node name="LanguageButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 19
+text = "Язык: РУС"
 
 [node name="NewDynastyConfirmOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
