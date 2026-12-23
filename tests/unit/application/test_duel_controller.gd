@@ -1148,3 +1148,13 @@ func test_export_presets_web_config_is_single_threaded_without_coop_coep() -> vo
 	assert_false(bool(cfg.get_value("preset.0.options", "variant/extensions_support", true)))
 	assert_eq(int(cfg.get_value("preset.0.options", "html/canvas_resize_policy", -1)), 2)
 	assert_eq(int(cfg.get_value("preset.0.options", "progressive_web_app/orientation", -1)), 2)
+	if bool(cfg.get_value("preset.0.options", "vram_texture_compression/for_mobile", false)):
+		assert_true(
+			bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc", false)),
+			"Web export with for_mobile=true requires rendering/textures/vram_compression/import_etc2_astc=true"
+		)
+	if bool(cfg.get_value("preset.0.options", "vram_texture_compression/for_desktop", false)):
+		assert_true(
+			bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_s3tc_bptc", false)),
+			"Web export with for_desktop=true requires rendering/textures/vram_compression/import_s3tc_bptc=true"
+		)
