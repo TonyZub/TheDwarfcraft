@@ -48,6 +48,7 @@ func test_load_returns_defaults_when_missing() -> void:
 	assert_eq(loaded.schema_version, SettingsStore.SCHEMA_VERSION)
 	assert_true(loaded.sound_enabled, "Default sound_enabled must be true")
 	assert_approx_eq(loaded.sfx_volume, 0.8, 0.0001, "Default sfx_volume must be 0.8")
+	assert_eq(loaded.locale, SettingsStore.DEFAULT_LOCALE, "Default locale must be 'auto'")
 	assert_false(store.has_settings(), "load_settings must not create file when missing")
 
 
@@ -127,3 +128,29 @@ func test_override_priority_and_rejects_non_user_paths() -> void:
 	var bad_traversal: SettingsStore = SettingsStore.new("user://../escape.json")
 	assert_eq(bad_traversal.save_settings(sample), ERR_INVALID_PARAMETER, "Path traversal must be rejected")
 	assert_eq(default_store.save_settings(null), ERR_INVALID_PARAMETER, "Null SettingsData must be rejected")
+
+
+func test_locale_roundtrip_normalization_and_backward_compatibility() -> void:
+	# 1. Старый settings.json из Stage 4 без поля locale загружается с locale="auto".
+	var legacy_store: SettingsStore = _make_isolated_store("legacy_v1_no_locale")
+	_write_raw(legacy_store.get_settings_path(), '{"schema_version": 1, "sound_enabled": false, "sfx_volume": 0.5}')
+	var legacy: SettingsStore.SettingsData = legacy_store.load_settings()
+	assert_not_null(legacy)
+	assert_false(legacy.sound_enabled)
+	assert_approx_eq(legacy.sfx_volume, 0.5, 0.0001)
+	assert_eq(legacy.locale, SettingsStore.DEFAULT_LOCALE, "Legacy settings.json without locale must default to 'auto'")
+
+	# 2. Сохранение и нормализация валидных/невалидных кодов локали.
+	var store: SettingsStore = _make_isolated_store("locale_roundtrip")
+	var data: SettingsStore.SettingsData = SettingsStore.SettingsData.new()
+	data.locale = "  EN "
+	assert_eq(store.save_settings(data), OK)
+	assert_eq(store.load_settings().locale, "en", "Locale '  EN ' must normalize and persist as 'en'")
+
+	data.locale = "RU"
+	assert_eq(store.save_settings(data), OK)
+	assert_eq(store.load_settings().locale, "ru", "Locale 'RU' must normalize and persist as 'ru'")
+
+	data.locale = "fr_FR"
+	assert_eq(store.save_settings(data), OK)
+	assert_eq(store.load_settings().locale, "auto", "Unsupported locale must normalize safely to 'auto'")

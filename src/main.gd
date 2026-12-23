@@ -88,6 +88,7 @@ func _ready() -> void:
 
 	_settings_store = SettingsStore.new(settings_path)
 	_settings = _settings_store.load_settings()
+	var _init_locale: String = L10n.set_locale(_settings.locale)
 
 	_sfx = AudioSfxManager.new()
 	_sfx.name = "AudioSfxManager"
@@ -121,6 +122,7 @@ func _ready() -> void:
 		_mount_stage4_screens()
 	_mount_rules_overlay()
 	_sync_sound_ui_state()
+	_sync_locale_ui_state()
 
 	if _active_mode == AppMode.CAREER:
 		if forced_mode == AppMode.AUTO and not skip_main_menu and _main_menu_screen != null:
@@ -174,6 +176,14 @@ func is_sound_enabled() -> bool:
 	return _settings.sound_enabled if _settings != null else true
 
 
+func get_locale_setting() -> String:
+	return _settings.locale if _settings != null else SettingsStore.DEFAULT_LOCALE
+
+
+func get_active_locale() -> String:
+	return L10n.get_active_locale()
+
+
 func is_rules_overlay_open() -> bool:
 	return _rules_open
 
@@ -221,6 +231,27 @@ func set_sound_enabled(enabled: bool) -> void:
 	_sync_sound_ui_state()
 	if enabled and _sfx != null:
 		var _played: bool = _sfx.play_sfx(AudioSfxManager.SFX_UI_TAP)
+
+
+func set_locale(locale_code: String) -> String:
+	if _settings == null:
+		_settings = SettingsStore.SettingsData.new()
+	var normalized: String = L10n.normalize_setting_locale(locale_code)
+	_settings.locale = normalized
+	var active: String = L10n.set_locale(normalized)
+	if persistence_enabled:
+		if _settings_store == null:
+			_settings_store = SettingsStore.new(settings_path)
+		var save_err: Error = _settings_store.save_settings(_settings)
+		if save_err != OK:
+			push_warning("Main: failed to save locale setting to '%s' (err=%d)" % [_settings_store.get_settings_path(), save_err])
+	_sync_locale_ui_state()
+	return active
+
+
+func toggle_locale() -> String:
+	var next_locale: String = L10n.LOCALE_EN if get_active_locale() == L10n.LOCALE_RU else L10n.LOCALE_RU
+	return set_locale(next_locale)
 
 
 func set_core_lab_mode(enabled: bool = true) -> void:
@@ -753,6 +784,27 @@ func _sync_sound_ui_state() -> void:
 		var _r2: Variant = _duel_screen.call(&"set_sound_enabled", enabled)
 
 
+func _sync_locale_ui_state() -> void:
+	var active_locale: String = get_active_locale()
+	var screens: Array[Control] = [
+		_main_menu_screen,
+		_birth_screen,
+		_duel_screen,
+		_retirement_screen,
+		_hall_screen,
+		_rules_overlay,
+	]
+	for screen: Control in screens:
+		if screen == null:
+			continue
+		if screen.has_method(&"set_locale"):
+			var _r1: Variant = screen.call(&"set_locale", active_locale)
+		elif screen.has_method(&"refresh_localization"):
+			var _r2: Variant = screen.call(&"refresh_localization")
+	if _screen_state == ScreenState.FALLBACK:
+		_update_fallback_status()
+
+
 func _play_ui_tap() -> void:
 	if _sfx != null:
 		var _played: bool = _sfx.play_sfx(AudioSfxManager.SFX_UI_TAP)
@@ -870,6 +922,8 @@ func _try_mount_duel_screen() -> bool:
 	_connect_if_signal(screen, &"rules_requested", _on_rules_requested, false)
 	_connect_if_signal(screen, &"menu_requested", _on_menu_requested, false)
 	_connect_if_signal(screen, &"sound_toggled", _on_sound_toggled, false)
+	_connect_if_signal(screen, &"locale_toggled", _on_locale_toggled, false)
+	_connect_if_signal(screen, &"locale_selected", _on_locale_selected, false)
 
 	return true
 
@@ -883,6 +937,7 @@ func _mount_career_screens() -> void:
 			_connect_if_signal(birth, &"enter_tavern_requested", _on_enter_tavern_requested, false)
 			_connect_if_signal(birth, &"menu_requested", _on_menu_requested, false)
 			_connect_if_signal(birth, &"rules_requested", _on_rules_requested, false)
+			_connect_if_signal(birth, &"locale_toggled", _on_locale_toggled, false)
 
 	if _retirement_screen == null and ResourceLoader.exists(RETIREMENT_SCREEN_SCENE_PATH):
 		var retirement: Control = _instantiate_control_scene(RETIREMENT_SCREEN_SCENE_PATH, "RetirementScreen")
@@ -891,6 +946,7 @@ func _mount_career_screens() -> void:
 			_retirement_screen = retirement
 			_connect_if_signal(retirement, &"inheritance_confirmed", _on_inheritance_confirmed, false)
 			_connect_if_signal(retirement, &"menu_requested", _on_menu_requested, false)
+			_connect_if_signal(retirement, &"locale_toggled", _on_locale_toggled, false)
 
 
 func _mount_stage4_screens() -> void:
@@ -904,6 +960,8 @@ func _mount_stage4_screens() -> void:
 			_connect_if_signal(menu, &"hall_requested", _on_hall_requested, false)
 			_connect_if_signal(menu, &"rules_requested", _on_rules_requested, false)
 			_connect_if_signal(menu, &"sound_toggled", _on_sound_toggled, false)
+			_connect_if_signal(menu, &"locale_toggled", _on_locale_toggled, false)
+			_connect_if_signal(menu, &"locale_selected", _on_locale_selected, false)
 
 	if _hall_screen == null and ResourceLoader.exists(HALL_OF_ANCESTORS_SCENE_PATH):
 		var hall: Control = _instantiate_control_scene(HALL_OF_ANCESTORS_SCENE_PATH, "HallOfAncestorsScreen")
@@ -911,6 +969,7 @@ func _mount_stage4_screens() -> void:
 			hall.visible = false
 			_hall_screen = hall
 			_connect_if_signal(hall, &"back_requested", _on_menu_requested, false)
+			_connect_if_signal(hall, &"locale_toggled", _on_locale_toggled, false)
 
 
 func _mount_rules_overlay() -> void:
@@ -992,6 +1051,16 @@ func _on_rules_overlay_closed() -> void:
 
 func _on_sound_toggled(enabled: bool) -> void:
 	set_sound_enabled(enabled)
+
+
+func _on_locale_toggled() -> void:
+	_play_ui_tap()
+	var _active: String = toggle_locale()
+
+
+func _on_locale_selected(locale_code: String) -> void:
+	_play_ui_tap()
+	var _active: String = set_locale(locale_code)
 
 
 func _on_enter_tavern_requested() -> void:

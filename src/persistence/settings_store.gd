@@ -1,26 +1,37 @@
 class_name SettingsStore
 extends RefCounted
 ## Версионированное локальное хранилище пользовательских настроек (user://settings.json, schema_version = 1).
-## Хранится отдельно от user://career_save.json, чтобы сброс династии не сбрасывал настройки звука.
-## Контракт: docs/architecture/stage4-pve-mvp-contract.md (§2), DEC-004.
+## Хранится отдельно от user://career_save.json, чтобы сброс династии не сбрасывал настройки звука и языка.
+## Контракты: docs/architecture/stage4-pve-mvp-contract.md (§2), docs/architecture/l10n-contract.md (§2), DEC-004.
 
 const SCHEMA_VERSION: int = 1
 const DEFAULT_SETTINGS_PATH: String = "user://settings.json"
+const DEFAULT_LOCALE: String = "auto"
+const VALID_LOCALES: Array[String] = ["auto", "ru", "en"]
 
 ## Перекрывает DEFAULT_SETTINGS_PATH во время автотестов, чтобы не задевать реальные настройки игрока.
 static var test_settings_path_override: String = ""
+
+
+static func normalize_locale(code: String) -> String:
+	var cleaned: String = code.strip_edges().to_lower()
+	if VALID_LOCALES.has(cleaned):
+		return cleaned
+	return DEFAULT_LOCALE
 
 
 class SettingsData extends RefCounted:
 	var schema_version: int = SCHEMA_VERSION
 	var sound_enabled: bool = true
 	var sfx_volume: float = 0.8
+	var locale: String = DEFAULT_LOCALE
 
 	func clone() -> SettingsData:
 		var copy: SettingsData = SettingsData.new()
 		copy.schema_version = schema_version
 		copy.sound_enabled = sound_enabled
 		copy.sfx_volume = clampf(sfx_volume, 0.0, 1.0)
+		copy.locale = SettingsStore.normalize_locale(locale)
 		return copy
 
 	func to_dict() -> Dictionary:
@@ -28,6 +39,7 @@ class SettingsData extends RefCounted:
 			"schema_version": SCHEMA_VERSION,
 			"sound_enabled": sound_enabled,
 			"sfx_volume": clampf(sfx_volume, 0.0, 1.0),
+			"locale": SettingsStore.normalize_locale(locale),
 		}
 
 	static func from_dict(data: Dictionary) -> SettingsData:
@@ -47,6 +59,10 @@ class SettingsData extends RefCounted:
 		var vol_type: int = typeof(vol_raw)
 		if vol_type == TYPE_FLOAT or vol_type == TYPE_INT:
 			result.sfx_volume = clampf(float(vol_raw), 0.0, 1.0)
+
+		var locale_raw: Variant = data.get("locale", DEFAULT_LOCALE)
+		if locale_raw is String:
+			result.locale = SettingsStore.normalize_locale(locale_raw as String)
 		return result
 
 
