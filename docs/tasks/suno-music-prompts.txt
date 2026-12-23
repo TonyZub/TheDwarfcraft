@@ -1,0 +1,37 @@
+================================================================
+DWARFCRAFT — ПРОМПТЫ ДЛЯ SUNO (BGM: 3 ТРЕКА, v2 — ЛЁГКИЕ АКУСТИЧЕСКИЕ)
+================================================================
+Общие настройки в Suno для ВСЕХ 3 треков:
+  - Режим: Custom -> ВКЛЮЧИТЬ тумблер "Instrumental" (строго без вокала!)
+  - ПОЛЕ "Exclude Styles" (обязательно вставить для всех 3 треков!):
+    electric guitar, distortion, rock, metal, aggressive drums, heavy percussion, dark, epic trailer, dubstep, vocals
+  - Желаемая длина после обрезки под петлю: 60–90 сек
+  - Формат для проекта: OGG Vorbis (.ogg), 96 kbps, 44.1 kHz, стерео
+  - Папка в проекте: assets/audio/music/
+
+----------------------------------------------------------------
+1. МЕНЮ, РОЖДЕНИЕ, ЗАЛ ПРЕДКОВ, ПЕНСИЯ
+   Файл: assets/audio/music/bgm_menu.ogg
+   Темп: 95–105 BPM, уютный фолк-лобби
+----------------------------------------------------------------
+cozy playful dwarven tavern folk, instrumental, acoustic lute, warm accordion, gentle fiddle, soft hand drum, upright bass, cheerful cartoon medieval lobby loop, lighthearted acoustic melody, no vocals
+
+----------------------------------------------------------------
+2. БОЙ — ЗАКРЫТЫЕ АРЕНЫ (Таверна, Пивоварня)
+   Файл: assets/audio/music/bgm_brawl_tavern.ogg
+   Темп: 115–122 BPM, весёлая шуточная тавернская потасовка (без агрессии!)
+----------------------------------------------------------------
+lighthearted comedic tavern folk jig, playful cartoon fantasy game music, purely acoustic, bouncy accordion, mischievous fiddle, plucking lute, upright bass, soft tambourine and light wooden claps, Hearthstone tavern vibe, cheerful upbeat loop, no vocals
+
+----------------------------------------------------------------
+3. БОЙ — ОТКРЫТЫЕ АРЕНЫ (Двор таверны, Горный мост)
+   Файл: assets/audio/music/bgm_brawl_stone.ogg
+   Темп: 112–120 BPM, бодрый сказочно-приключенческий акустический фолк (без рока и гитар!)
+----------------------------------------------------------------
+upbeat whimsical medieval village folk, playful cartoon RPG duel music, purely acoustic, jaunty acoustic mandolin, cheerful accordion, bright tin whistle, bouncy pizzicato strings, light snare brush and soft frame drum, sunny fairytale festival vibe, clean loop, no vocals
+
+----------------------------------------------------------------
+ШПАРГАЛКА КОНВЕРТАЦИИ (если скачаете WAV или MP3 из Suno)
+----------------------------------------------------------------
+ffmpeg -i input.wav -t 75 -c:a libvorbis -b:a 96k -ar 44100 -ac 2 assets/audio/music/bgm_menu.ogg
+(Если у вас нет ffmpeg — просто закиньте сырые файлы в папку или скажите мне, мы сами обрежем и сконвертируем.)
