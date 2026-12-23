@@ -188,6 +188,7 @@ func _run_single_test(suite: TestCase, method_name: String) -> void:
 	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
 	L10n.test_system_locale_override = TEST_SYSTEM_LOCALE_OVERRIDE
 	var _loc: String = L10n.set_locale(L10n.LOCALE_AUTO)
+	WebGhostLink.test_url_override = ""
 	suite.before_each()
 	var _call_result: Variant = suite.call(method_name)
 	suite.after_each()
@@ -211,6 +212,7 @@ func _setup_isolated_save_store() -> void:
 	SettingsStore.test_settings_path_override = TEST_SETTINGS_PATH_OVERRIDE
 	L10n.test_system_locale_override = TEST_SYSTEM_LOCALE_OVERRIDE
 	var _loc: String = L10n.set_locale(L10n.LOCALE_AUTO)
+	WebGhostLink.test_url_override = ""
 	_clear_isolated_save_files()
 
 
@@ -219,6 +221,7 @@ func _cleanup_isolated_save_store() -> void:
 	CareerSaveStore.test_save_path_override = ""
 	SettingsStore.test_settings_path_override = ""
 	L10n.test_system_locale_override = ""
+	WebGhostLink.test_url_override = ""
 
 
 func _clear_isolated_save_files() -> void:
