@@ -906,6 +906,16 @@ theme_override_font_sizes/font_size = 19
 text = "Торвальд: 50/75 HP"
 horizontal_alignment = 1
 
+[node name="GhostFinishNoteLabel" type="Label" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Бой с призраком · карьера не изменена"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="RematchButton" type="Button" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 82)
@@ -914,6 +924,16 @@ theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 26
 text = "СЛЕДУЮЩИЙ БОЙ  [Enter]"
+
+[node name="FinishMenuButton" type="Button" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "В МЕНЮ"
 
 [node name="RetirementButton" type="Button" parent="FinishOverlay/FinishCenter/FinishCard/FinishMargin/FinishVBox"]
 unique_name_in_owner = true

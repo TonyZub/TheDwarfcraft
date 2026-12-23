@@ -120,7 +120,9 @@ const COLOR_SP_GAIN: Color = Color(1.0, 0.86, 0.34, 1.0)
 @onready var _finish_title_label: Label = %FinishTitleLabel
 @onready var _finish_reason_label: Label = %FinishReasonLabel
 @onready var _finish_summary_label: Label = %FinishSummaryLabel
+@onready var _ghost_finish_note_label: Label = %GhostFinishNoteLabel
 @onready var _rematch_button: Button = %RematchButton
+@onready var _finish_menu_button: Button = %FinishMenuButton
 @onready var _retirement_button: Button = %RetirementButton
 @onready var _new_dwarf_button: Button = %NewDwarfButton
 
@@ -128,6 +130,7 @@ var _controller: DuelController = null
 var _config: BalanceConfig = null
 var _last_state: DuelState = null
 var _career_context: CareerState = null
+var _ghost_context: GhostChallenge = null
 var _available_actions: Array[StringName] = []
 var _locked_action: StringName = &""
 var _player_ability_id: StringName = &""
@@ -141,6 +144,9 @@ var _last_opponent_action_id: StringName = &""
 var _last_display_round: int = 1
 var _last_finish_outcome: DuelState.Outcome = DuelState.Outcome.NONE
 var _last_finish_end_reason: DuelState.EndReason = DuelState.EndReason.NONE
+var _last_banner_mode: StringName = &""
+var _last_banner_round: int = 1
+var _last_banner_rage: int = 0
 var _presentation_tween: Tween = null
 var _banner_tween: Tween = null
 var _timer_fill_style: StyleBoxFlat = null
@@ -190,12 +196,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _finish_overlay != null and _finish_overlay.visible:
 		if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER or key_event.keycode == KEY_SPACE:
-			if _career_context != null and _career_context.is_finished():
+			if _ghost_context != null:
+				_on_rematch_pressed()
+			elif _career_context != null and _career_context.is_finished():
 				_on_retirement_pressed()
 			else:
 				_on_rematch_pressed()
 			get_viewport().set_input_as_handled()
-		elif key_event.keycode == KEY_R and _is_variation_ui and _career_context == null:
+		elif key_event.keycode == KEY_ESCAPE and _ghost_context != null:
+			_on_finish_menu_pressed()
+			get_viewport().set_input_as_handled()
+		elif key_event.keycode == KEY_R and _is_variation_ui and _career_context == null and _ghost_context == null:
 			_on_new_dwarf_pressed()
 			get_viewport().set_input_as_handled()
 		return
@@ -225,6 +236,16 @@ func set_career_context(career: CareerState) -> void:
 		_refresh_career_ui()
 
 
+func set_ghost_context(challenge: GhostChallenge) -> void:
+	_ghost_context = challenge.clone() if challenge != null else null
+	if is_node_ready():
+		_refresh_career_ui()
+		if _last_state != null:
+			_refresh_hud_from_state(_last_state, _last_display_round)
+		if _finish_overlay != null and _finish_overlay.visible and _last_state != null:
+			_show_finish_overlay(_last_state, _last_finish_outcome, _last_finish_end_reason)
+
+
 func set_sound_enabled(enabled: bool) -> void:
 	_sound_enabled = enabled
 	if is_node_ready():
@@ -248,10 +269,38 @@ func refresh_localization() -> void:
 		_refresh_hud_from_state(_last_state, _last_display_round)
 		_refresh_history(_last_state)
 	_refresh_opponent_ready_label()
+	_refresh_banner_localization()
 	_update_action_button_descriptions()
 	_update_action_buttons()
 	if _finish_overlay != null and _finish_overlay.visible and _last_state != null:
 		_show_finish_overlay(_last_state, _last_finish_outcome, _last_finish_end_reason)
+
+
+func _refresh_banner_localization() -> void:
+	if _last_banner_mode == &"start":
+		_set_outcome_banner(
+			L10n.t(&"UI_DUEL_START_TITLE", "Бой начался! Выберите действие"),
+			(
+				L10n.t(&"UI_DUEL_START_SUB_CORE", "Удар > Насмешка > Защита > Удар")
+				if not _is_variation_ui
+				else L10n.t(&"UI_DUEL_START_SUB_VAR", "Тап по пассиву/активке в карточке показывает описание")
+			),
+			Color(0.95, 0.80, 0.36, 1.0)
+		)
+	elif _last_banner_mode == &"select":
+		var hotkeys_hint: String = "1 / 2 / 3 / 4" if _is_variation_ui else "1 / 2 / 3"
+		if _last_banner_rage > 0:
+			_set_outcome_banner(
+				L10n.tf(&"UI_DUEL_SELECT_RAGE_TITLE", [_last_banner_round, _last_banner_rage], "Раунд %d — ЯРОСТЬ +%d урона!"),
+				L10n.tf(&"UI_DUEL_SELECT_HINT", [hotkeys_hint], "Нажмите действие (%s) — ввод в 1 касание"),
+				Color(1.0, 0.48, 0.22, 1.0)
+			)
+		else:
+			_set_outcome_banner(
+				L10n.tf(&"UI_DUEL_SELECT_TITLE", [_last_banner_round], "Раунд %d — выберите действие!"),
+				L10n.tf(&"UI_DUEL_SELECT_HINT", [hotkeys_hint], "Нажмите действие (%s) — ввод в 1 касание"),
+				Color(0.76, 0.82, 0.94, 1.0)
+			)
 
 
 func _apply_static_texts() -> void:
@@ -375,15 +424,8 @@ func _on_duel_started(state: DuelState, config: BalanceConfig) -> void:
 	_update_action_buttons()
 	_last_opponent_action_id = &""
 	_refresh_opponent_ready_label()
-	_set_outcome_banner(
-		L10n.t(&"UI_DUEL_START_TITLE", "Бой начался! Выберите действие"),
-		(
-			L10n.t(&"UI_DUEL_START_SUB_CORE", "Удар > Насмешка > Защита > Удар")
-			if not _is_variation_ui
-			else L10n.t(&"UI_DUEL_START_SUB_VAR", "Тап по пассиву/активке в карточке показывает описание")
-		),
-		Color(0.95, 0.80, 0.36, 1.0)
-	)
+	_last_banner_mode = &"start"
+	_refresh_banner_localization()
 
 
 func _on_phase_changed(new_phase: DuelController.Phase, _old_phase: DuelController.Phase) -> void:
@@ -434,19 +476,10 @@ func _on_round_opened(round_index: int, available_player_actions: Array[StringNa
 
 	if round_index > 1:
 		var rage_now: int = _last_state.rage_bonus_damage if _last_state != null else 0
-		var hotkeys_hint: String = "1 / 2 / 3 / 4" if _is_variation_ui else "1 / 2 / 3"
-		if rage_now > 0:
-			_set_outcome_banner(
-				L10n.tf(&"UI_DUEL_SELECT_RAGE_TITLE", [round_index, rage_now], "Раунд %d — ЯРОСТЬ +%d урона!"),
-				L10n.tf(&"UI_DUEL_SELECT_HINT", [hotkeys_hint], "Нажмите действие (%s) — ввод в 1 касание"),
-				Color(1.0, 0.48, 0.22, 1.0)
-			)
-		else:
-			_set_outcome_banner(
-				L10n.tf(&"UI_DUEL_SELECT_TITLE", [round_index], "Раунд %d — выберите действие!"),
-				L10n.tf(&"UI_DUEL_SELECT_HINT", [hotkeys_hint], "Нажмите действие (%s) — ввод в 1 касание"),
-				Color(0.76, 0.82, 0.94, 1.0)
-			)
+		_last_banner_mode = &"select"
+		_last_banner_round = round_index
+		_last_banner_rage = rage_now
+		_refresh_banner_localization()
 
 
 func _on_selection_timer_updated(time_left_sec: float, duration_sec: float) -> void:
@@ -564,6 +597,12 @@ func _on_rules_pressed() -> void:
 
 
 func _on_menu_pressed() -> void:
+	menu_requested.emit()
+
+
+func _on_finish_menu_pressed() -> void:
+	if _finish_overlay != null:
+		_finish_overlay.visible = false
 	menu_requested.emit()
 
 
@@ -764,6 +803,7 @@ func _present_round_outcome(result: RoundResult) -> void:
 	var title_text: String = str(banner_data.get("title", L10n.tf(&"UI_DUEL_LOG_ROUND_DONE", [result.resolved_round_index], "Раунд %d завершён")))
 	var detail_text: String = str(banner_data.get("detail", ""))
 	var accent_col: Color = banner_data.get("color", Color(0.95, 0.82, 0.38, 1.0)) as Color
+	_last_banner_mode = &"custom"
 	_set_outcome_banner(title_text, detail_text, accent_col)
 
 
@@ -946,7 +986,7 @@ func _update_round_and_rage(round_index: int, rage_bonus: int) -> void:
 
 func _update_fighter_card(
 	fighter: CombatantState,
-	_is_player: bool,
+	is_player: bool,
 	current_round: int,
 	name_lbl: Label,
 	bot_style_lbl: Label,
@@ -959,11 +999,30 @@ func _update_fighter_card(
 	passives_box: VBoxContainer
 ) -> void:
 	if name_lbl != null:
-		name_lbl.text = L10n.dwarf_display_name(fighter.display_name)
+		if not is_player and _ghost_context != null:
+			var ghost_raw: String = (
+				_ghost_context.display_name
+				if not _ghost_context.display_name.is_empty()
+				else fighter.display_name
+			)
+			name_lbl.text = L10n.tf(
+				&"UI_GHOST_OPPONENT_NAME",
+				[L10n.dwarf_display_name(ghost_raw)],
+				"Призрак: %s"
+			)
+		else:
+			name_lbl.text = L10n.dwarf_display_name(fighter.display_name)
 	if bot_style_lbl != null:
-		var bot_strategy_id: StringName = _controller.get_bot_strategy_id() if _controller != null else &""
-		var bot_fallback: String = _controller.get_bot_display_name() if _controller != null else ""
-		bot_style_lbl.text = L10n.bot_name(bot_strategy_id, bot_fallback)
+		if not is_player and _ghost_context != null:
+			bot_style_lbl.text = L10n.tf(
+				&"UI_GHOST_OPPONENT_BADGE",
+				[_ghost_context.generation, _ghost_context.wins, _ghost_context.losses],
+				"Призрак · Пок. #%d · %dВ–%dП"
+			)
+		else:
+			var bot_strategy_id: StringName = _controller.get_bot_strategy_id() if _controller != null else &""
+			var bot_fallback: String = _controller.get_bot_display_name() if _controller != null else ""
+			bot_style_lbl.text = L10n.bot_name(bot_strategy_id, bot_fallback)
 		bot_style_lbl.visible = true
 
 	if hp_bar != null:
@@ -1319,13 +1378,25 @@ func _show_finish_overlay(
 
 	if _finish_summary_label != null and final_state != null and final_state.fighter_a != null and final_state.fighter_b != null:
 		var rounds_played: int = final_state.history.size()
+		var opp_name_display: String = L10n.dwarf_display_name(final_state.fighter_b.display_name)
+		if _ghost_context != null:
+			var ghost_raw: String = (
+				_ghost_context.display_name
+				if not _ghost_context.display_name.is_empty()
+				else final_state.fighter_b.display_name
+			)
+			opp_name_display = L10n.tf(
+				&"UI_GHOST_OPPONENT_NAME",
+				[L10n.dwarf_display_name(ghost_raw)],
+				"Призрак: %s"
+			)
 		_finish_summary_label.text = L10n.tf(
 			&"UI_DUEL_FINISH_SUMMARY",
 			[
 				L10n.dwarf_display_name(final_state.fighter_a.display_name),
 				final_state.fighter_a.hp,
 				final_state.fighter_a.stats.max_hp,
-				L10n.dwarf_display_name(final_state.fighter_b.display_name),
+				opp_name_display,
 				final_state.fighter_b.hp,
 				final_state.fighter_b.stats.max_hp,
 				rounds_played,
@@ -1337,7 +1408,8 @@ func _show_finish_overlay(
 
 
 func _refresh_career_ui() -> void:
-	var has_career: bool = _career_context != null
+	var is_ghost: bool = _ghost_context != null
+	var has_career: bool = _career_context != null and not is_ghost
 	if _career_badge_panel != null:
 		_career_badge_panel.visible = has_career
 	if has_career and _career_badge_label != null:
@@ -1357,32 +1429,46 @@ func _refresh_career_ui() -> void:
 			)
 
 	if _header_reroll_button != null:
-		_header_reroll_button.visible = _is_variation_ui and not has_career
+		_header_reroll_button.visible = _is_variation_ui and not has_career and not is_ghost
 	if _menu_button != null:
-		_menu_button.visible = has_career
+		_menu_button.visible = has_career or is_ghost
 	if _new_dwarf_button != null:
-		_new_dwarf_button.visible = _is_variation_ui and not has_career
+		_new_dwarf_button.visible = _is_variation_ui and not has_career and not is_ghost
 
 	_update_finish_overlay_buttons()
 
 
 func _update_finish_overlay_buttons() -> void:
-	var has_career: bool = _career_context != null
+	var is_ghost: bool = _ghost_context != null
+	var has_career: bool = _career_context != null and not is_ghost
 	var career_done: bool = has_career and _career_context.is_finished()
 
+	if _ghost_finish_note_label != null:
+		_ghost_finish_note_label.visible = is_ghost
+		if is_ghost:
+			_ghost_finish_note_label.text = L10n.t(
+				&"UI_GHOST_FINISH_NOTE",
+				"Бой с призраком · карьера не изменена"
+			)
+	if _finish_menu_button != null:
+		_finish_menu_button.visible = is_ghost
+		if is_ghost:
+			_finish_menu_button.text = L10n.t(&"UI_GHOST_BTN_BACK_MENU", "В МЕНЮ")
 	if _retirement_button != null:
-		_retirement_button.visible = career_done
+		_retirement_button.visible = career_done and not is_ghost
 		_retirement_button.text = L10n.t(&"UI_DUEL_BTN_CAREER_SUMMARY", "ИТОГИ КАРЬЕРЫ  [Enter]")
 	if _rematch_button != null:
-		_rematch_button.visible = not career_done
-		if has_career:
+		_rematch_button.visible = is_ghost or not career_done
+		if is_ghost:
+			_rematch_button.text = L10n.t(&"UI_GHOST_BTN_REMATCH", "РЕВАНШ  [Enter]")
+		elif has_career:
 			_rematch_button.text = L10n.t(&"UI_DUEL_BTN_NEXT_OPPONENT", "СЛЕДУЮЩИЙ СОПЕРНИК  [Enter]")
 		elif _is_variation_ui:
 			_rematch_button.text = L10n.t(&"UI_DUEL_BTN_NEXT_DUEL", "СЛЕДУЮЩИЙ БОЙ  [Enter]")
 		else:
 			_rematch_button.text = L10n.t(&"UI_DUEL_BTN_REMATCH", "ЕЩЁ БОЙ  [Enter]")
 	if _new_dwarf_button != null:
-		_new_dwarf_button.visible = _is_variation_ui and not has_career
+		_new_dwarf_button.visible = _is_variation_ui and not has_career and not is_ghost
 
 	if _finish_overlay != null and _finish_overlay.visible and is_visible_in_tree():
 		if career_done and _retirement_button != null:
@@ -1498,6 +1584,11 @@ func _apply_visual_styles() -> void:
 		_rematch_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
 		_rematch_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.18, 0.54, 0.30, 1.0), COLOR_LOCKED_BORDER, 5, 14))
 		_rematch_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+	if _finish_menu_button != null:
+		_finish_menu_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.26, 0.22, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
+		_finish_menu_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.36, 0.30, 0.52, 1.0), COLOR_LOCKED_BORDER, 4, 14))
+		_finish_menu_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.20, 0.16, 0.30, 1.0), COLOR_LOCKED_BORDER, 5, 14))
+		_finish_menu_button.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.36, 0.30, 0.52, 1.0), COLOR_LOCKED_BORDER, 4, 14))
 	if _retirement_button != null:
 		_retirement_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.84, 0.56, 0.16, 1.0), COLOR_OUTLINE, 4, 14))
 		_retirement_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.94, 0.66, 0.22, 1.0), COLOR_LOCKED_BORDER, 4, 14))
@@ -1578,6 +1669,8 @@ func _connect_ui_signals() -> void:
 		var _e4: Error = _ability_button.pressed.connect(_on_ability_pressed)
 	if _rematch_button != null:
 		var _e5: Error = _rematch_button.pressed.connect(_on_rematch_pressed)
+	if _finish_menu_button != null:
+		var _e5a: Error = _finish_menu_button.pressed.connect(_on_finish_menu_pressed)
 	if _retirement_button != null:
 		var _e5b: Error = _retirement_button.pressed.connect(_on_retirement_pressed)
 	if _new_dwarf_button != null:

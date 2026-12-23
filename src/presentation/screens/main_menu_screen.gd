@@ -9,11 +9,15 @@ signal hall_requested
 signal rules_requested
 signal sound_toggled(enabled: bool)
 signal locale_toggled
+signal ghost_duel_requested(challenge: GhostChallenge)
 
 const TAVERN_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
+const DEFAULT_CATALOG_PATH: String = "res://content/parts/dwarf_part_catalog.tres"
+const DEFAULT_BALANCE_PATH: String = "res://content/balance/variation_balance.tres"
 const BASE_MARGIN_PX: int = 18
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
 const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
+const COLOR_GHOST_CYAN: Color = Color(0.42, 0.82, 0.96, 1.0)
 
 @onready var _menu_background: TextureRect = %MenuBackground
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
@@ -27,6 +31,7 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 @onready var _continue_sub_label: Label = %ContinueSubLabel
 @onready var _new_dynasty_button: Button = %NewDynastyButton
 @onready var _hall_button: Button = %HallButton
+@onready var _ghost_duel_button: Button = %GhostDuelButton
 @onready var _rules_button: Button = %RulesButton
 @onready var _sound_toggle_button: Button = %SoundToggleButton
 @onready var _language_button: Button = %LanguageButton
@@ -38,9 +43,31 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 @onready var _confirm_new_dynasty_button: Button = %ConfirmNewDynastyButton
 @onready var _cancel_new_dynasty_button: Button = %CancelNewDynastyButton
 
+@onready var _ghost_overlay: ColorRect = %GhostChallengeOverlay
+@onready var _ghost_card: PanelContainer = %GhostChallengeCard
+@onready var _ghost_dialog_title_label: Label = %GhostDialogTitleLabel
+@onready var _ghost_dialog_hint_label: Label = %GhostDialogHintLabel
+@onready var _ghost_code_input: LineEdit = %GhostCodeInput
+@onready var _paste_ghost_button: Button = %PasteGhostButton
+@onready var _ghost_error_label: Label = %GhostErrorLabel
+@onready var _ghost_preview_card: PanelContainer = %GhostPreviewCard
+@onready var _ghost_preview_stage: Control = %GhostPreviewStage
+@onready var _ghost_preview_dwarf_view: DwarfView = %GhostPreviewDwarfView
+@onready var _ghost_preview_name_label: Label = %GhostPreviewNameLabel
+@onready var _ghost_preview_meta_label: Label = %GhostPreviewMetaLabel
+@onready var _ghost_preview_habits_label: Label = %GhostPreviewHabitsLabel
+@onready var _ghost_preview_parts_label: Label = %GhostPreviewPartsLabel
+@onready var _start_ghost_duel_button: Button = %StartGhostDuelButton
+@onready var _close_ghost_overlay_button: Button = %CloseGhostOverlayButton
+
 var _dynasty: DynastyState = null
 var _showcase_profile: DwarfProfile = null
 var _sound_enabled: bool = true
+var _ghost_catalog: DwarfPartCatalog = null
+var _ghost_config: BalanceConfig = null
+var _preview_challenge: GhostChallenge = null
+var _preview_profile: DwarfProfile = null
+var _ghost_error_code: StringName = &""
 
 
 func _ready() -> void:
@@ -50,9 +77,14 @@ func _ready() -> void:
 	_apply_safe_area_margins()
 	if _confirm_overlay != null:
 		_confirm_overlay.visible = false
+	if _ghost_overlay != null:
+		_ghost_overlay.visible = false
 	if _showcase_dwarf_view != null:
 		_showcase_dwarf_view.set_facing_right(true)
+	if _ghost_preview_dwarf_view != null:
+		_ghost_preview_dwarf_view.set_facing_right(false)
 	_layout_showcase_dwarf()
+	_layout_ghost_preview_dwarf()
 	_refresh_view()
 
 
@@ -60,6 +92,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_apply_safe_area_margins()
 		_layout_showcase_dwarf()
+		_layout_ghost_preview_dwarf()
 	elif what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		refresh_localization()
 
@@ -73,6 +106,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 
+	if _ghost_overlay != null and _ghost_overlay.visible:
+		if key_event.keycode == KEY_ESCAPE:
+			close_ghost_dialog()
+			get_viewport().set_input_as_handled()
+		elif key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER:
+			if _preview_challenge != null:
+				_on_start_ghost_duel_pressed()
+				get_viewport().set_input_as_handled()
+		return
+
 	if _confirm_overlay != null and _confirm_overlay.visible:
 		if key_event.keycode == KEY_ESCAPE:
 			_confirm_overlay.visible = false
@@ -82,6 +125,53 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER or key_event.keycode == KEY_SPACE:
 		_on_continue_pressed()
 		get_viewport().set_input_as_handled()
+
+
+func set_ghost_catalog(catalog: DwarfPartCatalog, config: BalanceConfig) -> void:
+	_ghost_catalog = catalog
+	_ghost_config = config
+
+
+func open_ghost_dialog(
+	prefill_input: String = "",
+	preview_challenge: GhostChallenge = null,
+	error_code: StringName = &""
+) -> void:
+	_ensure_ghost_catalog()
+	if _confirm_overlay != null:
+		_confirm_overlay.visible = false
+	if _ghost_overlay != null:
+		_ghost_overlay.visible = true
+	if _ghost_code_input != null:
+		_ghost_code_input.text = prefill_input
+
+	_preview_challenge = null
+	_preview_profile = null
+	_ghost_error_code = &""
+
+	if preview_challenge != null:
+		_preview_challenge = preview_challenge.clone()
+		_preview_profile = (
+			_preview_challenge.build_dwarf_profile(_ghost_catalog, _ghost_config)
+			if _ghost_catalog != null
+			else null
+		)
+	elif error_code != &"":
+		_ghost_error_code = error_code
+	elif not prefill_input.strip_edges().is_empty():
+		_evaluate_ghost_input(prefill_input)
+
+	_refresh_ghost_dialog()
+	_layout_ghost_preview_dwarf()
+	if _preview_challenge != null and _start_ghost_duel_button != null and is_visible_in_tree():
+		_start_ghost_duel_button.grab_focus()
+	elif _ghost_code_input != null and is_visible_in_tree():
+		_ghost_code_input.grab_focus()
+
+
+func close_ghost_dialog() -> void:
+	if _ghost_overlay != null:
+		_ghost_overlay.visible = false
 
 
 func show_menu(
@@ -168,6 +258,8 @@ func _refresh_view() -> void:
 	var ancestor_count: int = _dynasty.ancestors.size() if _dynasty != null else 0
 	if _hall_button != null:
 		_hall_button.text = L10n.tf(&"UI_MENU_HALL", [ancestor_count], "Зал предков (%d)")
+	if _ghost_duel_button != null:
+		_ghost_duel_button.text = L10n.t(&"UI_GHOST_MENU_BTN", "Дуэль с призраком")
 	if _rules_button != null:
 		_rules_button.text = L10n.t(&"UI_RULES", "Правила")
 	if _confirm_title_label != null:
@@ -184,6 +276,7 @@ func _refresh_view() -> void:
 
 	_refresh_sound_button()
 	_refresh_language_button()
+	_refresh_ghost_dialog()
 	_layout_showcase_dwarf()
 
 
@@ -261,6 +354,133 @@ func _on_language_pressed() -> void:
 	locale_toggled.emit()
 
 
+func _on_ghost_duel_button_pressed() -> void:
+	open_ghost_dialog()
+
+
+func _on_ghost_code_text_changed(new_text: String) -> void:
+	_evaluate_ghost_input(new_text)
+	_refresh_ghost_dialog()
+	_layout_ghost_preview_dwarf()
+
+
+func _on_ghost_code_submitted(_submitted_text: String) -> void:
+	if _preview_challenge != null:
+		_on_start_ghost_duel_pressed()
+
+
+func _on_paste_ghost_pressed() -> void:
+	var clip_text: String = ""
+	if not DisplayServer.get_name().to_lower().begins_with("headless"):
+		clip_text = DisplayServer.clipboard_get()
+	if _ghost_code_input != null:
+		_ghost_code_input.text = clip_text
+	_evaluate_ghost_input(clip_text)
+	_refresh_ghost_dialog()
+	_layout_ghost_preview_dwarf()
+
+
+func _on_start_ghost_duel_pressed() -> void:
+	if _preview_challenge == null:
+		return
+	var selected: GhostChallenge = _preview_challenge.clone()
+	close_ghost_dialog()
+	ghost_duel_requested.emit(selected)
+
+
+func _ensure_ghost_catalog() -> void:
+	if _ghost_catalog == null and ResourceLoader.exists(DEFAULT_CATALOG_PATH):
+		var loaded_cat: Resource = ResourceLoader.load(DEFAULT_CATALOG_PATH)
+		if loaded_cat is DwarfPartCatalog:
+			_ghost_catalog = loaded_cat as DwarfPartCatalog
+	if _ghost_config == null and ResourceLoader.exists(DEFAULT_BALANCE_PATH):
+		var loaded_cfg: Resource = ResourceLoader.load(DEFAULT_BALANCE_PATH)
+		if loaded_cfg is BalanceConfig:
+			_ghost_config = loaded_cfg as BalanceConfig
+
+
+func _evaluate_ghost_input(raw_input: String) -> void:
+	_preview_challenge = null
+	_preview_profile = null
+	_ghost_error_code = &""
+	if raw_input.strip_edges().is_empty():
+		return
+	_ensure_ghost_catalog()
+	var decoded: GhostCodec.DecodeResult = GhostCodec.decode(raw_input, _ghost_catalog, _ghost_config)
+	if decoded != null and decoded.ok and decoded.challenge != null:
+		_preview_challenge = decoded.challenge
+		_preview_profile = decoded.profile
+	else:
+		_ghost_error_code = decoded.error_code if decoded != null else GhostCodec.ERR_INVALID_FORMAT
+
+
+func _refresh_ghost_dialog() -> void:
+	if _ghost_dialog_title_label != null:
+		_ghost_dialog_title_label.text = L10n.t(&"UI_GHOST_DIALOG_TITLE", "Дуэль с призраком друга")
+	if _ghost_dialog_hint_label != null:
+		_ghost_dialog_hint_label.text = L10n.t(
+			&"UI_GHOST_DIALOG_HINT",
+			"Вставь код DC1-... или ссылку от друга. Бой не влияет на твою карьеру."
+		)
+	if _ghost_code_input != null:
+		_ghost_code_input.placeholder_text = L10n.t(&"UI_GHOST_INPUT_PLACEHOLDER", "Код DC1-... или ссылка")
+	if _paste_ghost_button != null:
+		_paste_ghost_button.text = L10n.t(&"UI_GHOST_BTN_PASTE", "Из буфера")
+	if _close_ghost_overlay_button != null:
+		_close_ghost_overlay_button.text = L10n.t(&"UI_GHOST_BTN_CLOSE", "Закрыть")
+	if _start_ghost_duel_button != null:
+		_start_ghost_duel_button.text = L10n.t(&"UI_GHOST_BTN_FIGHT", "В БОЙ!  [Enter]")
+		_start_ghost_duel_button.disabled = _preview_challenge == null
+
+	var has_error: bool = _ghost_error_code != &""
+	if _ghost_error_label != null:
+		_ghost_error_label.visible = has_error
+		if has_error:
+			_ghost_error_label.text = _ghost_error_text(_ghost_error_code)
+
+	var has_preview: bool = _preview_challenge != null
+	if _ghost_preview_card != null:
+		_ghost_preview_card.visible = has_preview
+	if has_preview:
+		var ch: GhostChallenge = _preview_challenge
+		if _ghost_preview_name_label != null:
+			_ghost_preview_name_label.text = L10n.tf(
+				&"UI_GHOST_OPPONENT_NAME",
+				[L10n.dwarf_display_name(ch.display_name)],
+				"Призрак: %s"
+			)
+		if _ghost_preview_meta_label != null:
+			var title_str: String = L10n.title_text(ch.title_id)
+			_ghost_preview_meta_label.text = L10n.tf(
+				&"UI_GHOST_PREVIEW_META",
+				[ch.generation, ch.wins, ch.losses, title_str],
+				"Пок. #%d · %dВ–%dП · %s"
+			)
+		if _ghost_preview_habits_label != null:
+			_ghost_preview_habits_label.text = L10n.tf(
+				&"UI_GHOST_PREVIEW_HABITS",
+				[ch.strike_pct, ch.guard_pct, ch.taunt_pct],
+				"Стиль: Удар %d%% · Защита %d%% · Насм. %d%%"
+			)
+		if _ghost_preview_parts_label != null:
+			_ghost_preview_parts_label.text = "%s · %s · %s" % [
+				L10n.part_name_by_id(ch.head_part_id, _ghost_catalog),
+				L10n.part_name_by_id(ch.torso_part_id, _ghost_catalog),
+				L10n.part_name_by_id(ch.legs_part_id, _ghost_catalog),
+			]
+		if _ghost_preview_dwarf_view != null:
+			var prof: DwarfProfile = _preview_profile
+			if prof == null and _ghost_catalog != null:
+				prof = ch.build_dwarf_profile(_ghost_catalog, _ghost_config)
+			_ghost_preview_dwarf_view.set_facing_right(false)
+			_ghost_preview_dwarf_view.apply_profile(prof)
+			_ghost_preview_dwarf_view.reset_to_idle()
+
+
+func _ghost_error_text(error_code: StringName) -> String:
+	return L10n.ghost_error_text(error_code)
+
+
 func _load_menu_background() -> void:
 	if _menu_background == null:
 		return
@@ -280,6 +500,8 @@ func _connect_signals() -> void:
 		var _e2: Error = _new_dynasty_button.pressed.connect(_on_new_dynasty_pressed)
 	if _hall_button != null:
 		var _e3: Error = _hall_button.pressed.connect(_on_hall_pressed)
+	if _ghost_duel_button != null:
+		var _e3b: Error = _ghost_duel_button.pressed.connect(_on_ghost_duel_button_pressed)
 	if _rules_button != null:
 		var _e4: Error = _rules_button.pressed.connect(_on_rules_pressed)
 	if _sound_toggle_button != null:
@@ -292,6 +514,17 @@ func _connect_signals() -> void:
 		var _e7: Error = _cancel_new_dynasty_button.pressed.connect(_on_cancel_new_dynasty_pressed)
 	if _showcase_stage != null:
 		var _e8: Error = _showcase_stage.resized.connect(_layout_showcase_dwarf)
+	if _ghost_preview_stage != null:
+		var _e9: Error = _ghost_preview_stage.resized.connect(_layout_ghost_preview_dwarf)
+	if _ghost_code_input != null:
+		var _e10: Error = _ghost_code_input.text_changed.connect(_on_ghost_code_text_changed)
+		var _e11: Error = _ghost_code_input.text_submitted.connect(_on_ghost_code_submitted)
+	if _paste_ghost_button != null:
+		var _e12: Error = _paste_ghost_button.pressed.connect(_on_paste_ghost_pressed)
+	if _start_ghost_duel_button != null:
+		var _e13: Error = _start_ghost_duel_button.pressed.connect(_on_start_ghost_duel_pressed)
+	if _close_ghost_overlay_button != null:
+		var _e14: Error = _close_ghost_overlay_button.pressed.connect(close_ghost_dialog)
 
 
 func _apply_visual_styles() -> void:
@@ -308,6 +541,10 @@ func _apply_visual_styles() -> void:
 		_hall_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.26, 0.22, 0.40, 0.96), Color(0.76, 0.62, 0.32, 1.0), 3, 14))
 		_hall_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.34, 0.28, 0.52, 1.0), COLOR_GOLD, 4, 14))
 		_hall_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.20, 0.16, 0.32, 1.0), COLOR_GOLD, 4, 14))
+	if _ghost_duel_button != null:
+		_ghost_duel_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.16, 0.30, 0.44, 0.96), COLOR_GHOST_CYAN, 3, 14))
+		_ghost_duel_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.22, 0.40, 0.58, 1.0), COLOR_GOLD, 4, 14))
+		_ghost_duel_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.12, 0.24, 0.36, 1.0), COLOR_GOLD, 4, 14))
 	if _rules_button != null:
 		_rules_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE, 3, 12))
 		_rules_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.26, 0.42, 0.60, 1.0), COLOR_GOLD, 3, 12))
@@ -324,6 +561,23 @@ func _apply_visual_styles() -> void:
 	if _confirm_new_dynasty_button != null:
 		_confirm_new_dynasty_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.76, 0.24, 0.22, 1.0), COLOR_OUTLINE, 3, 12))
 		_confirm_new_dynasty_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.88, 0.30, 0.26, 1.0), COLOR_GOLD, 4, 12))
+	if _ghost_card != null:
+		_ghost_card.add_theme_stylebox_override("panel", _make_cartoon_box(Color(0.14, 0.12, 0.21, 0.98), COLOR_GHOST_CYAN, 4, 16))
+	if _ghost_preview_card != null:
+		_ghost_preview_card.add_theme_stylebox_override("panel", _make_cartoon_box(Color(0.11, 0.10, 0.18, 0.96), COLOR_GOLD, 3, 12))
+	if _ghost_code_input != null:
+		_ghost_code_input.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.09, 0.08, 0.14, 1.0), Color(0.46, 0.42, 0.58, 1.0), 2, 10))
+		_ghost_code_input.add_theme_stylebox_override("focus", _make_cartoon_box(Color(0.10, 0.09, 0.16, 1.0), COLOR_GHOST_CYAN, 3, 10))
+	if _paste_ghost_button != null:
+		_paste_ghost_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.34, 0.50, 1.0), COLOR_OUTLINE, 3, 10))
+		_paste_ghost_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.44, 0.64, 1.0), COLOR_GOLD, 3, 10))
+	if _close_ghost_overlay_button != null:
+		_close_ghost_overlay_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.26, 0.21, 0.34, 1.0), COLOR_OUTLINE, 3, 12))
+		_close_ghost_overlay_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.34, 0.28, 0.46, 1.0), COLOR_GOLD, 3, 12))
+	if _start_ghost_duel_button != null:
+		_start_ghost_duel_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.64, 0.38, 1.0), COLOR_OUTLINE, 4, 12))
+		_start_ghost_duel_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.26, 0.74, 0.44, 1.0), COLOR_GOLD, 4, 12))
+		_start_ghost_duel_button.add_theme_stylebox_override("disabled", _make_cartoon_box(Color(0.24, 0.22, 0.30, 0.85), Color(0.36, 0.34, 0.44, 1.0), 3, 12))
 
 
 func _make_cartoon_box(
@@ -383,3 +637,14 @@ func _layout_showcase_dwarf() -> void:
 	var dwarf_scale: float = clampf(minf(stage_size.x / 460.0, (stage_size.y - 24.0) / 420.0), 0.56, 0.96)
 	_showcase_dwarf_view.position = Vector2(stage_size.x * 0.5, stage_size.y - 22.0)
 	_showcase_dwarf_view.scale = Vector2(dwarf_scale, dwarf_scale)
+
+
+func _layout_ghost_preview_dwarf() -> void:
+	if _ghost_preview_stage == null or _ghost_preview_dwarf_view == null:
+		return
+	var stage_size: Vector2 = _ghost_preview_stage.size
+	if stage_size.x <= 1.0 or stage_size.y <= 1.0:
+		return
+	var dwarf_scale: float = clampf(minf(stage_size.x / 340.0, (stage_size.y - 16.0) / 440.0), 0.34, 0.54)
+	_ghost_preview_dwarf_view.position = Vector2(stage_size.x * 0.5, stage_size.y - 14.0)
+	_ghost_preview_dwarf_view.scale = Vector2(dwarf_scale, dwarf_scale)

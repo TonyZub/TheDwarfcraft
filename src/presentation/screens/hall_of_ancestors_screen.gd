@@ -5,6 +5,7 @@ extends Control
 ## Только чтение массива AncestorRecord; никаких боевых бонусов.
 
 signal back_requested
+signal share_ancestor_ghost_requested(record: AncestorRecord)
 
 const BASE_MARGIN_PX: int = 14
 const COLOR_OUTLINE: Color = Color(0.08, 0.06, 0.10, 1.0)
@@ -37,13 +38,16 @@ const COLOR_CARD_RETIRED: Color = Color(0.18, 0.14, 0.22, 0.98)
 @onready var _selected_stats_label: Label = %SelectedStatsLabel
 @onready var _selected_passed_part_label: Label = %SelectedPassedPartLabel
 @onready var _selected_inherited_label: Label = %SelectedInheritedLabel
+@onready var _challenge_ancestor_button: Button = %ChallengeAncestorButton
 @onready var _ancestors_list: VBoxContainer = %AncestorsList
+@onready var _copy_toast_label: Label = %CopyToastLabel
 
 var _sorted_ancestors: Array[AncestorRecord] = []
 var _catalog: DwarfPartCatalog = null
 var _config: BalanceConfig = null
 var _selected_index: int = -1
 var _row_buttons: Array[Button] = []
+var _toast_tween: Tween = null
 
 
 func _ready() -> void:
@@ -52,13 +56,23 @@ func _ready() -> void:
 		var _e1: Error = _back_button.pressed.connect(_on_back_pressed)
 	if _empty_back_button != null:
 		var _e2: Error = _empty_back_button.pressed.connect(_on_back_pressed)
+	if _challenge_ancestor_button != null:
+		var _e2b: Error = _challenge_ancestor_button.pressed.connect(_on_challenge_ancestor_pressed)
 	if _portrait_stage != null:
 		var _e3: Error = _portrait_stage.resized.connect(_layout_selected_dwarf)
 	if _selected_dwarf_view != null:
 		_selected_dwarf_view.set_facing_right(true)
+	if _copy_toast_label != null:
+		_copy_toast_label.visible = false
 	_apply_safe_area_margins()
 	_layout_selected_dwarf()
 	_refresh_view()
+
+
+func _exit_tree() -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_tween = null
 
 
 func _notification(what: int) -> void:
@@ -134,10 +148,41 @@ func _apply_static_texts() -> void:
 		_empty_back_button.text = L10n.t(&"UI_HALL_EMPTY_BACK", "Вернуться в меню")
 	if _list_header_label != null:
 		_list_header_label.text = L10n.t(&"UI_HALL_LIST_HEADER", "История династии (от свежего к первому):")
+	if _challenge_ancestor_button != null:
+		_challenge_ancestor_button.text = L10n.t(&"UI_GHOST_BTN_CHALLENGE", "Бросить вызов другу")
+	if _copy_toast_label != null:
+		_copy_toast_label.text = L10n.t(&"UI_GHOST_COPIED_TOAST", "Код вызова скопирован!")
+
+
+func show_copy_toast() -> void:
+	if _copy_toast_label == null:
+		return
+	_copy_toast_label.text = L10n.t(&"UI_GHOST_COPIED_TOAST", "Код вызова скопирован!")
+	_copy_toast_label.modulate = Color.WHITE
+	_copy_toast_label.visible = true
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if not is_inside_tree():
+		return
+	_toast_tween = create_tween()
+	var _wait: IntervalTweener = _toast_tween.tween_interval(1.6)
+	var _fade: PropertyTweener = _toast_tween.tween_property(_copy_toast_label, "modulate:a", 0.0, 0.4)
+	var _hide: CallbackTweener = _toast_tween.tween_callback(func() -> void:
+		if _copy_toast_label != null:
+			_copy_toast_label.visible = false
+			_copy_toast_label.modulate = Color.WHITE
+	)
 
 
 func _on_back_pressed() -> void:
 	back_requested.emit()
+
+
+func _on_challenge_ancestor_pressed() -> void:
+	if _selected_index < 0 or _selected_index >= _sorted_ancestors.size():
+		return
+	share_ancestor_ghost_requested.emit(_sorted_ancestors[_selected_index].clone())
+	show_copy_toast()
 
 
 func _select_ancestor(index: int) -> void:
@@ -367,6 +412,12 @@ func _apply_static_styles() -> void:
 	if _empty_back_button != null:
 		_empty_back_button.add_theme_stylebox_override("normal", _make_box(Color(0.22, 0.62, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
 		_empty_back_button.add_theme_stylebox_override("hover", _make_box(Color(0.28, 0.72, 0.44, 1.0), COLOR_GOLD, 4, 14))
+	if _challenge_ancestor_button != null:
+		_challenge_ancestor_button.add_theme_stylebox_override("normal", _make_box(Color(0.16, 0.30, 0.44, 0.96), Color(0.42, 0.82, 0.96, 1.0), 3, 10))
+		_challenge_ancestor_button.add_theme_stylebox_override("hover", _make_box(Color(0.22, 0.40, 0.58, 1.0), COLOR_GOLD, 3, 10))
+		_challenge_ancestor_button.add_theme_stylebox_override("pressed", _make_box(Color(0.12, 0.24, 0.36, 1.0), COLOR_GOLD, 4, 10))
+	if _copy_toast_label != null:
+		_copy_toast_label.add_theme_stylebox_override("normal", _make_box(Color(0.10, 0.22, 0.28, 0.96), COLOR_GOLD, 3, 12))
 
 
 func _make_box(bg: Color, border: Color, border_w: int, radius: int) -> StyleBoxFlat:

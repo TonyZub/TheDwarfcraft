@@ -6,6 +6,7 @@ extends Control
 
 signal inheritance_confirmed(inherited_slot: StringName)
 signal menu_requested
+signal share_ghost_requested
 
 const TAVERN_BG_PATH: String = "res://assets/arenas/tavern_arena.png"
 const BASE_MARGIN_PX: int = 14
@@ -56,11 +57,14 @@ const COLOR_OPTION_SELECTED_BG: Color = Color(0.24, 0.19, 0.11, 0.94)
 @onready var _legs_feature_label: Label = %LegsFeatureLabel
 @onready var _legs_selected_label: Label = %LegsSelectedLabel
 
+@onready var _challenge_friend_button: Button = %ChallengeFriendButton
 @onready var _confirm_inheritance_button: Button = %ConfirmInheritanceButton
+@onready var _copy_toast_label: Label = %CopyToastLabel
 
 var _current_career: CareerState = null
 var _current_config: BalanceConfig = null
 var _selected_slot: StringName = DwarfSlots.TORSO
+var _toast_tween: Tween = null
 
 
 func _ready() -> void:
@@ -72,6 +76,8 @@ func _ready() -> void:
 		var _e2: Error = _select_torso_button.pressed.connect(func() -> void: _select_slot(DwarfSlots.TORSO))
 	if _select_legs_button != null:
 		var _e3: Error = _select_legs_button.pressed.connect(func() -> void: _select_slot(DwarfSlots.LEGS))
+	if _challenge_friend_button != null:
+		var _e3b: Error = _challenge_friend_button.pressed.connect(_on_challenge_friend_pressed)
 	if _confirm_inheritance_button != null:
 		var _e4: Error = _confirm_inheritance_button.pressed.connect(_on_confirm_pressed)
 	if _menu_button != null:
@@ -80,6 +86,8 @@ func _ready() -> void:
 		var _e5: Error = _portrait_stage.resized.connect(_layout_card_dwarf)
 	if _hero_dwarf_view != null:
 		_hero_dwarf_view.set_facing_right(true)
+	if _copy_toast_label != null:
+		_copy_toast_label.visible = false
 	_apply_safe_area_margins()
 	_layout_card_dwarf()
 	_apply_static_texts()
@@ -87,6 +95,12 @@ func _ready() -> void:
 		_refresh_view()
 	else:
 		_update_selection_visuals()
+
+
+func _exit_tree() -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_tween = null
 
 
 func _notification(what: int) -> void:
@@ -171,8 +185,32 @@ func _apply_static_texts() -> void:
 		_torso_selected_label.text = selected_text
 	if _legs_selected_label != null:
 		_legs_selected_label.text = selected_text
+	if _challenge_friend_button != null:
+		_challenge_friend_button.text = L10n.t(&"UI_GHOST_BTN_CHALLENGE", "Бросить вызов другу")
 	if _confirm_inheritance_button != null:
 		_confirm_inheritance_button.text = L10n.t(&"UI_RETIRE_CONFIRM", "ПЕРЕДАТЬ ПОТОМКУ  [Enter]")
+	if _copy_toast_label != null:
+		_copy_toast_label.text = L10n.t(&"UI_GHOST_COPIED_TOAST", "Код вызова скопирован!")
+
+
+func show_copy_toast() -> void:
+	if _copy_toast_label == null:
+		return
+	_copy_toast_label.text = L10n.t(&"UI_GHOST_COPIED_TOAST", "Код вызова скопирован!")
+	_copy_toast_label.modulate = Color.WHITE
+	_copy_toast_label.visible = true
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if not is_inside_tree():
+		return
+	_toast_tween = create_tween()
+	var _wait: IntervalTweener = _toast_tween.tween_interval(1.6)
+	var _fade: PropertyTweener = _toast_tween.tween_property(_copy_toast_label, "modulate:a", 0.0, 0.4)
+	var _hide: CallbackTweener = _toast_tween.tween_callback(func() -> void:
+		if _copy_toast_label != null:
+			_copy_toast_label.visible = false
+			_copy_toast_label.modulate = Color.WHITE
+	)
 
 
 func _select_slot(slot: StringName) -> void:
@@ -190,6 +228,11 @@ func _on_confirm_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	menu_requested.emit()
+
+
+func _on_challenge_friend_pressed() -> void:
+	share_ghost_requested.emit()
+	show_copy_toast()
 
 
 func _refresh_view() -> void:
@@ -390,6 +433,12 @@ func _apply_static_styles() -> void:
 	if _menu_button != null:
 		_menu_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.18, 0.30, 0.96), COLOR_OUTLINE, 3, 10))
 		_menu_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.30, 0.24, 0.42, 1.0), COLOR_GOLD, 3, 10))
+	if _challenge_friend_button != null:
+		_challenge_friend_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.16, 0.30, 0.44, 0.96), Color(0.42, 0.82, 0.96, 1.0), 3, 12))
+		_challenge_friend_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.22, 0.40, 0.58, 1.0), COLOR_GOLD, 3, 12))
+		_challenge_friend_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.12, 0.24, 0.36, 1.0), COLOR_GOLD, 4, 12))
+	if _copy_toast_label != null:
+		_copy_toast_label.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.10, 0.22, 0.28, 0.96), COLOR_GOLD, 3, 12))
 	if _confirm_inheritance_button != null:
 		_confirm_inheritance_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.22, 0.66, 0.38, 1.0), COLOR_OUTLINE, 4, 14))
 		_confirm_inheritance_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.28, 0.76, 0.44, 1.0), COLOR_GOLD, 4, 14))

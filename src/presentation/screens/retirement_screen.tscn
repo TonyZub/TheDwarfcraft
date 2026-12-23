@@ -253,7 +253,7 @@ theme_override_constants/separation = 8
 
 [node name="SelectHeadButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 
@@ -337,7 +337,7 @@ vertical_alignment = 1
 
 [node name="SelectTorsoButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 
@@ -421,7 +421,7 @@ vertical_alignment = 1
 
 [node name="SelectLegsButton" type="Button" parent="SafeAreaMargin/MainVBox/OptionsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 
@@ -503,11 +503,47 @@ theme_override_font_sizes/font_size = 15
 text = "ВЫБРАНО"
 vertical_alignment = 1
 
+[node name="ChallengeFriendButton" type="Button" parent="SafeAreaMargin/MainVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.8, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "Бросить вызов другу"
+
 [node name="ConfirmInheritanceButton" type="Button" parent="SafeAreaMargin/MainVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 78)
+custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 25
 text = "ПЕРЕДАТЬ ПОТОМКУ  [Enter]"
+
+[node name="CopyToastLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 60
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -196.0
+offset_right = 220.0
+offset_bottom = -148.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.66, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Код вызова скопирован!"
+horizontal_alignment = 1
+vertical_alignment = 1
