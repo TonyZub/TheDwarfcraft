@@ -1,9 +1,10 @@
 class_name AudioSfxManager
 extends Node
-## Процедурный генератор и проигрыватель 10 коротких SFX (16-bit mono PCM AudioStreamWAV в памяти).
+## Процедурный генератор и проигрыватель 12 коротких SFX (16-bit mono PCM AudioStreamWAV в памяти).
 ## Ноль внешних звуковых файлов (0 КБ в Web/APK .pck), разблокировка Web Autoplay по первому вводу,
-## безопасная работа в headless-тестах и анти-каша приоритет для событий раунда.
-## Контракт: docs/architecture/stage4-pve-mvp-contract.md (§3), docs/gdd/stage4-pve-mvp.md (§5).
+## безопасная работа в headless-тестах и анти-каша приоритет для событий раунда (матрица 9x9).
+## Контракты: docs/architecture/stage4-pve-mvp-contract.md (§3), docs/gdd/stage4-pve-mvp.md (§5),
+## docs/gdd/stage5b-content-expansion.md, docs/architecture/stage5b-expansion-notes.md.
 
 const SFX_UI_TAP: StringName = &"ui_tap"
 const SFX_STRIKE_HIT: StringName = &"strike_hit"
@@ -13,6 +14,8 @@ const SFX_TAUNT_HIT: StringName = &"taunt_hit"
 const SFX_THROWING_AXE: StringName = &"throwing_axe"
 const SFX_ALE_GULP: StringName = &"ale_gulp"
 const SFX_STONE_STANCE: StringName = &"stone_stance"
+const SFX_HEADBUTT: StringName = &"headbutt"
+const SFX_ANCESTRAL_ROAST: StringName = &"ancestral_roast"
 const SFX_VICTORY: StringName = &"victory"
 const SFX_DEFEAT: StringName = &"defeat"
 
@@ -25,6 +28,8 @@ const ALL_SFX_IDS: Array[StringName] = [
 	SFX_THROWING_AXE,
 	SFX_ALE_GULP,
 	SFX_STONE_STANCE,
+	SFX_HEADBUTT,
+	SFX_ANCESTRAL_ROAST,
 	SFX_VICTORY,
 	SFX_DEFEAT,
 ]
@@ -155,6 +160,8 @@ static func resolve_round_sfx_id(result: RoundResult) -> StringName:
 
 	var has_stone_block: bool = false
 	var has_stone_wasted: bool = false
+	var has_headbutt_success: bool = false
+	var has_roast_success: bool = false
 	var has_axe_clash: bool = false
 	var has_axe_success: bool = false
 	var has_ale_success: bool = false
@@ -172,11 +179,12 @@ static func resolve_round_sfx_id(result: RoundResult) -> StringName:
 					ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_STRIKE
 					or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_TAUNT
 					or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_AXE
+					or ev.reason == DuelEvent.REASON_STONE_STANCE_BLOCKS_HEADBUTT
 				):
 					has_stone_block = true
-				elif ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT:
+				elif ev.reason == DuelEvent.REASON_ALE_IGNORES_TAUNT or ev.reason == DuelEvent.REASON_ALE_IGNORES_ROAST:
 					has_ale_success = true
-				elif ev.reason == DuelEvent.REASON_GUARD_BLOCKS_STRIKE:
+				elif ev.reason == DuelEvent.REASON_GUARD_BLOCKS_STRIKE or ev.reason == DuelEvent.REASON_GUARD_BLOCKS_HEADBUTT:
 					has_guard_block = true
 			DuelEvent.TYPE_STATUS_APPLIED:
 				if ev.reason == DuelEvent.REASON_STONE_STANCE_WASTED:
@@ -189,12 +197,27 @@ static func resolve_round_sfx_id(result: RoundResult) -> StringName:
 					has_ale_success = true
 			DuelEvent.TYPE_DAMAGE_DEALT:
 				match ev.reason:
+					DuelEvent.REASON_HEADBUTT_HIT, \
+					DuelEvent.REASON_HEADBUTT_OVERPOWERS_STRIKE, \
+					DuelEvent.REASON_HEADBUTT_INTERRUPTS_TAUNT, \
+					DuelEvent.REASON_HEADBUTT_INTERRUPTS_AXE, \
+					DuelEvent.REASON_HEADBUTT_INTERRUPTS_ALE, \
+					DuelEvent.REASON_HEADBUTT_INTERRUPTS_ROAST, \
+					DuelEvent.REASON_HEADBUTT_CLASH:
+						has_headbutt_success = true
+					DuelEvent.REASON_ROAST_HIT, \
+					DuelEvent.REASON_ROAST_PIERCES_GUARD, \
+					DuelEvent.REASON_ROAST_PIERCES_STONE_STANCE, \
+					DuelEvent.REASON_ROAST_INTERRUPTS_TAUNT, \
+					DuelEvent.REASON_ROAST_CLASH:
+						has_roast_success = true
 					DuelEvent.REASON_THROWING_AXE_CLASH:
 						has_axe_clash = true
 					DuelEvent.REASON_THROWING_AXE_HIT, \
 					DuelEvent.REASON_THROWING_AXE_PIERCES_GUARD, \
 					DuelEvent.REASON_THROWING_AXE_INTERRUPTS_TAUNT, \
-					DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ALE:
+					DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ALE, \
+					DuelEvent.REASON_THROWING_AXE_INTERRUPTS_ROAST:
 						has_axe_success = true
 					DuelEvent.REASON_GUARD_COUNTER:
 						has_guard_block = true
@@ -203,15 +226,20 @@ static func resolve_round_sfx_id(result: RoundResult) -> StringName:
 					DuelEvent.REASON_STRIKE_HIT, \
 					DuelEvent.REASON_STRIKE_INTERRUPTS_TAUNT, \
 					DuelEvent.REASON_STRIKE_INTERRUPTS_AXE, \
-					DuelEvent.REASON_STRIKE_INTERRUPTS_ALE:
+					DuelEvent.REASON_STRIKE_INTERRUPTS_ALE, \
+					DuelEvent.REASON_STRIKE_INTERRUPTS_ROAST:
 						has_strike_hit = true
 					DuelEvent.REASON_TAUNT_HIT, DuelEvent.REASON_TAUNT_CLASH:
 						has_taunt_hit = true
 
-	# Приоритет анти-каши (docs/gdd/stage4-pve-mvp.md §5.2):
-	# 1. Активки: stone_stance > throwing_axe > ale_gulp > stone_wasted (встречные топоры -> strike_clash).
+	# Приоритет анти-каши (stage4-pve-mvp.md §5.2 + stage5b-content-expansion.md):
+	# 1. Активки: stone_stance (блок) > headbutt > ancestral_roast > axe_clash/axe > ale_gulp > stone_wasted.
 	if has_stone_block:
 		return SFX_STONE_STANCE
+	if has_headbutt_success:
+		return SFX_HEADBUTT
+	if has_roast_success:
+		return SFX_ANCESTRAL_ROAST
 	if has_axe_clash:
 		return SFX_STRIKE_CLASH
 	if has_axe_success:
@@ -220,7 +248,7 @@ static func resolve_round_sfx_id(result: RoundResult) -> StringName:
 		return SFX_ALE_GULP
 	if has_stone_wasted:
 		return SFX_STONE_STANCE
-	# 2. Блок и контратака Защиты.
+	# 2. Блок и контратака Защиты (против Удара или Удара головой).
 	if has_guard_block:
 		return SFX_GUARD_BLOCK
 	# 3. Столкновение Ударов.
@@ -293,6 +321,10 @@ func _synthesize_stream(sfx_id: StringName) -> AudioStreamWAV:
 			samples = _gen_ale_gulp()
 		SFX_STONE_STANCE:
 			samples = _gen_stone_stance()
+		SFX_HEADBUTT:
+			samples = _gen_headbutt()
+		SFX_ANCESTRAL_ROAST:
+			samples = _gen_ancestral_roast()
 		SFX_VICTORY:
 			samples = _gen_victory()
 		SFX_DEFEAT:
@@ -531,6 +563,91 @@ func _gen_stone_stance() -> PackedFloat32Array:
 			sin(TAU * phase_sub) * sub_env * 0.78
 			+ (_tri_wave(phase_res1) * 0.24 + sin(TAU * phase_res2) * 0.16) * res_env
 		)
+		out[i] = clampf(sig, -1.0, 1.0)
+	return out
+
+
+func _gen_headbutt() -> PackedFloat32Array:
+	var dur: float = 0.245
+	var n: int = _sample_count(dur)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1009
+	var phase_thud: float = 0.0
+	var phase_knock: float = 0.0
+	var phase_bell1: float = 0.0
+	var phase_bell2: float = 0.0
+	var noise_lp: float = 0.0
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		var sig: float = 0.0
+		# Тяжёлый глухой удар лбом + короткий хруст столкновения.
+		if t < 0.14:
+			var u: float = t / 0.14
+			phase_thud += lerpf(162.0, 42.0, sqrt(u)) / float(MIX_RATE)
+			phase_knock += lerpf(310.0, 170.0, u) / float(MIX_RATE)
+			var thud_env: float = _envelope_attack_decay(t, 0.14, 0.003)
+			var knock_env: float = _envelope_attack_decay(t, 0.065, 0.002)
+			noise_lp = lerpf(noise_lp, rng.randf_range(-1.0, 1.0), 0.32)
+			var slap_env: float = _envelope_attack_decay(t, 0.038, 0.002)
+			sig += sin(TAU * phase_thud) * thud_env * 0.80
+			sig += _tri_wave(phase_knock) * knock_env * 0.35
+			sig += noise_lp * slap_env * 0.40
+		# Комичный звон в голове после тарана.
+		if t >= 0.045:
+			var bt: float = t - 0.045
+			var bdur: float = dur - 0.045
+			phase_bell1 += 760.0 / float(MIX_RATE)
+			phase_bell2 += 1145.0 / float(MIX_RATE)
+			var bell_env: float = _envelope_attack_decay(bt, bdur, 0.005)
+			sig += (sin(TAU * phase_bell1) * 0.24 + sin(TAU * phase_bell2) * 0.16) * bell_env
+		out[i] = clampf(sig, -1.0, 1.0)
+	return out
+
+
+func _gen_ancestral_roast() -> PackedFloat32Array:
+	var dur: float = 0.340
+	var n: int = _sample_count(dur)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(n)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1010
+	var drum_starts: Array[float] = [0.0, 0.036, 0.072]
+	var phase_horn1: float = 0.0
+	var phase_horn2: float = 0.0
+	var phase_horn3: float = 0.0
+	var noise_lp: float = 0.0
+	for i: int in range(n):
+		var t: float = float(i) / float(MIX_RATE)
+		var sig: float = 0.0
+		# Короткая комичная барабанная дробь перед рёвом рога.
+		noise_lp = lerpf(noise_lp, rng.randf_range(-1.0, 1.0), 0.45)
+		for k: int in range(3):
+			var dt: float = t - drum_starts[k]
+			if dt >= 0.0 and dt < 0.032:
+				var denv: float = _envelope_attack_decay(dt, 0.032, 0.002)
+				var pitch: float = 190.0 + float(k) * 28.0
+				sig += (sin(TAU * dt * pitch) * 0.42 + noise_lp * 0.38) * denv
+		# Густой тавернский рог прожарки предков с вибрато.
+		if t >= 0.100:
+			var ht: float = t - 0.100
+			var hdur: float = dur - 0.100
+			var hu: float = clampf(ht / hdur, 0.0, 1.0)
+			var base_f: float = lerpf(205.0, 232.0, minf(1.0, hu * 2.4))
+			if hu > 0.45:
+				base_f = lerpf(232.0, 212.0, (hu - 0.45) / 0.55)
+			base_f += sin(TAU * ht * 14.0) * 4.5
+			phase_horn1 += base_f / float(MIX_RATE)
+			phase_horn2 += (base_f * 1.5) / float(MIX_RATE)
+			phase_horn3 += (base_f * 2.0) / float(MIX_RATE)
+			var henv: float = _envelope_attack_decay(ht, hdur, 0.014)
+			var horn: float = (
+				_soft_square(phase_horn1) * 0.46
+				+ _tri_wave(phase_horn2) * 0.28
+				+ sin(TAU * phase_horn3) * 0.20
+			)
+			sig += horn * henv * 0.82
 		out[i] = clampf(sig, -1.0, 1.0)
 	return out
 

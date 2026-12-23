@@ -53,6 +53,19 @@ const EPITHET_KEYS: Dictionary = {
 	"Домосед": &"NAME_EPITHET_HOMEBODY",
 	"Деревяшка": &"NAME_EPITHET_PEGLEG",
 	"Одноногий": &"NAME_EPITHET_ONELEG",
+	# Stage 5B (5x5x5, append-only)
+	"Буян": &"NAME_EPITHET_BRUISER",
+	"Цепной Кулак": &"NAME_EPITHET_CHAINFIST",
+	"Горлопан": &"NAME_EPITHET_LOUDMOUTH",
+	"Трубач": &"NAME_EPITHET_HORNBLOWER",
+	"Рудокоп": &"NAME_EPITHET_DIGGER",
+	"Копчёный": &"NAME_EPITHET_SOOTBEARD",
+	"Самозванец": &"NAME_EPITHET_PRETENDER",
+	"Король Кабака": &"NAME_EPITHET_TAVERN_KING",
+	"Попрыгун": &"NAME_EPITHET_SPRINGHEEL",
+	"Пружина": &"NAME_EPITHET_COILSPRING",
+	"Горец": &"NAME_EPITHET_HIGHLANDER",
+	"Килтоносец": &"NAME_EPITHET_KILTED",
 }
 
 ## Перекрывает системную локаль ОС во время автотестов (например "ru_RU", "en_US", "de_DE").
@@ -213,6 +226,10 @@ static func ability_name_by_id(ability_id: StringName, fallback: String = "") ->
 				fb = "Глоток эля"
 			CombatActions.STONE_STANCE:
 				fb = "Каменная стойка"
+			CombatActions.HEADBUTT:
+				fb = "Удар головой"
+			CombatActions.ANCESTRAL_ROAST:
+				fb = "Проклятие предков"
 			_:
 				fb = String(ability_id)
 	var key: StringName = StringName("ABILITY_%s_NAME" % String(ability_id).to_upper())
@@ -231,6 +248,10 @@ static func ability_short_name(ability_id: StringName, fallback: String = "") ->
 				fb = "Глоток эля"
 			CombatActions.STONE_STANCE:
 				fb = "Кам. стойка"
+			CombatActions.HEADBUTT:
+				fb = "Таран"
+			CombatActions.ANCESTRAL_ROAST:
+				fb = "Проклятие"
 			_:
 				fb = String(ability_id)
 	var key: StringName = StringName("ABILITY_%s_SHORT" % String(ability_id).to_upper())
@@ -255,6 +276,10 @@ static func ability_desc_by_id(ability_id: StringName, fallback: String = "") ->
 				fb = "+8 HP, +25 SP, игнор насм."
 			CombatActions.STONE_STANCE:
 				fb = "Блок всего +10 SP"
+			CombatActions.HEADBUTT:
+				fb = "24 ур. за 8 HP, бьёт сквозь Удар"
+			CombatActions.ANCESTRAL_ROAST:
+				fb = "18 мент. и -15 SP, бьёт Стойку"
 			_:
 				fb = String(ability_id)
 	var key: StringName = StringName("ABILITY_%s_DESC" % String(ability_id).to_upper())
@@ -270,7 +295,31 @@ static func passive_name(part: DwarfPartDefinition) -> String:
 static func passive_name_by_id(passive_id: StringName, fallback: String = "") -> String:
 	if passive_id == &"":
 		return fallback
-	var fb: String = fallback if not fallback.is_empty() else String(passive_id)
+	var fb: String = fallback
+	if fb.is_empty():
+		match passive_id:
+			CombatPassives.THICK_SKULL:
+				fb = "Толстолобый"
+			CombatPassives.HECKLER_MOMENTUM:
+				fb = "Кураж заводилы"
+			CombatPassives.RAM_CLASH:
+				fb = "Лоб в лоб"
+			CombatPassives.IRON_STANCE:
+				fb = "Железная стойка"
+			CombatPassives.SECOND_WIND:
+				fb = "Лёгкий шаг"
+			CombatPassives.STEADY_PEG:
+				fb = "Упор на деревяшку"
+			CombatPassives.CANDLE_FOCUS:
+				fb = "Свет свечи"
+			CombatPassives.ROYAL_BOAST:
+				fb = "Царский гонор"
+			CombatPassives.OPENING_LUNGE:
+				fb = "Первый выпад"
+			CombatPassives.GRIT_GUARD:
+				fb = "Упрямый норов"
+			_:
+				fb = String(passive_id)
 	var key: StringName = StringName("PASSIVE_%s_NAME" % String(passive_id).to_upper())
 	return t(key, fb)
 
@@ -284,7 +333,19 @@ static func passive_desc(part: DwarfPartDefinition) -> String:
 static func passive_desc_by_id(passive_id: StringName, fallback: String = "") -> String:
 	if passive_id == &"":
 		return fallback
-	var fb: String = fallback if not fallback.is_empty() else String(passive_id)
+	var fb: String = fallback
+	if fb.is_empty():
+		match passive_id:
+			CombatPassives.CANDLE_FOCUS:
+				fb = "+3 SP в конце раунда, начатого при < 20 SP"
+			CombatPassives.ROYAL_BOAST:
+				fb = "+2 к любому урону в раундах Ярости"
+			CombatPassives.OPENING_LUNGE:
+				fb = "+5 к физическому урону в 1-м раунде"
+			CombatPassives.GRIT_GUARD:
+				fb = "+3 физ. урона, когда Удар прерывает ход врага"
+			_:
+				fb = String(passive_id)
 	var key: StringName = StringName("PASSIVE_%s_DESC" % String(passive_id).to_upper())
 	return t(key, fb)
 
@@ -307,6 +368,14 @@ static func passive_short(passive_id: StringName, fallback: String = "") -> Stri
 				fb = "+10 старт SP"
 			CombatPassives.STEADY_PEG:
 				fb = "+4 SP блок"
+			CombatPassives.CANDLE_FOCUS:
+				fb = "+3 SP при <20"
+			CombatPassives.ROYAL_BOAST:
+				fb = "+2 в Ярости"
+			CombatPassives.OPENING_LUNGE:
+				fb = "+5 физ. Р1"
+			CombatPassives.GRIT_GUARD:
+				fb = "+3 прерыв."
 			_:
 				fb = String(passive_id)
 	var key: StringName = StringName("PASSIVE_%s_SHORT" % String(passive_id).to_upper())
@@ -372,7 +441,11 @@ static func action_name(action_id: StringName) -> String:
 			return t(&"UI_ACTION_ABILITY", "Спецприём")
 		CombatActions.PASS:
 			return t(&"UI_ACTION_PASS", "Пропуск")
-		CombatActions.THROWING_AXE, CombatActions.ALE_GULP, CombatActions.STONE_STANCE:
+		CombatActions.THROWING_AXE, \
+		CombatActions.ALE_GULP, \
+		CombatActions.STONE_STANCE, \
+		CombatActions.HEADBUTT, \
+		CombatActions.ANCESTRAL_ROAST:
 			return ability_short_name(action_id)
 		_:
 			return String(action_id) if action_id != &"" else "—"
@@ -392,10 +465,28 @@ static func action_callout(action_id: StringName) -> String:
 			return t(&"UI_CALLOUT_ALE_GULP", "ЭЛЬ")
 		CombatActions.STONE_STANCE:
 			return t(&"UI_CALLOUT_STONE_STANCE", "СТОЙКА")
+		CombatActions.HEADBUTT:
+			return t(&"UI_CALLOUT_HEADBUTT", "ТАРАН")
+		CombatActions.ANCESTRAL_ROAST:
+			return t(&"UI_CALLOUT_ANCESTRAL_ROAST", "ПРОКЛЯТИЕ")
 		CombatActions.PASS:
 			return t(&"UI_CALLOUT_PASS", "ПРОПУСК")
 		_:
 			return String(action_id).to_upper()
+
+
+static func ability_unavailable_text(reason_code: StringName, param: int = 0) -> String:
+	match reason_code:
+		RoundResult.ERR_INSUFFICIENT_HP:
+			return tf(&"UI_DUEL_BTN_NO_HP", [param], "Мало HP (нужно > %d HP)")
+		RoundResult.ERR_INSUFFICIENT_STAMINA:
+			return tf(&"UI_DUEL_BTN_NO_SP", [param], "Нет выносливости (нужно %d SP)")
+		RoundResult.ERR_NO_ABILITY_CHARGES:
+			return tf(&"UI_DUEL_BTN_ABILITY_NO_CHARGES", [param], "Заряды исчерпаны (0/%d)")
+		RoundResult.ERR_ABILITY_ON_COOLDOWN:
+			return tf(&"UI_DUEL_BTN_ABILITY_COOLDOWN", [param], "Перезарядка: ещё %d р.")
+		_:
+			return ""
 
 
 static func title_text(title_id: StringName, fallback: String = "") -> String:

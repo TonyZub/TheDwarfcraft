@@ -234,3 +234,73 @@ func test_main_persists_locale_across_restart_and_dynasty_reset() -> void:
 	assert_eq(restarted.get_locale_setting(), L10n.LOCALE_EN)
 	assert_eq(restarted.get_active_locale(), L10n.LOCALE_EN)
 	assert_eq(TranslationServer.get_locale(), L10n.LOCALE_EN)
+
+
+func test_stage5b_abilities_passives_epithets_and_insufficient_hp_reason() -> void:
+	var _tr_en: Translation = _add_temp_translation("en", {
+		"ABILITY_HEADBUTT_NAME": "Headbutt",
+		"ABILITY_HEADBUTT_SHORT": "Headbutt",
+		"ABILITY_HEADBUTT_DESC": "24 dmg for 8 HP, beats Strike",
+		"ABILITY_ANCESTRAL_ROAST_NAME": "Ancestral Roast",
+		"ABILITY_ANCESTRAL_ROAST_SHORT": "Roast",
+		"ABILITY_ANCESTRAL_ROAST_DESC": "18 mnt & -15 SP, breaks Stance",
+		"PASSIVE_CANDLE_FOCUS_NAME": "Candle Focus",
+		"PASSIVE_CANDLE_FOCUS_SHORT": "+3 SP low-SP",
+		"PASSIVE_ROYAL_BOAST_NAME": "Royal Boast",
+		"PASSIVE_ROYAL_BOAST_SHORT": "+2 in Rage",
+		"PASSIVE_OPENING_LUNGE_NAME": "First Lunge",
+		"PASSIVE_OPENING_LUNGE_SHORT": "+5 phys R1",
+		"PASSIVE_GRIT_GUARD_NAME": "Stubborn Grit",
+		"PASSIVE_GRIT_GUARD_SHORT": "+3 interrupt",
+		"UI_CALLOUT_HEADBUTT": "HEADBUTT",
+		"UI_CALLOUT_ANCESTRAL_ROAST": "ROAST",
+		"UI_DUEL_BTN_NO_HP": "Too low HP (needs > %d HP)",
+		"NAME_FIRST_TORVALD": "Torvald",
+		"NAME_FIRST_BRIN": "Brin",
+		"NAME_EPITHET_BRUISER": "the Bruiser",
+		"NAME_EPITHET_CHAINFIST": "Chainfist",
+		"NAME_EPITHET_TAVERN_KING": "Tavern King",
+		"NAME_EPITHET_HIGHLANDER": "Highlander",
+	})
+
+	# 1. Проверка английских переводов 5x5x5.
+	var _l_en: String = L10n.set_locale("en")
+	assert_eq(L10n.ability_name_by_id(CombatActions.HEADBUTT), "Headbutt")
+	assert_eq(L10n.ability_short_name(CombatActions.HEADBUTT), "Headbutt")
+	assert_eq(L10n.ability_desc_by_id(CombatActions.HEADBUTT), "24 dmg for 8 HP, beats Strike")
+	assert_eq(L10n.ability_name_by_id(CombatActions.ANCESTRAL_ROAST), "Ancestral Roast")
+	assert_eq(L10n.ability_short_name(CombatActions.ANCESTRAL_ROAST), "Roast")
+	assert_eq(L10n.action_name(CombatActions.HEADBUTT), "Headbutt")
+	assert_eq(L10n.action_name(CombatActions.ANCESTRAL_ROAST), "Roast")
+	assert_eq(L10n.action_callout(CombatActions.HEADBUTT), "HEADBUTT")
+	assert_eq(L10n.action_callout(CombatActions.ANCESTRAL_ROAST), "ROAST")
+	assert_eq(L10n.passive_name_by_id(CombatPassives.CANDLE_FOCUS), "Candle Focus")
+	assert_eq(L10n.passive_short(CombatPassives.ROYAL_BOAST), "+2 in Rage")
+	assert_eq(L10n.passive_short(CombatPassives.OPENING_LUNGE), "+5 phys R1")
+	assert_eq(L10n.passive_short(CombatPassives.GRIT_GUARD), "+3 interrupt")
+	assert_eq(L10n.ability_unavailable_text(RoundResult.ERR_INSUFFICIENT_HP, 8), "Too low HP (needs > 8 HP)")
+	assert_eq(L10n.dwarf_display_name("Торвальд Буян"), "Torvald the Bruiser")
+	assert_eq(L10n.dwarf_display_name("Торвальд Цепной Кулак"), "Torvald Chainfist")
+	assert_eq(L10n.dwarf_display_name("Брин Король Кабака"), "Brin Tavern King")
+	assert_eq(L10n.dwarf_display_name("Брин Горец"), "Brin Highlander")
+
+	# 2. Проверка русских fallback-ов без зарегистрированных 5B ключей в ru.
+	var _l_ru: String = L10n.set_locale("ru")
+	assert_eq(L10n.ability_name_by_id(CombatActions.HEADBUTT), "Удар головой")
+	assert_eq(L10n.ability_short_name(CombatActions.HEADBUTT), "Таран")
+	assert_eq(L10n.ability_name_by_id(CombatActions.ANCESTRAL_ROAST), "Проклятие предков")
+	assert_eq(L10n.ability_short_name(CombatActions.ANCESTRAL_ROAST), "Проклятие")
+	assert_eq(L10n.action_callout(CombatActions.HEADBUTT), "ТАРАН")
+	assert_eq(L10n.action_callout(CombatActions.ANCESTRAL_ROAST), "ПРОКЛЯТИЕ")
+	assert_eq(L10n.passive_name_by_id(CombatPassives.CANDLE_FOCUS), "Свет свечи")
+	assert_eq(L10n.passive_short(CombatPassives.CANDLE_FOCUS), "+3 SP при <20")
+	assert_eq(L10n.passive_short(CombatPassives.GRIT_GUARD), "+3 прерыв.")
+	assert_eq(L10n.ability_unavailable_text(RoundResult.ERR_INSUFFICIENT_HP, 8), "Мало HP (нужно > 8 HP)")
+
+	# 3. Все 30 канонических прозвищ из GhostCodec.EPITHETS[1..30] покрыты таблицей L10n.EPITHET_KEYS.
+	for idx: int in range(1, GhostCodec.EPITHETS.size()):
+		var epithet: String = GhostCodec.EPITHETS[idx]
+		assert_true(
+			L10n.EPITHET_KEYS.has(epithet),
+			"L10n.EPITHET_KEYS must cover GhostCodec epithet '%s' (idx=%d)" % [epithet, idx]
+		)
