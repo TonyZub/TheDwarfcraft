@@ -69,6 +69,7 @@ var _toast_tween: Tween = null
 
 func _ready() -> void:
 	_load_tavern_background()
+	_setup_icons()
 	_apply_static_styles()
 	if _select_head_button != null:
 		var _e1: Error = _select_head_button.pressed.connect(func() -> void: _select_slot(DwarfSlots.HEAD))
@@ -166,29 +167,30 @@ func refresh_localization() -> void:
 
 func _apply_static_texts() -> void:
 	if _menu_button != null:
-		_menu_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+		_menu_button.text = ""
+		_menu_button.tooltip_text = L10n.t(&"UI_MENU_SHORT", "Меню")
 	if _top_nav_label != null:
-		_top_nav_label.text = L10n.t(&"UI_RETIRE_HEADER", "ИТОГИ КАРЬЕРЫ")
+		_top_nav_label.visible = false
 	if _choice_title_label != null:
 		_choice_title_label.text = L10n.t(&"UI_RETIRE_PICK_PROMPT", "ВЫБЕРИТЕ 1 ЧАСТЬ ДЛЯ ПОТОМКА")
-	var crown_text: String = L10n.t(&"UI_RETIRE_CROWN_TAG", "★ Коронная часть")
+	if _recommended_reason_label != null:
+		_recommended_reason_label.visible = false
 	if _head_crown_label != null:
-		_head_crown_label.text = crown_text
+		_head_crown_label.text = "★"
 	if _torso_crown_label != null:
-		_torso_crown_label.text = crown_text
+		_torso_crown_label.text = "★"
 	if _legs_crown_label != null:
-		_legs_crown_label.text = crown_text
-	var selected_text: String = L10n.t(&"UI_RETIRE_SELECTED_TAG", "ВЫБРАНО")
+		_legs_crown_label.text = "★"
 	if _head_selected_label != null:
-		_head_selected_label.text = selected_text
+		_head_selected_label.text = "✓"
 	if _torso_selected_label != null:
-		_torso_selected_label.text = selected_text
+		_torso_selected_label.text = "✓"
 	if _legs_selected_label != null:
-		_legs_selected_label.text = selected_text
+		_legs_selected_label.text = "✓"
 	if _challenge_friend_button != null:
 		_challenge_friend_button.text = L10n.t(&"UI_GHOST_BTN_CHALLENGE", "Бросить вызов другу")
 	if _confirm_inheritance_button != null:
-		_confirm_inheritance_button.text = L10n.t(&"UI_RETIRE_CONFIRM", "ПЕРЕДАТЬ ПОТОМКУ  [Enter]")
+		_confirm_inheritance_button.text = _strip_hotkey_hint(L10n.t(&"UI_RETIRE_CONFIRM", "ПЕРЕДАТЬ ПОТОМКУ"))
 	if _copy_toast_label != null:
 		_copy_toast_label.text = L10n.t(&"UI_GHOST_COPIED_TOAST", "Код вызова скопирован!")
 
@@ -261,7 +263,7 @@ func _refresh_view() -> void:
 		)
 
 	if _generation_label != null:
-		_generation_label.text = L10n.tf(&"UI_BIRTH_GEN", [maxi(1, profile.generation)], "ПОКОЛЕНИЕ #%d")
+		_generation_label.text = "#%d" % maxi(1, profile.generation)
 	if _hero_name_label != null:
 		_hero_name_label.text = L10n.dwarf_display_name(profile.display_name)
 	if _title_label != null:
@@ -270,29 +272,23 @@ func _refresh_view() -> void:
 		_epitaph_label.text = L10n.epitaph_text(career.title_id, career.career_epitaph)
 	if _score_label != null:
 		if stats.draws > 0:
-			_score_label.text = L10n.tf(
-				&"UI_RETIRE_SCORE_DRAWS",
-				[stats.wins, stats.losses, stats.draws],
-				"Счёт: %d–%d (%dН)"
-			)
+			_score_label.text = "%d–%d (%d)" % [stats.wins, stats.losses, stats.draws]
 		else:
-			_score_label.text = L10n.tf(
-				&"UI_RETIRE_SCORE",
-				[stats.wins, stats.losses],
-				"Счёт: %d–%d"
-			)
+			_score_label.text = "%d–%d" % [stats.wins, stats.losses]
 	if _stats_row_label != null:
 		var total_dmg: int = stats.physical_damage_dealt + stats.mental_damage_dealt
-		_stats_row_label.text = L10n.tf(
-			&"UI_RETIRE_STATS_ROW",
-			[
+		if L10n.get_active_locale() == L10n.LOCALE_EN:
+			_stats_row_label.text = "%d r · %d dmg · %d blk" % [
 				stats.total_rounds,
 				total_dmg,
 				stats.successful_blocks,
-				L10n.action_name(career.favorite_action),
-			],
-			"Раундов: %d  ·  Урон: %d  ·  Блоков: %d  ·  Ход: %s"
-		)
+			]
+		else:
+			_stats_row_label.text = "%d р. · %d ур. · %d бл." % [
+				stats.total_rounds,
+				total_dmg,
+				stats.successful_blocks,
+			]
 
 	if _hero_dwarf_view != null:
 		_hero_dwarf_view.set_facing_right(true)
@@ -301,6 +297,7 @@ func _refresh_view() -> void:
 
 	if _recommended_reason_label != null:
 		_recommended_reason_label.text = L10n.recommend_reason_text(career.recommended_reason_code)
+		_recommended_reason_label.visible = false
 
 	var rec_slot: StringName = career.recommended_slot
 	_populate_option_button(
@@ -359,23 +356,18 @@ func _populate_option_button(
 		return
 
 	if name_lbl != null:
-		name_lbl.text = "%s · %s" % [slot_prefix, L10n.part_name(part)]
+		name_lbl.text = L10n.part_name(part)
 	if deltas_lbl != null:
-		deltas_lbl.text = _format_part_deltas(part)
+		var deltas_txt: String = _format_part_deltas(part)
+		deltas_lbl.text = deltas_txt
+		deltas_lbl.visible = not deltas_txt.is_empty()
 	if feature_lbl != null:
 		if part.ability != null:
 			var ab: AbilityDefinition = part.ability
-			feature_lbl.text = L10n.tf(
-				&"UI_RETIRE_ABILITY_LINE",
-				[L10n.ability_name(ab), L10n.ability_desc(ab)],
-				"Активка: %s — %s"
-			)
+			feature_lbl.text = "%s · %s" % [L10n.ability_name(ab), L10n.ability_desc(ab)]
 		elif part.passive_id != &"":
-			feature_lbl.text = L10n.tf(
-				&"UI_RETIRE_PASSIVE_LINE",
-				[L10n.passive_name(part), L10n.passive_desc(part)],
-				"Пассив: %s — %s"
-			)
+			var short_p: String = L10n.passive_short(part.passive_id, L10n.passive_desc(part))
+			feature_lbl.text = "%s · %s" % [L10n.passive_name(part), short_p]
 		else:
 			feature_lbl.text = L10n.part_desc(part)
 
@@ -413,7 +405,16 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 		chunks.append("%+d %s" % [part.charisma_delta, L10n.t(&"UI_STAT_CHA_SHORT", "ХАР")])
 	if part.stamina_delta != 0:
 		chunks.append("%+d SP" % part.stamina_delta)
-	return " · ".join(chunks) if not chunks.is_empty() else L10n.t(&"UI_STAT_BASE_SHORT", "База")
+	return " · ".join(chunks)
+
+
+func _setup_icons() -> void:
+	if _menu_button != null:
+		var _back_icon: ActionIcon = ActionIcon.attach_centered_icon(_menu_button, ActionIcon.ICON_BACK, Vector2(22.0, 22.0))
+
+
+static func _strip_hotkey_hint(raw: String) -> String:
+	return raw.replace("  [Enter]", "").replace(" [Enter]", "").replace("[Enter]", "").strip_edges()
 
 
 func _load_tavern_background() -> void:

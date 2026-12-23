@@ -107,6 +107,7 @@ size_flags_horizontal = 3
 
 [node name="PhaseLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 4
@@ -117,40 +118,31 @@ vertical_alignment = 1
 
 [node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(34, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 text = "?"
 
 [node name="SoundButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(50, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.94, 0.98, 0.94, 1)
-theme_override_font_sizes/font_size = 13
-text = "Звук"
 
 [node name="MusicButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(48, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "Муз."
 
 [node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(54, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "Меню"
 
 [node name="HeaderRerollButton" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/RoundHeaderBar"]
 unique_name_in_owner = true
@@ -213,6 +205,7 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="PlayerYouTag" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerNameRow"]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.56, 0.92, 0.68, 1)
 theme_override_font_sizes/font_size = 13
@@ -281,13 +274,38 @@ text = "SP 40 / 60"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PlayerStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+[node name="PlayerStatsRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="PlayerStrIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerStatsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+
+[node name="PlayerStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerStatsRow"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 14
-text = "СИЛ 20  ·  ХАР 15"
-horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.92, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "20"
+
+[node name="PlayerStatSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerStatsRow"]
+custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
+
+[node name="PlayerChaIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerStatsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+
+[node name="PlayerChaLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox/PlayerStatsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "15"
 
 [node name="PlayerAbilityChip" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/PlayerCard/PlayerVBox"]
 unique_name_in_owner = true
@@ -333,6 +351,7 @@ text_overrun_behavior = 3
 
 [node name="OpponentReadyLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentNameRow"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
 theme_override_font_sizes/font_size = 12
@@ -403,23 +422,46 @@ vertical_alignment = 1
 
 [node name="OpponentStatsRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
+
+[node name="OpponentStrIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
 
 [node name="OpponentStatsLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.84, 0.82, 0.9, 1)
-theme_override_font_sizes/font_size = 14
-text = "СИЛ 20  ·  ХАР 15"
+theme_override_colors/font_color = Color(0.92, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "20"
+
+[node name="OpponentStatSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+
+[node name="OpponentChaIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+
+[node name="OpponentChaLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+text = "15"
 
 [node name="OpponentBotStyleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox/OpponentStatsRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.72, 0.52, 1)
 theme_override_font_sizes/font_size = 13
 text = "Агрессор"
 horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="OpponentAbilityChip" type="Button" parent="SafeAreaMargin/MainVBox/TopHUD/FightersRow/OpponentCard/OpponentVBox"]
 unique_name_in_owner = true
@@ -495,13 +537,14 @@ scale = Vector2(0.62, 0.62)
 
 [node name="OutcomeBanner" type="PanelContainer" parent="SafeAreaMargin/MainVBox/ArenaSection"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_left = 10.0
 offset_top = 8.0
 offset_right = -10.0
-offset_bottom = 78.0
+offset_bottom = 74.0
 grow_horizontal = 2
 mouse_filter = 2
 
@@ -530,6 +573,7 @@ autowrap_mode = 3
 
 [node name="HistoryPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox/ArenaSection"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -554,6 +598,7 @@ theme_override_constants/separation = 6
 
 [node name="LegendLabel" type="Label" parent="SafeAreaMargin/MainVBox/BottomControls"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.9, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
@@ -635,8 +680,8 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.94, 0.9, 1)
-theme_override_font_sizes/font_size = 13
-text = "20 физ. · сбивает Насм./Эль"
+theme_override_font_sizes/font_size = 16
+text = "20"
 vertical_alignment = 1
 autowrap_mode = 3
 
@@ -706,8 +751,8 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "Блок Удара: контр 8, +15 SP"
+theme_override_font_sizes/font_size = 16
+text = "8 · +15 SP"
 vertical_alignment = 1
 autowrap_mode = 3
 
@@ -777,8 +822,8 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.96, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 13
-text = "15 мент. · пробивает Защиту"
+theme_override_font_sizes/font_size = 16
+text = "15"
 vertical_alignment = 1
 autowrap_mode = 3
 

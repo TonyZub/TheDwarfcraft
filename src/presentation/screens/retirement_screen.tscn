@@ -66,14 +66,12 @@ theme_override_constants/separation = 8
 
 [node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/TopNavRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 38)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "← Меню"
 
 [node name="TopNavLabel" type="Label" parent="SafeAreaMargin/MainVBox/TopNavRow"]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.92, 0.89, 0.98, 1)
@@ -85,8 +83,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="TopNavSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TopNavRow"]
-custom_minimum_size = Vector2(96, 0)
+custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="HeroCardPanel" type="PanelContainer" parent="SafeAreaMargin/MainVBox"]
 unique_name_in_owner = true
@@ -238,6 +237,7 @@ horizontal_alignment = 1
 
 [node name="RecommendedReasonLabel" type="Label" parent="SafeAreaMargin/MainVBox/ChoiceHeaderVBox"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.42, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
@@ -521,7 +521,7 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 25
-text = "ПЕРЕДАТЬ ПОТОМКУ  [Enter]"
+text = "ПЕРЕДАТЬ ПОТОМКУ"
 
 [node name="CopyToastLabel" type="Label" parent="."]
 unique_name_in_owner = true

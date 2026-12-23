@@ -31,6 +31,14 @@ const COLOR_GOLD: Color = Color(1.0, 0.84, 0.28, 1.0)
 @onready var _portrait_floor_line: ColorRect = %PortraitFloorLine
 @onready var _hero_dwarf_view: DwarfView = %HeroDwarfView
 @onready var _stats_summary_label: Label = %StatsSummaryLabel
+@onready var _stat_hp_icon_slot: CenterContainer = %StatHpIconSlot
+@onready var _stat_hp_value_label: Label = %StatHpValueLabel
+@onready var _stat_str_icon_slot: CenterContainer = %StatStrIconSlot
+@onready var _stat_str_value_label: Label = %StatStrValueLabel
+@onready var _stat_cha_icon_slot: CenterContainer = %StatChaIconSlot
+@onready var _stat_cha_value_label: Label = %StatChaValueLabel
+@onready var _stat_sp_icon_slot: CenterContainer = %StatSpIconSlot
+@onready var _stat_sp_value_label: Label = %StatSpValueLabel
 
 @onready var _head_part_card: PanelContainer = %HeadPartCard
 @onready var _head_title_label: Label = %HeadTitleLabel
@@ -58,6 +66,7 @@ var _current_config: BalanceConfig = null
 
 func _ready() -> void:
 	_load_arena_background(0)
+	_setup_icons()
 	_apply_visual_styles()
 	if _enter_tavern_button != null:
 		var _e1: Error = _enter_tavern_button.pressed.connect(_on_enter_tavern_pressed)
@@ -118,18 +127,20 @@ func refresh_localization() -> void:
 
 func _apply_static_texts() -> void:
 	if _menu_button != null:
-		_menu_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+		_menu_button.text = ""
+		_menu_button.tooltip_text = L10n.t(&"UI_MENU_SHORT", "Меню")
+	if _rules_button != null:
+		_rules_button.tooltip_text = L10n.t(&"UI_RULES_TITLE", "Правила")
 	if _screen_subtitle_label != null:
-		_screen_subtitle_label.text = L10n.t(&"UI_BIRTH_HEADER", "НОВЫЙ ГЕРОЙ")
-	var inh_tag_text: String = L10n.t(&"UI_BIRTH_INHERITED_TAG", "★ НАСЛЕДИЕ")
+		_screen_subtitle_label.visible = false
 	if _head_inherited_tag != null:
-		_head_inherited_tag.text = inh_tag_text
+		_head_inherited_tag.text = "★"
 	if _torso_inherited_tag != null:
-		_torso_inherited_tag.text = inh_tag_text
+		_torso_inherited_tag.text = "★"
 	if _legs_inherited_tag != null:
-		_legs_inherited_tag.text = inh_tag_text
+		_legs_inherited_tag.text = "★"
 	if _enter_tavern_button != null:
-		_enter_tavern_button.text = L10n.t(&"UI_BIRTH_ENTER_TAVERN", "В ТАВЕРНУ!  [Enter]")
+		_enter_tavern_button.text = _strip_hotkey_hint(L10n.t(&"UI_BIRTH_ENTER_TAVERN", "В ТАВЕРНУ!"))
 
 
 func _on_enter_tavern_pressed() -> void:
@@ -153,7 +164,7 @@ func _refresh_view() -> void:
 	_load_arena_background(gen_num - 1)
 
 	if _generation_label != null:
-		_generation_label.text = L10n.tf(&"UI_BIRTH_GEN", [gen_num], "ПОКОЛЕНИЕ #%d")
+		_generation_label.text = "#%d" % gen_num
 	if _hero_name_label != null:
 		_hero_name_label.text = L10n.dwarf_display_name(profile.display_name)
 
@@ -172,30 +183,31 @@ func _refresh_view() -> void:
 			if inh_part != null
 			else L10n.part_name_by_id(profile.inherited_part_id)
 		)
-		_inheritance_label.text = L10n.tf(
-			&"UI_BIRTH_INHERITANCE_BANNER",
-			[parent_name, part_label],
-			"★ Наследие от %s: %s"
-		)
+		_inheritance_label.text = "★ %s → %s" % [parent_name, part_label]
 
 	if _hero_dwarf_view != null:
 		_hero_dwarf_view.set_facing_right(true)
 		_hero_dwarf_view.apply_profile(profile)
 		_hero_dwarf_view.reset_to_idle()
 
-	if _stats_summary_label != null and profile.stats != null:
+	if profile.stats != null:
 		var start_sp: int = _compute_starting_sp(profile)
-		_stats_summary_label.text = L10n.tf(
-			&"UI_BIRTH_STATS_SUMMARY",
-			[
+		if _stats_summary_label != null:
+			_stats_summary_label.text = "%d · %d · %d · %d/%d" % [
 				profile.stats.max_hp,
 				profile.stats.strength,
 				profile.stats.charisma,
 				start_sp,
 				profile.stats.max_stamina,
-			],
-			"HP %d   ·   СИЛ %d   ·   ХАР %d   ·   SP %d/%d"
-		)
+			]
+		if _stat_hp_value_label != null:
+			_stat_hp_value_label.text = "%d" % profile.stats.max_hp
+		if _stat_str_value_label != null:
+			_stat_str_value_label.text = "%d" % profile.stats.strength
+		if _stat_cha_value_label != null:
+			_stat_cha_value_label.text = "%d" % profile.stats.charisma
+		if _stat_sp_value_label != null:
+			_stat_sp_value_label.text = "%d/%d" % [start_sp, profile.stats.max_stamina]
 
 	_populate_part_card(
 		_head_part_card,
@@ -262,40 +274,19 @@ func _populate_part_card(
 		return
 
 	if title_lbl != null:
-		title_lbl.text = "%s · %s" % [slot_title, L10n.part_name(part)]
+		title_lbl.text = L10n.part_name(part)
 	if deltas_lbl != null:
-		deltas_lbl.text = _format_part_deltas(part)
+		var deltas_txt: String = _format_part_deltas(part)
+		deltas_lbl.text = deltas_txt
+		deltas_lbl.visible = not deltas_txt.is_empty()
 	if feature_lbl != null:
 		if part.ability != null:
 			var ab: AbilityDefinition = part.ability
-			var cost_text: String = "%d SP" % ab.stamina_cost
-			if ab.self_damage_hp > 0 and ab.stamina_cost > 0:
-				cost_text = "%d SP, %d HP" % [ab.stamina_cost, ab.self_damage_hp]
-			elif ab.self_damage_hp > 0:
-				cost_text = "%d HP" % ab.self_damage_hp
-			var cd_text: String = (
-				L10n.tf(&"UI_BIRTH_COOLDOWN_PART", [ab.cooldown_rounds], " · КД %d р.")
-				if ab.cooldown_rounds > 0
-				else ""
-			)
-			feature_lbl.text = L10n.tf(
-				&"UI_BIRTH_ABILITY_LINE",
-				[
-					L10n.ability_name(ab),
-					cost_text,
-					ab.max_charges,
-					cd_text,
-					L10n.ability_desc(ab),
-				],
-				"Активка: %s (%s · %d зар.%s) — %s"
-			)
+			feature_lbl.text = "%s · %s" % [L10n.ability_name(ab), L10n.ability_desc(ab)]
 			feature_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62, 1.0))
 		elif part.passive_id != &"":
-			feature_lbl.text = L10n.tf(
-				&"UI_BIRTH_PASSIVE_LINE",
-				[L10n.passive_name(part), L10n.passive_desc(part)],
-				"Пассив: %s — %s"
-			)
+			var short_p: String = L10n.passive_short(part.passive_id, L10n.passive_desc(part))
+			feature_lbl.text = "%s · %s" % [L10n.passive_name(part), short_p]
 			feature_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 1.0, 1.0))
 		else:
 			feature_lbl.text = L10n.part_desc(part)
@@ -321,7 +312,24 @@ func _format_part_deltas(part: DwarfPartDefinition) -> String:
 		chunks.append("%+d %s" % [part.charisma_delta, L10n.t(&"UI_STAT_CHA_SHORT", "ХАР")])
 	if part.stamina_delta != 0:
 		chunks.append("%+d SP" % part.stamina_delta)
-	return " · ".join(chunks) if not chunks.is_empty() else L10n.t(&"UI_STAT_BASE_FULL", "Базовые статы")
+	return " · ".join(chunks)
+
+
+func _setup_icons() -> void:
+	if _menu_button != null:
+		var _back_icon: ActionIcon = ActionIcon.attach_centered_icon(_menu_button, ActionIcon.ICON_BACK, Vector2(22.0, 22.0))
+	if _stat_hp_icon_slot != null:
+		_stat_hp_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_HEART, Vector2(18.0, 18.0)))
+	if _stat_str_icon_slot != null:
+		_stat_str_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_SWORD, Vector2(18.0, 18.0)))
+	if _stat_cha_icon_slot != null:
+		_stat_cha_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_TAUNT, Vector2(18.0, 18.0)))
+	if _stat_sp_icon_slot != null:
+		_stat_sp_icon_slot.add_child(ActionIcon.create_for_kind(ActionIcon.ICON_STAMINA, Vector2(18.0, 18.0)))
+
+
+static func _strip_hotkey_hint(raw: String) -> String:
+	return raw.replace("  [Enter]", "").replace(" [Enter]", "").replace("[Enter]", "").strip_edges()
 
 
 func _load_arena_background(arena_index: int = 0) -> void:

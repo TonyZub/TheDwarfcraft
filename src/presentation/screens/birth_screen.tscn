@@ -70,14 +70,12 @@ theme_override_constants/separation = 8
 
 [node name="MenuButton" type="Button" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 40)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_colors/font_color = Color(0.95, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 16
-text = "← Меню"
 
 [node name="ScreenSubtitle" type="Label" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.84, 0.8, 0.9, 1)
@@ -85,6 +83,10 @@ theme_override_font_sizes/font_size = 16
 text = "НОВЫЙ ГЕРОЙ"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="HeaderSpacer" type="Control" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="GenerationBadge" type="PanelContainer" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
 unique_name_in_owner = true
@@ -94,12 +96,12 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.38, 1)
-theme_override_font_sizes/font_size = 16
-text = "ПОКОЛЕНИЕ #1"
+theme_override_font_sizes/font_size = 17
+text = "#1"
 
 [node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/HeaderVBox/TopTitleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(44, 40)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.95, 0.97, 1, 1)
@@ -186,13 +188,88 @@ scale = Vector2(0.75, 0.75)
 
 [node name="StatsSummaryLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "HP 75   ·   СИЛ 20   ·   ХАР 15   ·   SP 40/60"
+text = "75 · 20 · 15 · 40/60"
 horizontal_alignment = 1
+
+[node name="StatsIconsRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="StatHpIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+
+[node name="StatHpValueLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "75"
+
+[node name="StatGap1" type="Control" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+
+[node name="StatStrIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+
+[node name="StatStrValueLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "20"
+
+[node name="StatGap2" type="Control" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+
+[node name="StatChaIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+
+[node name="StatChaValueLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "15"
+
+[node name="StatGap3" type="Control" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+
+[node name="StatSpIconSlot" type="CenterContainer" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+
+[node name="StatSpValueLabel" type="Label" parent="SafeAreaMargin/MainVBox/PortraitPanel/PortraitVBox/StatsIconsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "40/60"
 
 [node name="PartsVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
@@ -346,4 +423,4 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0.06, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 28
-text = "В ТАВЕРНУ!  [Enter]"
+text = "В ТАВЕРНУ!"

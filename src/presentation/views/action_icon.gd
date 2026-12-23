@@ -18,6 +18,15 @@ const ICON_HEAL: StringName = &"heal"
 const ICON_PHYSICAL: StringName = &"physical"
 const ICON_MENTAL: StringName = &"mental"
 const ICON_PASSIVE: StringName = &"passive"
+const ICON_SPEAKER_ON: StringName = &"speaker_on"
+const ICON_SPEAKER_OFF: StringName = &"speaker_off"
+const ICON_MUSIC_ON: StringName = &"music_on"
+const ICON_MUSIC_OFF: StringName = &"music_off"
+const ICON_GLOBE: StringName = &"globe"
+const ICON_HOME: StringName = &"home"
+const ICON_BACK: StringName = &"back_arrow"
+const ICON_HEART: StringName = &"heart"
+const ICON_SWORD: StringName = &"sword"
 
 const OUTLINE_COLOR: Color = Color(0.08, 0.06, 0.09, 1.0)
 
@@ -42,6 +51,22 @@ static func create_for_kind(kind: StringName, icon_size: Vector2 = Vector2(36.0,
 	icon.custom_minimum_size = icon_size
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.set_kind_with_defaults(kind)
+	return icon
+
+
+static func attach_centered_icon(
+	host: Control,
+	kind: StringName,
+	icon_size: Vector2 = Vector2(24.0, 24.0)
+) -> ActionIcon:
+	if host == null:
+		return null
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon: ActionIcon = create_for_kind(kind, icon_size)
+	center.add_child(icon)
+	host.add_child(center)
 	return icon
 
 
@@ -84,6 +109,33 @@ func set_kind_with_defaults(kind: StringName) -> void:
 		ICON_PASSIVE:
 			primary_color = Color(0.95, 0.78, 0.26, 1.0)
 			accent_color = Color(1.0, 0.96, 0.72, 1.0)
+		ICON_SPEAKER_ON:
+			primary_color = Color(0.86, 0.96, 0.90, 1.0)
+			accent_color = Color(0.46, 0.94, 0.64, 1.0)
+		ICON_SPEAKER_OFF:
+			primary_color = Color(0.58, 0.56, 0.66, 1.0)
+			accent_color = Color(0.96, 0.36, 0.34, 1.0)
+		ICON_MUSIC_ON:
+			primary_color = Color(0.58, 0.86, 1.0, 1.0)
+			accent_color = Color(1.0, 0.88, 0.38, 1.0)
+		ICON_MUSIC_OFF:
+			primary_color = Color(0.58, 0.56, 0.66, 1.0)
+			accent_color = Color(0.96, 0.36, 0.34, 1.0)
+		ICON_GLOBE:
+			primary_color = Color(0.52, 0.78, 0.98, 1.0)
+			accent_color = Color(0.92, 0.96, 1.0, 1.0)
+		ICON_HOME:
+			primary_color = Color(0.96, 0.84, 0.52, 1.0)
+			accent_color = Color(0.86, 0.42, 0.24, 1.0)
+		ICON_BACK:
+			primary_color = Color(0.95, 0.92, 1.0, 1.0)
+			accent_color = Color(1.0, 0.86, 0.38, 1.0)
+		ICON_HEART:
+			primary_color = Color(0.94, 0.30, 0.32, 1.0)
+			accent_color = Color(1.0, 0.72, 0.72, 1.0)
+		ICON_SWORD:
+			primary_color = Color(0.86, 0.90, 0.96, 1.0)
+			accent_color = Color(0.98, 0.76, 0.26, 1.0)
 		_:
 			primary_color = Color(0.55, 0.55, 0.62, 1.0)
 			accent_color = Color(0.84, 0.84, 0.88, 1.0)
@@ -122,6 +174,24 @@ func _draw() -> void:
 			_draw_heal_cross(origin, s, outline_w)
 		ICON_PASSIVE:
 			_draw_star(origin, s, outline_w)
+		ICON_SPEAKER_ON:
+			_draw_speaker(origin, s, outline_w, true)
+		ICON_SPEAKER_OFF:
+			_draw_speaker(origin, s, outline_w, false)
+		ICON_MUSIC_ON:
+			_draw_music_note(origin, s, outline_w, true)
+		ICON_MUSIC_OFF:
+			_draw_music_note(origin, s, outline_w, false)
+		ICON_GLOBE:
+			_draw_globe(origin, s, outline_w)
+		ICON_HOME:
+			_draw_home(origin, s, outline_w)
+		ICON_BACK:
+			_draw_back_arrow(origin, s, outline_w)
+		ICON_HEART:
+			_draw_heart(origin, s, outline_w)
+		ICON_SWORD:
+			_draw_sword(origin, s, outline_w)
 		_:
 			_draw_pass(origin, s, outline_w)
 
@@ -457,3 +527,146 @@ func _draw_pass(o: Vector2, s: float, ow: float) -> void:
 		ow * 1.3,
 		true
 	)
+
+
+func _draw_speaker(o: Vector2, s: float, ow: float, enabled: bool) -> void:
+	var body: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.12, 0.38) * s,
+		o + Vector2(0.32, 0.38) * s,
+		o + Vector2(0.56, 0.16) * s,
+		o + Vector2(0.56, 0.84) * s,
+		o + Vector2(0.32, 0.62) * s,
+		o + Vector2(0.12, 0.62) * s,
+	])
+	_draw_poly_outlined(body, primary_color, ow * 0.85)
+	if enabled:
+		var c: Vector2 = o + Vector2(0.54, 0.50) * s
+		draw_arc(c, s * 0.18, -0.75, 0.75, 10, accent_color, ow * 0.95, true)
+		draw_arc(c, s * 0.32, -0.82, 0.82, 12, accent_color, ow * 0.95, true)
+	else:
+		var x1: Vector2 = o + Vector2(0.64, 0.34) * s
+		var x2: Vector2 = o + Vector2(0.88, 0.66) * s
+		var x3: Vector2 = o + Vector2(0.88, 0.34) * s
+		var x4: Vector2 = o + Vector2(0.64, 0.66) * s
+		draw_line(x1, x2, OUTLINE_COLOR, ow * 1.6, true)
+		draw_line(x3, x4, OUTLINE_COLOR, ow * 1.6, true)
+		draw_line(x1, x2, accent_color, ow * 1.0, true)
+		draw_line(x3, x4, accent_color, ow * 1.0, true)
+
+
+func _draw_music_note(o: Vector2, s: float, ow: float, enabled: bool) -> void:
+	# Две соединённые восьмые ноты (♫)
+	var beam: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.36, 0.22) * s,
+		o + Vector2(0.82, 0.14) * s,
+		o + Vector2(0.82, 0.28) * s,
+		o + Vector2(0.36, 0.36) * s,
+	])
+	_draw_poly_outlined(beam, primary_color, ow * 0.7)
+	# Стойки нот
+	draw_line(o + Vector2(0.38, 0.28) * s, o + Vector2(0.38, 0.74) * s, OUTLINE_COLOR, ow * 1.5, true)
+	draw_line(o + Vector2(0.38, 0.28) * s, o + Vector2(0.38, 0.74) * s, primary_color, ow * 0.85, true)
+	draw_line(o + Vector2(0.80, 0.20) * s, o + Vector2(0.80, 0.66) * s, OUTLINE_COLOR, ow * 1.5, true)
+	draw_line(o + Vector2(0.80, 0.20) * s, o + Vector2(0.80, 0.66) * s, primary_color, ow * 0.85, true)
+	# Головки нот
+	var n1: Vector2 = o + Vector2(0.28, 0.76) * s
+	var n2: Vector2 = o + Vector2(0.70, 0.68) * s
+	var r: float = s * 0.14
+	draw_circle(n1, r, primary_color)
+	draw_arc(n1, r, 0.0, TAU, 16, OUTLINE_COLOR, ow * 0.8, true)
+	draw_circle(n2, r, primary_color)
+	draw_arc(n2, r, 0.0, TAU, 16, OUTLINE_COLOR, ow * 0.8, true)
+	if not enabled:
+		var p1: Vector2 = o + Vector2(0.14, 0.16) * s
+		var p2: Vector2 = o + Vector2(0.88, 0.86) * s
+		draw_line(p1, p2, OUTLINE_COLOR, ow * 1.8, true)
+		draw_line(p1, p2, accent_color, ow * 1.05, true)
+
+
+func _draw_globe(o: Vector2, s: float, ow: float) -> void:
+	var c: Vector2 = o + Vector2(0.50, 0.50) * s
+	var r: float = s * 0.38
+	draw_circle(c, r, primary_color)
+	draw_arc(c, r, 0.0, TAU, 24, OUTLINE_COLOR, ow * 0.9, true)
+	draw_line(c + Vector2(-r, 0.0), c + Vector2(r, 0.0), OUTLINE_COLOR, ow * 0.65, true)
+	draw_line(c + Vector2(0.0, -r), c + Vector2(0.0, r), OUTLINE_COLOR, ow * 0.65, true)
+	draw_arc(c + Vector2(r * 0.35, 0.0), r * 0.92, 2.15, 4.13, 12, OUTLINE_COLOR, ow * 0.6, true)
+	draw_arc(c + Vector2(-r * 0.35, 0.0), r * 0.92, -0.99, 0.99, 12, OUTLINE_COLOR, ow * 0.6, true)
+
+
+func _draw_home(o: Vector2, s: float, ow: float) -> void:
+	var house: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.22, 0.48) * s,
+		o + Vector2(0.78, 0.48) * s,
+		o + Vector2(0.78, 0.86) * s,
+		o + Vector2(0.22, 0.86) * s,
+	])
+	_draw_poly_outlined(house, primary_color, ow * 0.85)
+	var roof: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.50, 0.12) * s,
+		o + Vector2(0.90, 0.50) * s,
+		o + Vector2(0.10, 0.50) * s,
+	])
+	_draw_poly_outlined(roof, accent_color, ow * 0.85)
+	var door: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.42, 0.60) * s,
+		o + Vector2(0.58, 0.60) * s,
+		o + Vector2(0.58, 0.86) * s,
+		o + Vector2(0.42, 0.86) * s,
+	])
+	_draw_poly_outlined(door, Color(0.28, 0.18, 0.12, 1.0), ow * 0.65)
+
+
+func _draw_back_arrow(o: Vector2, s: float, ow: float) -> void:
+	var arrow: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.14, 0.50) * s,
+		o + Vector2(0.48, 0.18) * s,
+		o + Vector2(0.48, 0.36) * s,
+		o + Vector2(0.86, 0.36) * s,
+		o + Vector2(0.86, 0.64) * s,
+		o + Vector2(0.48, 0.64) * s,
+		o + Vector2(0.48, 0.82) * s,
+	])
+	_draw_poly_outlined(arrow, primary_color, ow * 0.85)
+
+
+func _draw_heart(o: Vector2, s: float, ow: float) -> void:
+	var heart: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.50, 0.88) * s,
+		o + Vector2(0.16, 0.54) * s,
+		o + Vector2(0.12, 0.34) * s,
+		o + Vector2(0.24, 0.18) * s,
+		o + Vector2(0.42, 0.18) * s,
+		o + Vector2(0.50, 0.30) * s,
+		o + Vector2(0.58, 0.18) * s,
+		o + Vector2(0.76, 0.18) * s,
+		o + Vector2(0.88, 0.34) * s,
+		o + Vector2(0.84, 0.54) * s,
+	])
+	_draw_poly_outlined(heart, primary_color, ow * 0.85)
+	draw_circle(o + Vector2(0.32, 0.34) * s, s * 0.08, accent_color)
+
+
+func _draw_sword(o: Vector2, s: float, ow: float) -> void:
+	var blade: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.86, 0.14) * s,
+		o + Vector2(0.74, 0.42) * s,
+		o + Vector2(0.42, 0.72) * s,
+		o + Vector2(0.28, 0.58) * s,
+		o + Vector2(0.58, 0.26) * s,
+	])
+	_draw_poly_outlined(blade, primary_color, ow * 0.8)
+	var guard: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.20, 0.46) * s,
+		o + Vector2(0.54, 0.80) * s,
+		o + Vector2(0.46, 0.88) * s,
+		o + Vector2(0.12, 0.54) * s,
+	])
+	_draw_poly_outlined(guard, accent_color, ow * 0.75)
+	var hilt: PackedVector2Array = PackedVector2Array([
+		o + Vector2(0.26, 0.66) * s,
+		o + Vector2(0.34, 0.74) * s,
+		o + Vector2(0.20, 0.88) * s,
+		o + Vector2(0.12, 0.80) * s,
+	])
+	_draw_poly_outlined(hilt, Color(0.56, 0.34, 0.18, 1.0), ow * 0.7)

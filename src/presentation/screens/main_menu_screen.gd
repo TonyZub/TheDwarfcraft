@@ -71,10 +71,13 @@ var _ghost_config: BalanceConfig = null
 var _preview_challenge: GhostChallenge = null
 var _preview_profile: DwarfProfile = null
 var _ghost_error_code: StringName = &""
+var _sound_icon: ActionIcon = null
+var _music_icon: ActionIcon = null
 
 
 func _ready() -> void:
 	_load_menu_background()
+	_setup_utility_icons()
 	_apply_visual_styles()
 	_connect_signals()
 	_apply_safe_area_margins()
@@ -217,7 +220,8 @@ func _refresh_view() -> void:
 	if _title_label != null:
 		_title_label.text = L10n.t(&"UI_MENU_TITLE", "DWARFCRAFT")
 	if _subtitle_label != null:
-		_subtitle_label.text = L10n.t(&"UI_MENU_SUBTITLE", "«Три хода, борода и честь таверны»")
+		_subtitle_label.visible = false
+		_subtitle_label.text = L10n.t(&"UI_MENU_SUBTITLE", "")
 
 	var display_profile: DwarfProfile = _showcase_profile
 	if display_profile == null and _dynasty != null and _dynasty.active_career != null:
@@ -232,7 +236,7 @@ func _refresh_view() -> void:
 		if _continue_title_label != null:
 			_continue_title_label.text = L10n.t(&"UI_MENU_START_DYNASTY", "Начать династию")
 		if _continue_sub_label != null:
-			_continue_sub_label.text = L10n.t(&"UI_MENU_START_SUB", "Новый герой · Пок. #1")
+			_continue_sub_label.text = "#1"
 		if _new_dynasty_button != null:
 			_new_dynasty_button.visible = false
 	else:
@@ -243,23 +247,11 @@ func _refresh_view() -> void:
 			_continue_title_label.text = L10n.t(&"UI_MENU_CONTINUE_DYNASTY", "Продолжить династию")
 		if _continue_sub_label != null:
 			if career.is_finished():
-				_continue_sub_label.text = L10n.tf(
-					&"UI_MENU_CONTINUE_RETIREMENT_SUB",
-					[gen_num],
-					"Пок. #%d · Итоги пенсии"
-				)
+				_continue_sub_label.text = "#%d · ★" % gen_num
 			elif stats.draws > 0:
-				_continue_sub_label.text = L10n.tf(
-					&"UI_MENU_CONTINUE_RECORD_DRAWS_SUB",
-					[gen_num, stats.wins, stats.losses, stats.draws],
-					"Пок. #%d · %dВ–%dП · %dН"
-				)
+				_continue_sub_label.text = "#%d · %d–%d (%d)" % [gen_num, stats.wins, stats.losses, stats.draws]
 			else:
-				_continue_sub_label.text = L10n.tf(
-					&"UI_MENU_CONTINUE_RECORD_SUB",
-					[gen_num, stats.wins, stats.losses],
-					"Пок. #%d · %dВ–%dП"
-				)
+				_continue_sub_label.text = "#%d · %d–%d" % [gen_num, stats.wins, stats.losses]
 		if _new_dynasty_button != null:
 			_new_dynasty_button.visible = true
 			_new_dynasty_button.text = L10n.t(&"UI_MENU_NEW_DYNASTY", "Новая династия")
@@ -270,7 +262,8 @@ func _refresh_view() -> void:
 	if _ghost_duel_button != null:
 		_ghost_duel_button.text = L10n.t(&"UI_GHOST_MENU_BTN", "Дуэль с призраком")
 	if _rules_button != null:
-		_rules_button.text = L10n.t(&"UI_RULES", "Правила")
+		_rules_button.text = "?"
+		_rules_button.tooltip_text = L10n.t(&"UI_RULES", "Правила")
 	if _confirm_title_label != null:
 		_confirm_title_label.text = L10n.t(&"UI_MENU_CONFIRM_TITLE", "Начать новую династию?")
 	if _confirm_body_label != null:
@@ -293,34 +286,53 @@ func _refresh_view() -> void:
 func _refresh_sound_button() -> void:
 	if _sound_toggle_button == null:
 		return
-	_sound_toggle_button.text = L10n.t(&"UI_SOUND_ON", "Звук: ВКЛ") if _sound_enabled else L10n.t(&"UI_SOUND_OFF", "Звук: ВЫКЛ")
+	_sound_toggle_button.text = ""
+	_sound_toggle_button.tooltip_text = L10n.t(&"UI_SOUND_ON", "Звук: ВКЛ") if _sound_enabled else L10n.t(&"UI_SOUND_OFF", "Звук: ВЫКЛ")
+	if _sound_icon != null:
+		_sound_icon.set_kind_with_defaults(ActionIcon.ICON_SPEAKER_ON if _sound_enabled else ActionIcon.ICON_SPEAKER_OFF)
 	var bg: Color = Color(0.20, 0.44, 0.34, 0.96) if _sound_enabled else Color(0.24, 0.20, 0.28, 0.96)
 	var border: Color = Color(0.46, 0.88, 0.62, 1.0) if _sound_enabled else Color(0.48, 0.44, 0.56, 1.0)
-	_sound_toggle_button.add_theme_stylebox_override("normal", _make_cartoon_box(bg, border, 3, 12))
-	_sound_toggle_button.add_theme_stylebox_override("hover", _make_cartoon_box(bg.lightened(0.10), COLOR_GOLD, 3, 12))
-	_sound_toggle_button.add_theme_stylebox_override("pressed", _make_cartoon_box(bg.darkened(0.08), COLOR_GOLD, 4, 12))
+	_sound_toggle_button.add_theme_stylebox_override("normal", _make_icon_box(bg, border))
+	_sound_toggle_button.add_theme_stylebox_override("hover", _make_icon_box(bg.lightened(0.10), COLOR_GOLD))
+	_sound_toggle_button.add_theme_stylebox_override("pressed", _make_icon_box(bg.darkened(0.08), COLOR_GOLD))
 
 
 func _refresh_music_button() -> void:
 	if _music_button == null:
 		return
-	_music_button.text = (
+	_music_button.text = ""
+	_music_button.tooltip_text = (
 		L10n.t(&"UI_MENU_MUSIC_ON", "Музыка: ВКЛ")
 		if _music_enabled
 		else L10n.t(&"UI_MENU_MUSIC_OFF", "Музыка: ВЫКЛ")
 	)
+	if _music_icon != null:
+		_music_icon.set_kind_with_defaults(ActionIcon.ICON_MUSIC_ON if _music_enabled else ActionIcon.ICON_MUSIC_OFF)
 	var bg: Color = Color(0.22, 0.36, 0.52, 0.96) if _music_enabled else Color(0.24, 0.20, 0.28, 0.96)
 	var border: Color = Color(0.56, 0.80, 1.0, 1.0) if _music_enabled else Color(0.48, 0.44, 0.56, 1.0)
-	_music_button.add_theme_stylebox_override("normal", _make_cartoon_box(bg, border, 3, 12))
-	_music_button.add_theme_stylebox_override("hover", _make_cartoon_box(bg.lightened(0.10), COLOR_GOLD, 3, 12))
-	_music_button.add_theme_stylebox_override("pressed", _make_cartoon_box(bg.darkened(0.08), COLOR_GOLD, 4, 12))
+	_music_button.add_theme_stylebox_override("normal", _make_icon_box(bg, border))
+	_music_button.add_theme_stylebox_override("hover", _make_icon_box(bg.lightened(0.10), COLOR_GOLD))
+	_music_button.add_theme_stylebox_override("pressed", _make_icon_box(bg.darkened(0.08), COLOR_GOLD))
 
 
 func _refresh_language_button() -> void:
 	if _language_button == null:
 		return
-	var fallback_lang: String = "Lang: ENG" if L10n.get_active_locale() == L10n.LOCALE_EN else "Язык: РУС"
-	_language_button.text = L10n.t(&"UI_LANG_BUTTON", fallback_lang)
+	var short_code: String = "EN" if L10n.get_active_locale() == L10n.LOCALE_EN else "RU"
+	_language_button.text = short_code
+	_language_button.tooltip_text = L10n.t(&"UI_LANG_BUTTON", "Lang: ENG" if short_code == "EN" else "Язык: РУС")
+
+
+func _setup_utility_icons() -> void:
+	if _sound_toggle_button != null:
+		_sound_icon = ActionIcon.attach_centered_icon(_sound_toggle_button, ActionIcon.ICON_SPEAKER_ON, Vector2(26.0, 26.0))
+	if _music_button != null:
+		_music_icon = ActionIcon.attach_centered_icon(_music_button, ActionIcon.ICON_MUSIC_ON, Vector2(26.0, 26.0))
+	if _language_button != null:
+		var globe: ActionIcon = ActionIcon.create_for_kind(ActionIcon.ICON_GLOBE, Vector2(18.0, 18.0))
+		globe.position = Vector2(7.0, 15.0)
+		_language_button.add_child(globe)
+		_language_button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func _has_dynasty_progress() -> bool:
@@ -460,7 +472,8 @@ func _refresh_ghost_dialog() -> void:
 	if _close_ghost_overlay_button != null:
 		_close_ghost_overlay_button.text = L10n.t(&"UI_GHOST_BTN_CLOSE", "Закрыть")
 	if _start_ghost_duel_button != null:
-		_start_ghost_duel_button.text = L10n.t(&"UI_GHOST_BTN_FIGHT", "В БОЙ!  [Enter]")
+		var fight_txt: String = L10n.t(&"UI_GHOST_BTN_FIGHT", "В БОЙ!").replace("  [Enter]", "").replace("[Enter]", "").strip_edges()
+		_start_ghost_duel_button.text = fight_txt
 		_start_ghost_duel_button.disabled = _preview_challenge == null
 
 	var has_error: bool = _ghost_error_code != &""
@@ -579,13 +592,19 @@ func _apply_visual_styles() -> void:
 		_ghost_duel_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.22, 0.40, 0.58, 1.0), COLOR_GOLD, 4, 14))
 		_ghost_duel_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.12, 0.24, 0.36, 1.0), COLOR_GOLD, 4, 14))
 	if _rules_button != null:
-		_rules_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE, 3, 12))
-		_rules_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.26, 0.42, 0.60, 1.0), COLOR_GOLD, 3, 12))
-		_rules_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.16, 0.26, 0.40, 1.0), COLOR_GOLD, 4, 12))
+		_rules_button.add_theme_stylebox_override("normal", _make_icon_box(Color(0.20, 0.32, 0.48, 0.96), COLOR_OUTLINE))
+		_rules_button.add_theme_stylebox_override("hover", _make_icon_box(Color(0.26, 0.42, 0.60, 1.0), COLOR_GOLD))
+		_rules_button.add_theme_stylebox_override("pressed", _make_icon_box(Color(0.16, 0.26, 0.40, 1.0), COLOR_GOLD))
 	if _language_button != null:
-		_language_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.28, 0.24, 0.44, 0.96), Color(0.64, 0.56, 0.84, 1.0), 3, 12))
-		_language_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.36, 0.30, 0.56, 1.0), COLOR_GOLD, 3, 12))
-		_language_button.add_theme_stylebox_override("pressed", _make_cartoon_box(Color(0.22, 0.18, 0.36, 1.0), COLOR_GOLD, 4, 12))
+		var lang_norm: StyleBoxFlat = _make_icon_box(Color(0.28, 0.24, 0.44, 0.96), Color(0.64, 0.56, 0.84, 1.0))
+		lang_norm.content_margin_left = 26.0
+		lang_norm.content_margin_right = 8.0
+		var lang_hov: StyleBoxFlat = _make_icon_box(Color(0.36, 0.30, 0.56, 1.0), COLOR_GOLD)
+		lang_hov.content_margin_left = 26.0
+		lang_hov.content_margin_right = 8.0
+		_language_button.add_theme_stylebox_override("normal", lang_norm)
+		_language_button.add_theme_stylebox_override("hover", lang_hov)
+		_language_button.add_theme_stylebox_override("pressed", lang_hov)
 	if _confirm_card != null:
 		_confirm_card.add_theme_stylebox_override("panel", _make_cartoon_box(Color(0.16, 0.12, 0.21, 0.98), COLOR_GOLD, 4, 16))
 	if _cancel_new_dynasty_button != null:
@@ -611,6 +630,19 @@ func _apply_visual_styles() -> void:
 		_start_ghost_duel_button.add_theme_stylebox_override("normal", _make_cartoon_box(Color(0.20, 0.64, 0.38, 1.0), COLOR_OUTLINE, 4, 12))
 		_start_ghost_duel_button.add_theme_stylebox_override("hover", _make_cartoon_box(Color(0.26, 0.74, 0.44, 1.0), COLOR_GOLD, 4, 12))
 		_start_ghost_duel_button.add_theme_stylebox_override("disabled", _make_cartoon_box(Color(0.24, 0.22, 0.30, 0.85), Color(0.36, 0.34, 0.44, 1.0), 3, 12))
+
+
+func _make_icon_box(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = bg_color
+	box.border_color = border_color
+	box.set_border_width_all(3)
+	box.set_corner_radius_all(12)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	return box
 
 
 func _make_cartoon_box(

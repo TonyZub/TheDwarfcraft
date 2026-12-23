@@ -51,6 +51,7 @@ var _toast_tween: Tween = null
 
 
 func _ready() -> void:
+	_setup_icons()
 	_apply_static_styles()
 	if _back_button != null:
 		var _e1: Error = _back_button.pressed.connect(_on_back_pressed)
@@ -134,7 +135,8 @@ func refresh_localization() -> void:
 
 func _apply_static_texts() -> void:
 	if _back_button != null:
-		_back_button.text = L10n.t(&"UI_BACK_MENU", "← Меню")
+		_back_button.text = ""
+		_back_button.tooltip_text = L10n.t(&"UI_MENU_SHORT", "Меню")
 	if _header_title_label != null:
 		_header_title_label.text = L10n.t(&"UI_HALL_HEADER", "ЗАЛ ПРЕДКОВ")
 	if _empty_title_label != null:
@@ -147,7 +149,7 @@ func _apply_static_texts() -> void:
 	if _empty_back_button != null:
 		_empty_back_button.text = L10n.t(&"UI_HALL_EMPTY_BACK", "Вернуться в меню")
 	if _list_header_label != null:
-		_list_header_label.text = L10n.t(&"UI_HALL_LIST_HEADER", "История династии (от свежего к первому):")
+		_list_header_label.visible = false
 	if _challenge_ancestor_button != null:
 		_challenge_ancestor_button.text = L10n.t(&"UI_GHOST_BTN_CHALLENGE", "Бросить вызов другу")
 	if _copy_toast_label != null:
@@ -205,11 +207,10 @@ func _refresh_view() -> void:
 			retired += 1
 
 	if _summary_label != null:
-		_summary_label.text = L10n.tf(
-			&"UI_HALL_SUMMARY",
-			[total, champs, retired],
-			"Поколений: %d · Чемпионов: %d · На пенсии: %d"
-		)
+		if L10n.get_active_locale() == L10n.LOCALE_EN:
+			_summary_label.text = "%d gen · ★%d · ◆%d" % [total, champs, retired]
+		else:
+			_summary_label.text = "%d пок. · ★%d · ◆%d" % [total, champs, retired]
 
 	var is_empty: bool = _sorted_ancestors.is_empty()
 	if _empty_state_panel != null:
@@ -245,16 +246,12 @@ func _refresh_selected_card() -> void:
 	if _selected_name_label != null:
 		_selected_name_label.text = L10n.dwarf_display_name(rec.display_name)
 	if _selected_generation_label != null:
-		_selected_generation_label.text = L10n.tf(&"UI_HALL_GEN", [rec.generation], "Поколение #%d")
+		_selected_generation_label.text = "#%d" % rec.generation
 	if _selected_outcome_label != null:
 		var score_str: String = "%d–%d" % [rec.wins, rec.losses]
 		if rec.draws > 0:
-			score_str += L10n.tf(&"UI_HALL_DRAWS_INLINE", [rec.draws], " · %dН")
-		_selected_outcome_label.text = (
-			L10n.tf(&"UI_HALL_OUTCOME_CHAMP", [score_str], "★ Чемпион · %s")
-			if is_champ
-			else L10n.tf(&"UI_HALL_OUTCOME_RETIRED", [score_str], "◆ Пенсия · %s")
-		)
+			score_str += " (%d)" % rec.draws
+		_selected_outcome_label.text = "%s %s" % ["★" if is_champ else "◆", score_str]
 		_selected_outcome_label.add_theme_color_override("font_color", COLOR_GOLD if is_champ else Color(0.96, 0.78, 0.58, 1.0))
 
 	if _selected_title_label != null:
@@ -268,30 +265,23 @@ func _refresh_selected_card() -> void:
 		else:
 			_selected_epitaph_label.text = "«%s»" % ep_text
 	if _selected_stats_label != null:
-		_selected_stats_label.text = L10n.tf(
-			&"UI_HALL_STATS",
-			[rec.total_rounds, L10n.action_name(rec.favorite_action)],
-			"Раундов: %d · Любимый ход: %s"
-		)
+		if L10n.get_active_locale() == L10n.LOCALE_EN:
+			_selected_stats_label.text = "%d r · %s" % [rec.total_rounds, L10n.action_name(rec.favorite_action)]
+		else:
+			_selected_stats_label.text = "%d р. · %s" % [rec.total_rounds, L10n.action_name(rec.favorite_action)]
 	if _selected_passed_part_label != null:
 		var passed_name: String = L10n.part_name_by_id(rec.passed_part_id, _catalog)
-		var passed_slot: String = L10n.slot_name(rec.passed_slot)
-		_selected_passed_part_label.text = L10n.tf(
-			&"UI_HALL_PASSED",
-			[passed_name, passed_slot],
-			"Передал потомку: %s (%s)"
-		)
+		_selected_passed_part_label.text = "→ %s" % passed_name
 
 	if _selected_inherited_label != null:
 		var has_inh: bool = not rec.parent_display_name.is_empty() and rec.inherited_part_id != &""
 		_selected_inherited_label.visible = has_inh
 		if has_inh:
 			var inh_name: String = L10n.part_name_by_id(rec.inherited_part_id, _catalog)
-			_selected_inherited_label.text = L10n.tf(
-				&"UI_HALL_INHERITED",
-				[L10n.dwarf_display_name(rec.parent_display_name), inh_name],
-				"Унаследовал от %s: %s"
-			)
+			_selected_inherited_label.text = "← %s: %s" % [
+				L10n.dwarf_display_name(rec.parent_display_name),
+				inh_name,
+			]
 
 	if _selected_dwarf_view != null:
 		var prof: DwarfProfile = _build_record_profile(rec)
@@ -399,6 +389,11 @@ func _build_record_profile(rec: AncestorRecord) -> DwarfProfile:
 	if head == null or torso == null or legs == null:
 		return null
 	return DwarfGenerator.build_profile(head, torso, legs, _config, rec.display_name, 0, rec.dwarf_id)
+
+
+func _setup_icons() -> void:
+	if _back_button != null:
+		var _back_icon: ActionIcon = ActionIcon.attach_centered_icon(_back_button, ActionIcon.ICON_BACK, Vector2(22.0, 22.0))
 
 
 func _apply_static_styles() -> void:

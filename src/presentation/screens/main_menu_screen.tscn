@@ -62,11 +62,44 @@ theme_override_constants/separation = 14
 
 [node name="TitleVBox" type="VBoxContainer" parent="SafeAreaMargin/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="TopSpacer" type="Control" parent="SafeAreaMargin/MainVBox/TitleVBox"]
-custom_minimum_size = Vector2(0, 18)
+[node name="UtilityBar" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/TitleVBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/TitleVBox/UtilityBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "?"
+
+[node name="SoundToggleButton" type="Button" parent="SafeAreaMargin/MainVBox/TitleVBox/UtilityBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+focus_mode = 0
+
+[node name="MusicButton" type="Button" parent="SafeAreaMargin/MainVBox/TitleVBox/UtilityBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+focus_mode = 0
+
+[node name="LanguageButton" type="Button" parent="SafeAreaMargin/MainVBox/TitleVBox/UtilityBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "RU"
 
 [node name="TitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TitleVBox"]
 unique_name_in_owner = true
@@ -80,6 +113,7 @@ horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="SafeAreaMargin/MainVBox/TitleVBox"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.9, 0.82, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
@@ -171,61 +205,13 @@ text = "Зал предков (0)"
 
 [node name="GhostDuelButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.95, 1, 1)
 theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 22
 text = "Дуэль с призраком"
-
-[node name="AudioRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="SoundToggleButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/AudioRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 19
-text = "Звук: ВКЛ"
-
-[node name="MusicButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/AudioRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 19
-text = "Музыка: ВКЛ"
-
-[node name="BottomRow" type="HBoxContainer" parent="SafeAreaMargin/MainVBox/ButtonsVBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="RulesButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 19
-text = "Правила"
-
-[node name="LanguageButton" type="Button" parent="SafeAreaMargin/MainVBox/ButtonsVBox/BottomRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_outline_color = Color(0.06, 0.04, 0.08, 1)
-theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 19
-text = "Язык: РУС"
 
 [node name="NewDynastyConfirmOverlay" type="ColorRect" parent="."]
 unique_name_in_owner = true
