@@ -17,6 +17,10 @@ const TORSO_LOCAL_POS: Vector2 = JOINT_WAIST - JOINT_FEET         # (0, -96)
 const HEAD_LOCAL_POS: Vector2 = JOINT_NECK - JOINT_WAIST          # (0, -144)
 const FRONT_ARM_LOCAL_POS: Vector2 = JOINT_SHOULDER - JOINT_WAIST # (-40, -108)
 
+const DEFEAT_ANGLE_DEG: float = 80.0
+const DEFEAT_PIVOT_HEIGHT: float = 210.0
+const DEFEAT_DROP_Y: float = -16.0
+
 const ANIM_IDLE: StringName = &"idle"
 const ANIM_STRIKE: StringName = &"strike"
 const ANIM_GUARD: StringName = &"guard"
@@ -694,11 +698,29 @@ func _play_victory() -> float:
 func _play_defeat() -> float:
 	_is_defeated = true
 	_action_tween = create_tween()
-	var _t1: PropertyTweener = _action_tween.tween_property(_body_rig, "rotation_degrees", -82.0 * _facing_sign, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	var _t2: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "position", Vector2(-36.0 * _facing_sign, 18.0), 0.34)
-	var _t3: PropertyTweener = _action_tween.parallel().tween_property(_body_rig, "modulate", Color(0.68, 0.65, 0.72, 1.0), 0.34)
-	var _t4: PropertyTweener = _action_tween.parallel().tween_property(_ground_shadow, "scale", Vector2(1.35, 0.75), 0.34)
+	var _t1: MethodTweener = _action_tween.tween_method(
+		_apply_defeat_pose,
+		0.0,
+		1.0,
+		0.34
+	).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	return 0.50
+
+
+func _apply_defeat_pose(progress: float) -> void:
+	var clamped: float = clampf(progress, 0.0, 1.0)
+	var deg: float = DEFEAT_ANGLE_DEG * clamped
+	var rad: float = deg_to_rad(deg)
+	if _body_rig != null:
+		_body_rig.rotation_degrees = -deg * _facing_sign
+		_body_rig.position = Vector2(
+			DEFEAT_PIVOT_HEIGHT * sin(rad) * _facing_sign,
+			DEFEAT_DROP_Y * clamped
+		)
+		_body_rig.modulate = Color.WHITE.lerp(Color(0.68, 0.65, 0.72, 1.0), clamped)
+	if _ground_shadow != null:
+		_ground_shadow.position = Vector2(-8.0 * _facing_sign * clamped, 12.0 * clamped)
+		_ground_shadow.scale = Vector2.ONE.lerp(Vector2(1.45, 0.72), clamped)
 
 
 func _spawn_strike_arc() -> void:
@@ -1124,6 +1146,7 @@ func _reset_pose() -> void:
 		_body_rig.scale = Vector2(_facing_sign, 1.0)
 		_body_rig.modulate = Color.WHITE
 	if _ground_shadow != null:
+		_ground_shadow.position = Vector2.ZERO
 		_ground_shadow.scale = Vector2.ONE
 	if _torso_pivot != null:
 		_torso_pivot.position = TORSO_LOCAL_POS
