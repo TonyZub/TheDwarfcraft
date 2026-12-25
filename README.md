@@ -1,107 +1,178 @@
 # Dwarfcraft
 
-Дуэльный тактический roguelite на **Godot 4.8** (типизированный GDScript, 2D): два дварфа одновременно и скрытно выбирают действие (`Удар > Насмешка > Защита > Удар`), управляют HP/SP и активной способностью Торса, а карьера героя до 3 побед или 3 поражений передаёт 1 выбранную часть тела потомку.
+**Dwarfcraft** is a simultaneous-turn tactical tavern-brawl roguelite built in **Godot 4.8** (strictly typed GDScript, 2D). Two dwarves secretly lock in their move each round (`Strike > Taunt > Guard > Strike`), manage HP, Stamina, and a signature Torso ability, and fight through a punchy roguelite career where every hero's story shapes the next generation.
 
-Документы проекта:
-- [docs/GDD.md](docs/GDD.md) — источник игровых требований и этапов разработки.
-- [docs/DECISIONS.md](docs/DECISIONS.md) — журнал утверждённых решений (`DEC-001`–`DEC-007`).
-- Архитектурные контракты: [Core Lab](docs/architecture/core-lab-contract.md), [Stage 2 Variation](docs/architecture/stage2-variation-contract.md), [Stage 3 Career](docs/architecture/stage3-career-contract.md), [Stage 4 PvE MVP](docs/architecture/stage4-pve-mvp-contract.md), [Localization ENG/RUS](docs/architecture/l10n-contract.md), [Stage 5A Ghost Duels](docs/architecture/stage5a-ghost-duels-contract.md), [Stage 5B 5×5×5 Compatibility](docs/architecture/stage5b-expansion-notes.md).
+> **[Play in Browser → https://tonyzub.github.io/TheDwarfcraft/](https://tonyzub.github.io/TheDwarfcraft/)**
+> Portrait 9:16 layout for desktop & mobile · Single-threaded WebGL 2 (no downloads) · Live **English / Russian** toggle
 
-## Стек и настройки проекта
+---
 
-- **Движок:** Godot **4.8 stable**, обычная сборка (не .NET). Проверено на `4.8.stable.official.6b1d9928d`.
-- **Язык:** чистый **типизированный GDScript** (`debug/gdscript/warnings/untyped_declaration = Error`, предупреждения на `unsafe_*` и `return_value_discarded`). Без сторонних аддонов и фреймворков.
-- **Рендерер:** `gl_compatibility` (WebGL 2.0 / OpenGL ES 3.0) — единый рендерер для desktop, Web (HTML5) и Android (APK).
-- **Экран и ввод:** базовый viewport **Portrait 9:16 (`720×1280`)**, `stretch/mode = "canvas_items"`, `stretch/aspect = "keep"` (центрированная вертикальная колонка 9:16 с тёмными боковыми полями `Color(0.06, 0.05, 0.07, 1)` на широких мониторах), `handheld/orientation = Portrait`, `emulate_mouse_from_touch = true`. Для удобства на десктопе задан размер окна `450×800` (9:16).
-- **Звук:** процедурный 16-bit PCM синтезатор `AudioSfxManager` (`0 КБ` внешних аудиофайлов в `.pck`), разблокировка Web Autoplay по первому вводу, настройка в `user://settings.json`.
+## Key Features
 
-## Команды запуска и проверки
+- **Simultaneous Tactical Tavern Brawls**
+  - Hidden-move triangle (`Strike > Taunt > Guard > Strike`) with a fast decision timer, Stamina economy (`SP`), Guard counter-attacks, and **Round 8 Rage** escalation that guarantees decisive finishes.
+  - Every rule, validation check, and damage calculation lives in a single deterministic domain resolver (`CombatResolver`).
+- **Procedural Dwarves — `5 × 5 × 5 = 125` Builds**
+  - Each dwarf is assembled from a modular 4-layer sprite rig (**Head / Torso + Front Arm / Legs**) using a zero-sum (`0 BP`) stat tradeoff system — horizontal variety with no power creep.
+  - **5 Active Torso Abilities:** *Throwing Axe*, *Ale Gulp*, *Stone Stance*, *Headbutt*, and *Ancestral Roast*.
+  - **10 Head & Legs Passives:** *Thick Skull*, *Crowd Roar*, *Head-On*, *Candle Focus*, *Royal Boast*, *Iron Stance*, *Light Step*, *Steady Peg*, *First Lunge*, and *Stubborn Grit*.
+- **Short Roguelite Career & Dynasty Inheritance**
+  - Each dwarf fights until **3 Wins** (*Hall of Valor*) or **3 Losses** (*Retirement*).
+  - On retirement, pick **1 part** (Head, Torso, or Legs) to pass down horizontally to the next generation while the other two slots reroll fresh.
+  - Review retired champions and veterans in the **Hall of Ancestors** with full local persistence (`user://career_save.json` & `user://settings.json`).
+- **Asynchronous Ghost Duels (Zero Server Required)**
+  - Export any retired dwarf or ancestor as a compact 32-character **`DC1-...`** challenge code (with CRC-16 integrity check) or a direct shareable link (`https://tonyzub.github.io/TheDwarfcraft/?ghost=DC1-...`).
+  - Friends can fight an AI ghost modeled on that dwarf's exact build and career combat habits — completely isolated so Ghost Duels never alter your active career save.
+- **Arenas, Audio & Localization**
+  - **4 hand-crafted arenas:** Tavern, Brewery, Courtyard, and Mountain Bridge.
+  - **3 Suno BGM tracks** (`bgm_menu`, `bgm_brawl_tavern`, `bgm_brawl_stone`) with smooth `0.6s` crossfading, automatic arena pairing, Web Autoplay unlock, and independent **Sound / Music** toggles.
+  - **12 procedural 16-bit PCM SFX** synthesized at runtime (`0 KB` external SFX assets in `.pck`) with anti-mash round priority.
+  - **Live EN / RU localization** (`TranslationServer` + `content/l10n/strings.csv`), auto-detected from OS/browser locale and switchable at any time.
 
-Все команды выполняются **из корня репозитория**. В `PATH` должна быть консольная сборка `godot` (путь к бинарнику в общие файлы репозитория не записывается).
+---
+
+## Controls & How to Play
+
+Designed for effortless **one-tap / mouse-click** play on mobile and desktop:
+
+| Input | Action |
+|---|---|
+| **Tap / Click** | Lock in your combat action immediately, navigate menus, toggle Sound / Music / Language, or open the Rules overlay |
+| **`1` / `2` / `3` / `4`** | Quick-select **Strike** (`1`), **Guard** (`2`), **Taunt** (`3`), or **Torso Ability** (`4`) in duels; choose inherited slot (`1`–`3`) on Retirement |
+| **`Enter` / `Space`** | Confirm primary action (Continue, Enter Tavern, Next Duel / Rematch, Confirm Inheritance) |
+| **`Esc`** | Close modal overlays or return to the Main Menu (Hall of Ancestors, Ghost Duel dialog / rematch) |
+
+**Round flow:** pick your move before the timer expires (timeout resolves as *Pass* and recovers stamina), watch both dwarves reveal and clash simultaneously, and adapt to your opponent's habits and stamina pool.
+
+---
+
+## Tech Stack
+
+- **Engine:** **Godot 4.8 stable** (standard GDScript build, non-.NET; verified on `4.8.stable.official.6b1d9928d`).
+- **Language:** Pure **strictly typed GDScript** (`untyped_declaration = Error`, warnings enabled for `unsafe_*` and `return_value_discarded`). **Zero third-party addons, test frameworks, DI, or ECS.**
+- **Renderer:** `gl_compatibility` (**WebGL 2.0 / OpenGL ES 3.0**) — unified pipeline for Desktop, Web (HTML5), and mobile, with both `S3TC/BPTC` and `ETC2/ASTC` VRAM texture compression enabled.
+- **Display:** Portrait **9:16 (`720×1280`)** base viewport, `stretch/mode = "canvas_items"`, `stretch/aspect = "keep"` (centered vertical playfield with dark side pillars on wide 16:9/21:9 monitors), `450×800` desktop window override.
+- **Web Export:** Single-threaded WebGL 2 (`variant/thread_support = false`) — runs on GitHub Pages, itch.io, and any static host **without `COOP`/`COEP` headers**.
+
+---
+
+## Project Structure
+
+```text
+TheDwarfcraft/
+├── src/
+│   ├── domain/             # Pure RefCounted/Resource logic (no Nodes, scenes, I/O, or hidden RNG)
+│   │   ├── combat/         # Single-source-of-truth CombatResolver, DuelState, RoundResult, BalanceConfig
+│   │   ├── generation/     # Modular 5x5x5 DwarfPartCatalog & deterministic DwarfGenerator
+│   │   ├── career/         # CareerService, DynastyState, inheritance, titles, AncestorRecord
+│   │   └── ghost/          # GhostChallenge & CRC-16 GhostCodec (DC1-...)
+│   ├── ai/                 # Deterministic bot strategies (Random, 3 Profile bots, GhostBotStrategy)
+│   ├── persistence/        # Versioned JSON stores under user:// (CareerSaveStore, SettingsStore)
+│   ├── network/            # Transport seam (DuelTransport, LocalBotTransport) & WebGhostLink (?ghost=)
+│   ├── application/        # DuelController (FSM + pause), AudioSfxManager (BGM + PCM SFX), L10n
+│   ├── presentation/       # Control screens (MainMenu, Birth, Duel, Retirement, Hall, Rules) & DwarfView rig
+│   └── main.tscn / .gd     # Root scene composer & screen navigator (including isolated Ghost Duel mode)
+├── content/                # Read-only .tres balance/parts/abilities/bots configs & strings.csv l10n
+├── assets/                 # 4-layer dwarf sprites, 4 arena backgrounds, 3 Suno BGM .ogg tracks
+├── tests/                  # Custom headless test runner (run_tests.gd) + unit & integration suites
+├── tools/
+│   ├── simulate/           # Headless battle simulator for balance verification (5x5x5, 3x3x3, Core Lab)
+│   └── art/                # Sprite cleaning, mannequin, assembly preview & validation scripts
+├── docs/                   # Design docs, ADRs, and layer contracts (written in Russian for the core team)
+├── export_presets.cfg      # Single-threaded Web export preset
+└── .github/workflows/      # Automated test + WebGL 2 GitHub Pages deployment workflow
+```
+
+### Architectural Invariants (Web & Mobile Ready)
+1. **Single combat resolver:** all combat rules and legality checks live exclusively in `src/domain/combat/`; UI, controller, bots, and the balance simulator only call it.
+2. **No threads:** no `Thread` or `WorkerThreadPool` usage, keeping WebGL 2 builds single-threaded without `SharedArrayBuffer` / `COOP` / `COEP`.
+3. **Explicit asset loading:** all paths under `res://` use lowercase `snake_case`, and runtime content/music is loaded via explicit registries (`.tres` / path maps) rather than `DirAccess` directory scans.
+4. **Immediate `user://` saves & Web Autoplay safety:** saves flush and close `FileAccess` immediately after each state transition, and all audio unlocks cleanly on the first user input gesture.
+
+---
+
+## Development Commands
+
+Run all commands from the **repository root** with the console `godot` 4.8 binary in your `PATH`:
 
 ```bash
-# 1. Проверить версию движка (должна быть 4.8.stable.*)
+# 1. Verify engine version (expected: 4.8.stable.*)
 godot --version
 
-# 2. Импорт и валидация ресурсов (обязательно без ошибок перед коммитом)
+# 2. Import and validate all project resources
 godot --headless --path . --import
 
-# 3. Проверка синтаксиса и типов отдельного скрипта
+# 3. Static syntax & strict-type check on an individual script
 godot --headless --path . --check-only --script res://src/main.gd
 
-# 4. Headless smoke-запуск главной сцены (1 итерация и выход)
+# 4. Headless smoke boot of the main scene
 godot --headless --path . --quit
 
-# 5. Полный прогон юнит- и интеграционных тестов (exit 0 = PASS)
+# 5. Run the full automated unit & integration test suite (exit 0 = PASS)
 godot --headless --path . --script res://tests/run_tests.gd
 
-# 6. Headless-симулятор баланса (27 сборок x 3 профиля ботов)
+# 6. Run the headless balance simulator (auto-detects 5x5x5 expansion; supports --mode=expansion|variation|core_lab|all)
 godot --headless --path . --script res://tools/simulate/run_simulation.gd
 
-# 7. Открыть проект в редакторе или запустить игру
+# 7. Validate 4-layer dwarf sprites, alpha hygiene, joints, and Web size budgets (Python 3 + Pillow + NumPy)
+python tools/art/validate_sprites.py
+
+# 8. Open the Godot editor or run the game locally
 godot --path . --editor
 godot --path .
 
-# 8. Снять кадр сцены для визуальной проверки (кадры хранить только в sandbox/<роль>/)
-godot --path . --write-movie sandbox/<роль>/shot.png --quit-after 30 res://src/main.tscn
+# 9. Capture a visual screenshot frame of a scene (save outputs inside sandbox/)
+godot --path . --write-movie sandbox/shot.png --quit-after 30 res://src/main.tscn
 ```
 
-## Web-экспорт и публикация (itch.io / GitHub Pages)
+---
 
-Пресет **`Web`** настроен в [export_presets.cfg](export_presets.cfg) как **однопоточный WebGL 2 билд без `COOP`/`COEP`-заголовков** (`variant/thread_support=false`, `gl_compatibility`, `exclude_filter` исключает `sandbox/*`, `docs/*`, `tests/*`, `tools/*`, `reports/*`).
+## Web Export & GitHub Pages Deployment
 
-### Шаг 1. Установить экспортные шаблоны Godot 4.8 (один раз на машине)
-В редакторе Godot 4.8: **`Editor → Manage Export Templates… → Download and Install`** (шаблоны сохраняются в `%APPDATA%\Godot\export_templates\4.8.stable` на Windows / `~/.local/share/godot/export_templates/4.8.stable` на Linux).
+The **`Web`** preset in [export_presets.cfg](export_presets.cfg) builds a single-threaded WebGL 2 release package with no `COOP`/`COEP` headers and excludes development directories (`sandbox/*`, `docs/*`, `tests/*`, `tools/*`, `reports/*`).
 
-### Шаг 2. Собрать релизный Web-билд из корня репозитория
+### Local Web Build & Preview
+
+1. Install the **Godot 4.8 stable** export templates once via **`Editor → Manage Export Templates… → Download and Install`**.
+2. Export from the repository root:
 
 ```bash
+# Bash / macOS / Linux
 mkdir -p exports/web
 godot --headless --path . --export-release "Web" exports/web/index.html
 ```
 
-*(В Windows PowerShell: `New-Item -ItemType Directory -Force exports/web; godot --headless --path . --export-release "Web" exports/web/index.html`. Каталог `exports/` в `.gitignore`.)*
+```powershell
+# Windows PowerShell
+New-Item -ItemType Directory -Force exports/web
+godot --headless --path . --export-release "Web" exports/web/index.html
+```
 
-### Шаг 3. Локально проверить в браузере
+3. Serve locally (no special headers required):
 
 ```bash
 python -m http.server 8000 --directory exports/web
 ```
 
-Откройте `http://localhost:8000` — так как `thread_support=false`, прокси с `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` не требуется.
+Open `http://localhost:8000` in your browser. *(The `exports/` directory is gitignored.)*
 
-### Шаг 4. Публикация
+### Automated GitHub Pages Deployment
 
-#### Автодеплой на GitHub Pages (рекомендуемый способ — 3 шага)
+[`.github/workflows/deploy-web-pages.yml`](.github/workflows/deploy-web-pages.yml) runs on pushes to `main` (ignoring `docs/**` and `sandbox/**`) and on manual `workflow_dispatch`:
+1. Installs Godot 4.8 and Web export templates (cached).
+2. Runs `godot --headless --path . --import` and the full test suite (`tests/run_tests.gd`) — **any test failure blocks deployment**.
+3. Exports the single-threaded Web build and publishes it via `actions/deploy-pages` to **`https://tonyzub.github.io/TheDwarfcraft/`** (zero custom secrets required).
 
-В репозитории настроен workflow [`.github/workflows/deploy-web-pages.yml`](.github/workflows/deploy-web-pages.yml): при пуше в `main` (кроме `docs/**` и `sandbox/**`) или ручном запуске `workflow_dispatch` он скачивает официальный Godot 4.8 + Web-шаблоны, прогоняет `--import` и **весь набор тестов `tests/run_tests.gd`** (при падении тестов деплой блокируется), собирает однопоточный Web-билд без `COOP`/`COEP` и публикует его через `actions/deploy-pages` без секретов и токенов.
+To enable on a fork: go to **Settings → Pages → Source → GitHub Actions**, then run the **Deploy Web Build to GitHub Pages** workflow.
 
-Как включить GitHub Pages в репозитории (один раз):
-1. Откройте на GitHub **`Settings → Pages`** в репозитории `TonyZub/TheDwarfcraft`.
-2. В разделе **Build and deployment → Source** выберите **`GitHub Actions`** (вместо `Deploy from a branch`).
-3. Откройте вкладку **`Actions → Deploy Web Build to GitHub Pages → Run workflow`** (или запушьте коммит в `main`). Через ~1–2 минуты игра будет доступна по адресу **`https://tonyzub.github.io/TheDwarfcraft/`** — включая прямые ссылки на призраков друзей `https://tonyzub.github.io/TheDwarfcraft/?ghost=DC1-...`!
+### Publishing to itch.io
+Zip the contents of `exports/web/` (with `index.html` at the archive root), upload as an **HTML** project, and check *This file will be played in the browser*. Leave *SharedArrayBuffer support* **unchecked**.
 
-#### Публикация на itch.io (ручной архив)
-- Упакуйте содержимое `exports/web/` (где `index.html` в корне архива) в `dwarfcraft-web.zip`, выберите тип проекта *HTML* и отметьте *This file will be played in the browser*. Включать *SharedArrayBuffer support* **не нужно**.
+---
 
-## Архитектурные и платформенные правила (Web / APK ready)
+## Documentation
 
-Слои проекта (`docs/GDD.md` §9.2–9.3):
-- `src/domain/` — чистое боевое ядро (`combat/`), генерация (`generation/`), карьера и династия (`career/`), асинхронные призраки (`ghost/`: `GhostChallenge`, `GhostCodec` `DC1-`): только `RefCounted`/`Resource`, без `Node`, сцен, UI, файлового I/O и скрытого RNG.
-- `src/ai/` — стратегии ботов (`RandomBotStrategy`, `ProfileBotStrategy`, `GhostBotStrategy`, детерминированный `RandomNumberGenerator` с явным `seed`, без доступа к скрытому ходу игрока).
-- `src/persistence/` — `CareerSaveStore` (`user://career_save.json`) и `SettingsStore` (`user://settings.json` — звук + язык `auto/ru/en`).
-- `src/network/` — транспортный шов `DuelTransport` / `LocalBotTransport` и платформенный хелпер `WebGhostLink` (`?ghost=`).
-- `src/application/` — `DuelController` (FSM + пауза + транспорт), `AudioSfxManager` (процедурный PCM) и `L10n` (`TranslationServer` ENG/RUS).
-- `src/presentation/` — экраны (`MainMenuScreen`, `BirthScreen`, `DuelScreen`, `RetirementScreen`, `HallOfAncestorsScreen`, `RulesOverlay`) и 4-слойный риг `DwarfView`.
-- `src/main.tscn`, `src/main.gd` — корневая сцена-композитор и навигатор (включая изолированный режим `GHOST_DUEL`).
-- `content/` — `.tres` ресурсы-конфиги (строго read-only во время боя) и локализация `content/l10n/strings.csv` → `.translation`.
-- `tests/`, `tools/simulate/` — автоматические тесты и headless-симулятор.
-
-Базовые ограничения для бесшовного экспорта в Web (HTML5) и Android (APK):
-1. **Единый resolver:** вся боевая логика и проверка доступности действий живут в `CombatResolver` (`src/domain/combat/`); UI, контроллер, боты и симулятор только вызывают его.
-2. **Без многопоточности:** не использовать `Thread` / `WorkerThreadPool`, чтобы работал однопоточный Web-экспорт без серверных заголовков `COOP`/`COEP`.
-3. **Сохранения только в `user://`:** сохранять версионированный JSON сразу после значимых событий (старт династии, конец дуэли, подтверждение наследия, смена звука), немедленно закрывать `FileAccess` и не полагаться на `NOTIFICATION_WM_CLOSE_REQUEST`.
-4. **Пути и ресурсы:** все файлы и папки в `res://` строго в нижнем `snake_case`; контент регистрируется явными ссылками или реестром `.tres`, а не сканированием каталогов через `DirAccess`.
-5. **Ввод и звук:** верстать UI на `Control`-контейнерах и якорях, не прятать критичную информацию только в hover-тултипах, запускать аудио только после первого пользовательского ввода (autoplay-политика браузеров).
-6. **Изоляция сети:** будущий PvP-транспорт (`src/network/`) держится отдельно от домена (в Web работают WebSocket/WebRTC, но не сырой UDP/ENet).
-7. **Файлы Godot:** `.godot/` не коммитится; `*.uid` и `*.import` коммитятся вместе со своими файлами.
+Project design and architecture documents live in `docs/` *(maintained in Russian)*:
+- [docs/GDD.md](docs/GDD.md) — Game Design Document & milestone roadmap.
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture & design decision log (`DEC-001`–`DEC-007`).
+- Architecture contracts: [Core Lab](docs/architecture/core-lab-contract.md) · [Stage 2 Variation](docs/architecture/stage2-variation-contract.md) · [Stage 3 Career](docs/architecture/stage3-career-contract.md) · [Stage 4 PvE MVP](docs/architecture/stage4-pve-mvp-contract.md) · [Localization EN/RU](docs/architecture/l10n-contract.md) · [Stage 5A Ghost Duels](docs/architecture/stage5a-ghost-duels-contract.md) · [Stage 5B 5×5×5 Expansion](docs/architecture/stage5b-expansion-notes.md).
