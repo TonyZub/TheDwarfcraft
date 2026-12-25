@@ -52,7 +52,7 @@ Designed for effortless **one-tap / mouse-click** play on mobile and desktop:
 - **Language:** Pure **strictly typed GDScript** (`untyped_declaration = Error`, warnings enabled for `unsafe_*` and `return_value_discarded`). **Zero third-party addons, test frameworks, DI, or ECS.**
 - **Renderer:** `gl_compatibility` (**WebGL 2.0 / OpenGL ES 3.0**) — unified pipeline for Desktop, Web (HTML5), and mobile, with both `S3TC/BPTC` and `ETC2/ASTC` VRAM texture compression enabled.
 - **Display:** Portrait **9:16 (`720×1280`)** base viewport, `stretch/mode = "canvas_items"`, `stretch/aspect = "keep"` (centered vertical playfield with dark side pillars on wide 16:9/21:9 monitors), `450×800` desktop window override.
-- **Web Export:** Single-threaded WebGL 2 (`variant/thread_support = false`) — runs on GitHub Pages, itch.io, and any static host **without `COOP`/`COEP` headers**.
+- **Web Export:** Single-threaded WebGL 2 (`variant/thread_support = false`) — runs on GitHub Pages (`https://dwarfcraft.dev/`) **without `COOP`/`COEP` headers**.
 
 ---
 
@@ -68,7 +68,7 @@ TheDwarfcraft/
 │   │   └── ghost/          # GhostChallenge & CRC-16 GhostCodec (DC1-...)
 │   ├── ai/                 # Deterministic bot strategies (Random, 3 Profile bots, GhostBotStrategy)
 │   ├── persistence/        # Versioned JSON stores under user:// (CareerSaveStore, SettingsStore)
-│   ├── network/            # Transport seam (DuelTransport, LocalBotTransport) & WebGhostLink (?ghost=)
+│   ├── network/            # Duel opponent transport (DuelTransport, LocalBotTransport) & WebGhostLink (?ghost=)
 │   ├── application/        # DuelController (FSM + pause), AudioSfxManager (BGM + PCM SFX), L10n
 │   ├── presentation/       # Control screens (MainMenu, Birth, Duel, Retirement, Hall, Rules) & DwarfView rig
 │   └── main.tscn / .gd     # Root scene composer & screen navigator (including isolated Ghost Duel mode)
@@ -164,9 +164,6 @@ Open `http://localhost:8000` in your browser. *(The `exports/` directory is giti
 3. Exports the single-threaded Web build and publishes it via `actions/deploy-pages` to **`https://dwarfcraft.dev/`** (zero custom secrets required).
 
 To enable on a fork: go to **Settings → Pages → Source → GitHub Actions**, then run the **Deploy Web Build to GitHub Pages** workflow.
-
-### Publishing to itch.io
-Zip the contents of `exports/web/` (with `index.html` at the archive root), upload as an **HTML** project, and check *This file will be played in the browser*. Leave *SharedArrayBuffer support* **unchecked**.
 
 ---
 
