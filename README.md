@@ -2,7 +2,7 @@
 
 **Dwarfcraft** is a simultaneous-turn tactical tavern-brawl roguelite built in **Godot 4.8** (strictly typed GDScript, 2D). Two dwarves secretly lock in their move each round (`Strike > Taunt > Guard > Strike`), manage HP, Stamina, and a signature Torso ability, and fight through a punchy roguelite career where every hero's story shapes the next generation.
 
-> **[Play in Browser → https://tonyzub.github.io/TheDwarfcraft/](https://tonyzub.github.io/TheDwarfcraft/)**
+> **[Play in Browser → https://dwarfcraft.dev/](https://dwarfcraft.dev/)**
 > Portrait 9:16 layout for desktop & mobile · Single-threaded WebGL 2 (no downloads) · Live **English / Russian** toggle
 
 ---
@@ -21,7 +21,7 @@
   - On retirement, pick **1 part** (Head, Torso, or Legs) to pass down horizontally to the next generation while the other two slots reroll fresh.
   - Review retired champions and veterans in the **Hall of Ancestors** with full local persistence (`user://career_save.json` & `user://settings.json`).
 - **Asynchronous Ghost Duels (Zero Server Required)**
-  - Export any retired dwarf or ancestor as a compact 32-character **`DC1-...`** challenge code (with CRC-16 integrity check) or a direct shareable link (`https://tonyzub.github.io/TheDwarfcraft/?ghost=DC1-...`).
+  - Export any retired dwarf or ancestor as a compact 32-character **`DC1-...`** challenge code (with CRC-16 integrity check) or a direct shareable link (`https://dwarfcraft.dev/?ghost=DC1-...`).
   - Friends can fight an AI ghost modeled on that dwarf's exact build and career combat habits — completely isolated so Ghost Duels never alter your active career save.
 - **Arenas, Audio & Localization**
   - **4 hand-crafted arenas:** Tavern, Brewery, Courtyard, and Mountain Bridge.
@@ -161,7 +161,7 @@ Open `http://localhost:8000` in your browser. *(The `exports/` directory is giti
 [`.github/workflows/deploy-web-pages.yml`](.github/workflows/deploy-web-pages.yml) runs on pushes to `main` (ignoring `docs/**` and `sandbox/**`) and on manual `workflow_dispatch`:
 1. Installs Godot 4.8 and Web export templates (cached).
 2. Runs `godot --headless --path . --import` and the full test suite (`tests/run_tests.gd`) — **any test failure blocks deployment**.
-3. Exports the single-threaded Web build and publishes it via `actions/deploy-pages` to **`https://tonyzub.github.io/TheDwarfcraft/`** (zero custom secrets required).
+3. Exports the single-threaded Web build and publishes it via `actions/deploy-pages` to **`https://dwarfcraft.dev/`** (zero custom secrets required).
 
 To enable on a fork: go to **Settings → Pages → Source → GitHub Actions**, then run the **Deploy Web Build to GitHub Pages** workflow.
 
